@@ -36,7 +36,7 @@ const chip = (lv, text) => `<span style="display:inline-block; padding:2px 9px; 
 const strip = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
 export async function render(container, profile, isStale = () => false) {
-  const canEdit = ['admin', 'sale', 'ke_toan'].includes(profile.role);
+  const canEdit = ['admin', 'sale', 'ke_toan'].includes(profile.role);  // Điều phối chỉ xem
 
   container.innerHTML = `
     <div class="page-head">

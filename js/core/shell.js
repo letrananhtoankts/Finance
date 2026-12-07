@@ -205,6 +205,7 @@ async function loadRoute(profile) {
 
 export function initShell(profile) {
   currentRole = profile.role;
+  document.body.dataset.role = profile.role;   // CSS ẩn nút ghi cho vai chỉ xem (Điều phối)
   ensureSidebarBackdrop();
   renderTopbar(profile);
   renderSidebar(profile, currentRouteKey());

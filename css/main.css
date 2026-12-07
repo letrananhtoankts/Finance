@@ -215,3 +215,16 @@ td input[type=number]{ width:90px; padding:4px 6px; }
 .ss-group{ padding:6px 12px; font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); background:var(--gray-tint); position:sticky; top:0; }
 .ss-empty{ padding:12px; color:var(--ink-soft); }
 .toolbar .ss-wrap{ max-width:420px; }
+
+/* Vai Điều phối: chỉ xem — ẩn các nút ghi (quyền thật do RLS chặn) */
+body[data-role="dieu_phoi"] #btnNewPhieu,
+body[data-role="dieu_phoi"] #btnAddAsset,
+body[data-role="dieu_phoi"] #btnNewPartner,
+body[data-role="dieu_phoi"] #btnNew,
+body[data-role="dieu_phoi"] #bkSaveDraft,
+body[data-role="dieu_phoi"] #bkClose,
+body[data-role="dieu_phoi"] #subCapNhat,
+body[data-role="dieu_phoi"] [data-confirm],
+body[data-role="dieu_phoi"] [data-add-extra],
+body[data-role="dieu_phoi"] [data-remove-extra] { display: none !important; }
+tfoot tr + tr td { border-top: 1px solid var(--line); }
