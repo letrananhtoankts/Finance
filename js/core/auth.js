@@ -52,5 +52,5 @@ export async function changeOwnPassword(currentPassword, newPassword) {
 }
 
 export function roleLabel(role) {
-  return { kho: 'Kho', sale: 'Sale', ke_toan: 'Kế toán', bgd: 'BGD', admin: 'Admin' }[role] || role;
+  return { kho: 'Kho', sale: 'Sale', ke_toan: 'Kế toán', dieu_phoi: 'Điều phối', bgd: 'BGD', admin: 'Admin' }[role] || role;
 }

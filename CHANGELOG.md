@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Vai Điều phối (chỉ xem) và Hao hụt nhiều chủng loại
+
+- Thêm vai trò Điều phối: xem tất cả, không ghi được (RLS chặn ghi ở mọi bảng; giao diện ẩn các nút ghi). Cần chạy `sql/2026-12-08_dieu-phoi-va-hao-hut-nhieu-dong.sql`.
+- Hao hụt: một đợt gồm nhiều chủng loại, VAT 10% tính trên tổng; 11 đợt cũ được chuyển thành đợt 1 dòng, không mất dữ liệu.
+
 ## [Chưa phát hành] — Rà soát logic cho Sale (v2)
 
 - Tạo phiếu: Nơi xuất/nhập để trống bắt buộc chọn (hết tình trạng 2 đầu cùng Kho); đang xem 1 dự án thì Nơi nhập tự điền dự án đó; dòng hàng lên trước, thông tin vận chuyển thu gọn.

@@ -13,7 +13,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const LOGIN_DOMAIN = 'truongthinhequip.com';
 const loginId = (email) => (email ?? '').replace('@' + LOGIN_DOMAIN, '');
 
-const ROLES = ['kho', 'sale', 'ke_toan', 'bgd', 'admin'];
+const ROLES = ['kho', 'sale', 'ke_toan', 'dieu_phoi', 'bgd', 'admin'];
 
 export async function render(container, profile, isStale = () => false) {
   if (!requireRole(profile, ['admin'])) {
