@@ -35,7 +35,53 @@ const worst = (arr) => arr.reduce((a, b) => (RANK[b] < RANK[a] ? b : a), 'none')
 const chip = (lv, text) => `<span style="display:inline-block; padding:2px 9px; border-radius:10px; font-size:.74rem; font-weight:600; color:${LV[lv][1]}; background:${LV[lv][2]};">${text ?? LV[lv][0]}</span>`;
 const strip = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
-export async function render(container, profile, isStale = () => false) {
+async function fetchAllNotes(filterPid) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    let q = supabase.from('transfer_notes').select('id, to_location_id, transfer_note_items(category_id, sl_xuat)')
+      .eq('to_location_type', 'du_an');
+    if (filterPid) q = q.eq('to_location_id', filterPid);
+    const { data, error } = await q.range(from, from + 999);
+    if (error) return { error };
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return { data: out };
+}
+
+// Tính mức cảnh báo đơn hàng của từng dự án (dùng cho danh sách Đơn hàng và trang "Cần xử lý").
+export async function projectLevels(projects, categories) {
+  const cat = (id) => categories.find(x => x.id === id);
+  const tonOf = (categoryId, qty) => ((cat(categoryId)?.weight_kg ?? 0) * qty) / 1000;
+  const [needs, orders, notes] = await Promise.all([
+    supabase.from('project_equipment_needs').select('project_id, category_id, total_needed_qty'),
+    supabase.from('project_orders').select('project_id, status, project_order_lines(category_id, qty)'),
+    fetchAllNotes(null),
+  ]);
+  const err = needs.error || orders.error || notes.error;
+  if (err) return { error: err };
+  const agg = {};
+  projects.forEach(pj => { agg[pj.id] = { need: 0, ordered: 0, delivered: 0, n: 0, oq: new Map(), dq: new Map() }; });
+  (needs.data ?? []).forEach(r => { if (agg[r.project_id]) agg[r.project_id].need += tonOf(r.category_id, Number(r.total_needed_qty) || 0); });
+  (orders.data ?? []).forEach(o => {
+    const a = agg[o.project_id]; if (!a || o.status === 'huy') return;
+    a.n++;
+    (o.project_order_lines ?? []).forEach(l => { a.ordered += tonOf(l.category_id, Number(l.qty)); a.oq.set(l.category_id, (a.oq.get(l.category_id) ?? 0) + Number(l.qty)); });
+  });
+  (notes.data ?? []).forEach(n => {
+    const a = agg[n.to_location_id]; if (!a) return;
+    (n.transfer_note_items ?? []).forEach(it => { a.delivered += tonOf(it.category_id, Number(it.sl_xuat) || 0); a.dq.set(it.category_id, (a.dq.get(it.category_id) ?? 0) + (Number(it.sl_xuat) || 0)); });
+  });
+  const rows = projects.map(pj => {
+    const a = agg[pj.id];
+    let inOrd = 0; a.dq.forEach((q, id) => { if ((a.oq.get(id) ?? 0) > 0) inOrd += tonOf(id, q); });
+    const catLv = [...a.oq].filter(([, q]) => q > 0).map(([id, q]) => level(a.dq.get(id) ?? 0, q, true));
+    return { pj, ...a, inOrd, lv: worst([level(a.ordered > 0 ? inOrd : a.delivered, a.ordered), ...catLv]) };
+  }).sort((x, y) => RANK[x.lv] - RANK[y.lv] || x.pj.name.localeCompare(y.pj.name, 'vi'));
+  return { rows };
+}
+
+export async function render(container, profile, isStale = () => false, opts = {}) {
   const canEdit = ['admin', 'sale', 'ke_toan'].includes(profile.role);  // Điều phối chỉ xem
 
   container.innerHTML = `
@@ -57,53 +103,15 @@ export async function render(container, profile, isStale = () => false) {
   const nav = () => container.querySelector('#nav');
   let state = null;
 
-  async function fetchAllNotes(filterPid) {
-    const out = [];
-    for (let from = 0; ; from += 1000) {
-      let q = supabase.from('transfer_notes').select('id, to_location_id, transfer_note_items(category_id, sl_xuat)')
-        .eq('to_location_type', 'du_an');
-      if (filterPid) q = q.eq('to_location_id', filterPid);
-      const { data, error } = await q.range(from, from + 999);
-      if (error) return { error };
-      out.push(...(data ?? []));
-      if (!data || data.length < 1000) break;
-    }
-    return { data: out };
-  }
-
   // ============ MÀN 1: danh sách dự án ============
   async function openList() {
     state = null;
     nav().innerHTML = '';
     body().innerHTML = '<div class="loading">Đang tải...</div>';
-    const [needs, orders, notes] = await Promise.all([
-      supabase.from('project_equipment_needs').select('project_id, category_id, total_needed_qty'),
-      supabase.from('project_orders').select('project_id, status, project_order_lines(category_id, qty)'),
-      fetchAllNotes(null),
-    ]);
+    const res = await projectLevels(projects, categories);
     if (isStale()) return;
-    const err = needs.error || orders.error || notes.error;
-    if (err) { body().innerHTML = `<div class="error-box">${esc(err.message)}${/project_orders/.test(err.message) ? ' — cần chạy file SQL đơn hàng trên Supabase.' : ''}</div>`; return; }
-
-    const agg = {};
-    projects.forEach(pj => { agg[pj.id] = { need: 0, ordered: 0, delivered: 0, n: 0, oq: new Map(), dq: new Map() }; });
-    (needs.data ?? []).forEach(r => { if (agg[r.project_id]) agg[r.project_id].need += tonOf(r.category_id, Number(r.total_needed_qty) || 0); });
-    (orders.data ?? []).forEach(o => {
-      const a = agg[o.project_id]; if (!a || o.status === 'huy') return;
-      a.n++;
-      (o.project_order_lines ?? []).forEach(l => { a.ordered += tonOf(l.category_id, Number(l.qty)); a.oq.set(l.category_id, (a.oq.get(l.category_id) ?? 0) + Number(l.qty)); });
-    });
-    (notes.data ?? []).forEach(n => {
-      const a = agg[n.to_location_id]; if (!a) return;
-      (n.transfer_note_items ?? []).forEach(it => { a.delivered += tonOf(it.category_id, Number(it.sl_xuat) || 0); a.dq.set(it.category_id, (a.dq.get(it.category_id) ?? 0) + (Number(it.sl_xuat) || 0)); });
-    });
-    const rows = projects.map(pj => {
-      const a = agg[pj.id];
-      let inOrd = 0; a.dq.forEach((q, id) => { if ((a.oq.get(id) ?? 0) > 0) inOrd += tonOf(id, q); });
-      const catLv = [...a.oq].filter(([, q]) => q > 0).map(([id, q]) => level(a.dq.get(id) ?? 0, q, true));
-      return { pj, ...a, inOrd, lv: worst([level(a.ordered > 0 ? inOrd : a.delivered, a.ordered), ...catLv]) };
-    })
-      .sort((x, y) => RANK[x.lv] - RANK[y.lv] || x.pj.name.localeCompare(y.pj.name, 'vi'));
+    if (res.error) { const err = res.error; body().innerHTML = `<div class="error-box">${esc(err.message)}${/project_orders/.test(err.message) ? ' — cần chạy file SQL đơn hàng trên Supabase.' : ''}</div>`; return; }
+    const rows = res.rows;
 
     const cnt = (k) => rows.filter(r => r.lv === k).length;
     const draw = (text) => {
@@ -139,9 +147,9 @@ export async function render(container, profile, isStale = () => false) {
   // ============ MÀN 2: 1 dự án ============
   async function openProject(pid) {
     const pj = projects.find(x => x.id === pid);
-    nav().innerHTML = `<div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+    nav().innerHTML = opts.projectId ? '' : `<div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
       <button class="btn secondary small" id="navBack">← Tất cả dự án</button><h2 style="margin:0;">${esc(pj?.name ?? '')}</h2></div>`;
-    nav().querySelector('#navBack').addEventListener('click', openList);
+    nav().querySelector('#navBack')?.addEventListener('click', openList);
     body().innerHTML = '<div class="loading">Đang tải...</div>';
     const [needs, orders, notes] = await Promise.all([
       supabase.from('project_equipment_needs').select('*').eq('project_id', pid),
@@ -405,5 +413,5 @@ export async function render(container, profile, isStale = () => false) {
     });
   }
 
-  await openList();
+  if (opts.projectId) await openProject(opts.projectId); else await openList();
 }

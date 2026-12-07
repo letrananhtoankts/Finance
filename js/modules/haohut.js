@@ -4,7 +4,7 @@ import { fmtVND, fmtDate, esc } from '../core/utils.js';
 import { enhanceSelect } from '../core/searchSelect.js';
 import { openModal, closeModal } from '../core/modal.js';
 
-export async function render(container, profile, isStale = () => false) {
+export async function render(container, profile, isStale = () => false, opts = {}) {
   container.innerHTML = `
     <div class="page-head">
       <div><h1>Hao hụt</h1><div class="sub">Bảng kê theo đợt, độc lập với bảng kê thuê định kỳ — Sale tự quyết % thương lượng</div></div>
@@ -39,7 +39,9 @@ export async function render(container, profile, isStale = () => false) {
   const categories = c ?? [], projects = p ?? [];
 
   container.querySelector('#fProject').innerHTML = projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-  enhanceSelect(container.querySelector('#fProject'), { placeholder: 'Gõ số hoặc tên dự án…' });
+  if (opts.projectId) container.querySelector('#fProject').value = opts.projectId;
+  if (opts.projectId) container.querySelector('#fProject').closest('div').style.display = 'none';
+  else enhanceSelect(container.querySelector('#fProject'), { placeholder: 'Gõ số hoặc tên dự án…' });
 
   const catName = (id) => categories.find(c => c.id === id)?.name ?? '(?)';
   const catUnit = (id) => categories.find(c => c.id === id)?.unit ?? '';
@@ -54,7 +56,9 @@ export async function render(container, profile, isStale = () => false) {
   const catSummary = (h) => { const ls = linesOf(h); return ls.length <= 1 ? (ls[0] ? catName(ls[0].category_id) : '—') : `${ls.length} chủng loại`; };
 
   async function loadList() {
-    const { data, error } = await supabase.from('hao_hut_statements').select('*').order('created_at', { ascending: false });
+    let q = supabase.from('hao_hut_statements').select('*').order('created_at', { ascending: false });
+    if (opts.projectId) q = q.eq('project_id', opts.projectId);
+    const { data, error } = await q;
     if (isStale()) return;
     const list = container.querySelector('#list');
     if (error) { list.innerHTML = `<div class="error-box">${error.message}</div>`; return; }

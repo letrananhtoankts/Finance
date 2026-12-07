@@ -24,7 +24,7 @@ function loadScriptOnce(src) {
   });
 }
 
-export async function render(container, profile, isStale = () => false) {
+export async function render(container, profile, isStale = () => false, opts = {}) {
   container.innerHTML = `
     <div class="page-head">
       <div><h1>Bảng kê</h1><div class="sub">Thuê định kỳ — tính theo ngày ký thật, sắp theo nhóm hàng A-E</div></div>
@@ -44,7 +44,7 @@ export async function render(container, profile, isStale = () => false) {
         <span style="font-size:.8rem;color:var(--ink-soft);">Đến ngày</span><input type="date" id="bkTo">
         <button class="btn small" id="bkCalc">Tính bảng kê</button>
       </div>
-      <div id="bkOutput"><div class="empty-state">Chọn khách hàng, dự án và khoảng ngày rồi bấm “Tính bảng kê”.</div></div>
+      <div id="bkOutput"><div class="empty-state">${opts.projectId ? 'Chọn khoảng ngày rồi bấm “Tính bảng kê”.' : 'Chọn khách hàng, dự án và khoảng ngày rồi bấm “Tính bảng kê”.'}</div></div>
     </div>
     <div id="sub-lichsu" style="display:none;">
       <div class="panel"><div class="panel-body" style="padding:0"><table id="bkHistoryTable"></table></div></div>
@@ -90,6 +90,16 @@ export async function render(container, profile, isStale = () => false) {
     }
   });
 
+  if (opts.projectId) {
+    const pr = projects.find(x => x.id === opts.projectId);
+    if (pr) {
+      selectedProjectId = pr.id; selectedPartnerId = pr.partner_id;
+      container.querySelector('#bkProjectInput').value = pr.name;
+      container.querySelector('#bkPartnerInput').value = pr.partners?.name ?? '';
+      container.querySelector('#bkPartnerInput').style.display = 'none';
+      container.querySelector('#bkProjectInput').style.display = 'none';
+    }
+  }
   container.querySelector('#bkFrom').value = addDaysStr(todayStr(), -30);
   container.querySelector('#bkTo').value = todayStr();
 
