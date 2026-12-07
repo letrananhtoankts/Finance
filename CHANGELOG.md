@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Rà soát logic cho Sale (v2)
+
+- Tạo phiếu: Nơi xuất/nhập để trống bắt buộc chọn (hết tình trạng 2 đầu cùng Kho); đang xem 1 dự án thì Nơi nhập tự điền dự án đó; dòng hàng lên trước, thông tin vận chuyển thu gọn.
+- Đơn hàng: tách "cấp ngoài đơn" (chủng loại chưa đặt) khỏi so sánh với đơn đã đặt; cột "Còn lại" không còn số âm với hàng ngoài đơn; cảnh báo của dự án lấy mức nặng nhất giữa tổng và từng chủng loại.
+- Bảng kê: ẩn nút "Tạo dòng điều chỉnh" với Sale/Kho; thêm hướng dẫn khi chưa tính.
+- Khách hàng & dự án: thống nhất tên trang. Kế hoạch: bỏ ghi chú thừa, sửa chữ trống bị cắt.
+
 ## [Chưa phát hành] — Giao diện mới: rõ chữ, gọn bảng, menu theo luồng việc
 - **Chữ to và rõ hơn:** nội dung 15px, chữ trong bảng ~14px (trước ~12px), tiêu đề cột viết thường đậm thay cho chữ HOA nhỏ xám; bỏ phông Barlow Condensed ở tiêu đề (khó đọc tiếng Việt có dấu), dùng IBM Plex Sans.
 - **Sửa lỗi căn lề:** bảng không còn bị lùi vào và chữ không còn căn giữa (do nhãn "Đang tải" còn dính). Tên dự án/chủng loại căn trái, số căn phải. Tài sản: thêm đúng tiêu đề cột "Đơn giá", "Nhóm A" không xuống dòng.

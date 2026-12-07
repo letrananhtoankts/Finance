@@ -28,7 +28,7 @@ export async function render(container, profile, isStale = () => false) {
   container.innerHTML = `
     <div class="page-head">
       <div><h1>Bảng kê</h1><div class="sub">Thuê định kỳ — tính theo ngày ký thật, sắp theo nhóm hàng A-E</div></div>
-      <button class="btn" id="btnNewAdjustment">+ Tạo dòng điều chỉnh</button>
+      ${['admin', 'ke_toan'].includes(profile.role) ? '<button class="btn" id="btnNewAdjustment">+ Tạo dòng điều chỉnh</button>' : ''}
     </div>
     <div class="toolbar" style="border-bottom:1px solid var(--line); padding-bottom:14px;">
       <button class="btn small" id="subTao">Tạo bảng kê</button>
@@ -44,7 +44,7 @@ export async function render(container, profile, isStale = () => false) {
         <span style="font-size:.8rem;color:var(--ink-soft);">Đến ngày</span><input type="date" id="bkTo">
         <button class="btn small" id="bkCalc">Tính bảng kê</button>
       </div>
-      <div id="bkOutput"></div>
+      <div id="bkOutput"><div class="empty-state">Chọn khách hàng, dự án và khoảng ngày rồi bấm “Tính bảng kê”.</div></div>
     </div>
     <div id="sub-lichsu" style="display:none;">
       <div class="panel"><div class="panel-body" style="padding:0"><table id="bkHistoryTable"></table></div></div>
@@ -370,7 +370,7 @@ export async function render(container, profile, isStale = () => false) {
       } catch (e) { alert('Lỗi tạo dòng điều chỉnh: ' + e.message); }
     });
   }
-  container.querySelector('#btnNewAdjustment').addEventListener('click', openNewAdjustmentModal);
+  container.querySelector('#btnNewAdjustment')?.addEventListener('click', openNewAdjustmentModal);
 
   async function calc() {
     const projectId = selectedProjectId;

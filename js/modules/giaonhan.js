@@ -36,6 +36,7 @@ export async function render(container, profile, isStale = () => false) {
 
   function locationOptions() {
     return `
+      <option value="">— Chọn nơi xuất/nhập —</option>
       <optgroup label="Kho">${warehouses.map(w => `<option value="kho:${w.id}">${w.name}</option>`).join('')}</optgroup>
       <optgroup label="Dự án">${projects.map(p => `<option value="du_an:${p.id}">${p.name}</option>`).join('')}</optgroup>
     `;
@@ -69,7 +70,17 @@ export async function render(container, profile, isStale = () => false) {
         <div class="field"><label>Nơi xuất</label><select id="mFrom">${locationOptions()}</select></div>
         <div class="field"><label>Nơi nhập</label><select id="mTo">${locationOptions()}</select></div>
       </div>
-      <div class="note-box" style="margin-top:0;">Nơi xuất/nhập có thể là Kho hoặc Dự án tùy tình huống — VD dự án trả hàng về thì Nơi xuất chọn Dự án, Nơi nhập chọn Kho.</div>
+      <div class="muted" style="margin:-4px 0 12px;font-size:13px;">Mỗi đầu có thể là Kho hoặc Dự án (VD: dự án trả hàng → xuất: Dự án, nhập: Kho).</div>
+      <div class="field">
+        <label>Dòng hàng</label>
+        <table style="margin-top:6px;">
+          <thead><tr><th style="width:40px;">STT</th><th>Tên hàng &amp; quy cách</th><th style="width:90px;">ĐVT</th><th class="num" style="width:130px;">SL hàng xuất</th><th style="width:50px;"></th></tr></thead>
+          <tbody id="mItemRows"></tbody>
+        </table>
+        <button class="btn secondary small" id="mAddRow" type="button" style="margin-top:8px;">+ Thêm dòng</button>
+      </div>
+
+      <details class="fold"><summary style="cursor:pointer;font-weight:600;margin:6px 0 12px;">Thông tin vận chuyển (không bắt buộc)</summary>
       <div class="field-row">
         <div class="field"><label>Người giao (bên xuất)</label><input type="text" id="mNguoiGiao" placeholder="Tên người giao"></div>
         <div class="field"><label>Quản lý duyệt (bên xuất)</label><input type="text" id="mQuanLy" placeholder="Tên quản lý"></div>
@@ -91,14 +102,7 @@ export async function render(container, profile, isStale = () => false) {
       </div>
       <div class="field"><label>Phí vận chuyển (chỉ tính khi Nơi nhập là dự án — nơi nhận hàng sẽ trả phí này)</label><input type="number" id="mTransportFee" placeholder="VD: 5000000"></div>
 
-      <div class="field">
-        <label>Dòng hàng</label>
-        <table style="margin-top:6px;">
-          <thead><tr><th style="width:40px;">STT</th><th>Tên hàng &amp; quy cách</th><th style="width:90px;">ĐVT</th><th class="num" style="width:130px;">SL hàng xuất</th><th style="width:50px;"></th></tr></thead>
-          <tbody id="mItemRows"></tbody>
-        </table>
-        <button class="btn secondary small" id="mAddRow" type="button" style="margin-top:8px;">+ Thêm dòng</button>
-      </div>
+      </details>
 
       <div class="field">
         <label>File đính kèm (phiếu ký scan, ảnh giao nhận)</label>
@@ -112,6 +116,7 @@ export async function render(container, profile, isStale = () => false) {
     `;
 
     const dialog = openModal({ title: 'Tạo phiếu giao nhận mới', bodyHtml, footerHtml, wide: true });
+    if (currentProject) dialog.querySelector('#mTo').value = 'du_an:' + currentProject;
     enhanceSelect(dialog.querySelector('#mFrom'), { placeholder: 'Gõ tên kho hoặc dự án…' });
     enhanceSelect(dialog.querySelector('#mTo'), { placeholder: 'Gõ tên kho hoặc dự án…' });
 
@@ -172,6 +177,7 @@ export async function render(container, profile, isStale = () => false) {
 
       const [fromType, fromId] = dialog.querySelector('#mFrom').value.split(':');
       const [toType, toId] = dialog.querySelector('#mTo').value.split(':');
+      if (!fromId || !toId) { alert('Chọn Nơi xuất và Nơi nhập.'); return; }
       if (fromType === toType && fromId === toId) { alert('Nơi xuất và Nơi nhập không được trùng nhau.'); return; }
 
       let direction = 'dieu_chuyen_kho';

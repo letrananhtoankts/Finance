@@ -6,7 +6,7 @@ import { openModal, closeModal } from '../core/modal.js';
 export async function render(container, profile, isStale = () => false) {
   container.innerHTML = `
     <div class="page-head">
-      <div><h1>Đối tác</h1><div class="sub">Khách hàng, dự án, và đơn giá theo cấu trúc 3 lớp</div></div>
+      <div><h1>Khách hàng &amp; dự án</h1><div class="sub">Khách hàng, các dự án của họ và đơn giá thuê</div></div>
       <button class="btn" id="btnNewPartner">+ Tạo đối tác mới</button>
     </div>
     <div id="partnerList" class="loading">Đang tải...</div>
