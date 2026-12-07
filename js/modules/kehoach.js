@@ -211,8 +211,8 @@ export async function render(container, profile, isStale = () => false) {
 
           bodyHtml += `<tr>
             <td>${stt}</td>
-            <td>${esc(cat.name)} <button class="btn secondary small" data-quick-nhap="${cat.id}" style="margin-left:4px;">⚡Chia đều nhập</button><button class="btn secondary small" data-quick-tra="${cat.id}" style="margin-left:2px;">⚡Chia đều trả</button></td>
-            <td><input type="number" class="need-cell" data-project="${projectId}" data-category="${cat.id}" value="${need || ''}" placeholder="—" style="width:80px; padding:4px;"></td>
+            <td>${esc(cat.name)} <button class="btn secondary small" data-quick-nhap="${cat.id}" title="Chia đều số lượng nhập thêm cho các mốc" style="margin-left:4px;">⚡ Nhập đều</button><button class="btn secondary small" data-quick-tra="${cat.id}" title="Chia đều số lượng trả về cho các mốc" style="margin-left:2px;">⚡ Trả đều</button></td>
+            <td class="num">${need ? fmtNum(need) : '<span style="color:var(--ink-soft);">—</span>'}</td>
             <td class="num">${fmtNum(qty)} ${esc(cat.unit)}</td>
             <td class="num">${pct === null ? '—' : `<span style="${pct < 100 ? 'color:var(--red-dark);' : 'color:var(--green);'} font-weight:600;">${pct}%</span>`}</td>
             ${nhapCells}${traCells}
@@ -225,12 +225,12 @@ export async function render(container, profile, isStale = () => false) {
     el.innerHTML = `
       <button class="btn secondary small" id="backToList" style="margin-bottom:12px;">← Quay lại danh sách dự án</button>
       <h2 style="margin-bottom:4px;">${esc(proj?.name ?? '')}</h2>
-      <div class="sub" style="margin-bottom:14px;">${esc(proj?.partners?.name ?? '')} · Điền "Tổng dự án cần" trước để biết đã cấp bao nhiêu %, rồi lên kế hoạch nhập/trả cho phần còn thiếu hoặc dư</div>
+      <div class="sub" style="margin-bottom:14px;">${esc(proj?.partners?.name ?? '')} · Tổng dự án cần lấy từ Đơn hàng (<a href="#/duan?p=${projectId}&tab=donhang">sửa tại đó</a>), rồi lên kế hoạch nhập/trả cho phần còn thiếu hoặc dư</div>
       <div class="panel"><div class="panel-body" style="padding:0; overflow-x:auto;">
         <table>
           <thead>
             <tr>
-              <th rowspan="2">STT</th><th rowspan="2">Hạng mục</th>
+              <th rowspan="2">STT</th><th rowspan="2" style="min-width:300px;">Hạng mục</th>
               <th rowspan="2">Tổng dự án cần</th><th rowspan="2">Tồn tại dự án</th><th rowspan="2">Đã cấp</th>
               <th colspan="${buckets.length}" style="text-align:center;">KẾ HOẠCH NHẬP THÊM</th>
               <th colspan="${buckets.length}" style="text-align:center;">KẾ HOẠCH TRẢ VỀ</th>
@@ -243,25 +243,6 @@ export async function render(container, profile, isStale = () => false) {
     `;
 
     el.querySelector('#backToList').addEventListener('click', renderProjectList);
-
-    el.querySelectorAll('.need-cell').forEach(input => {
-      input.addEventListener('change', async () => {
-        const { project, category } = input.dataset;
-        const total_needed_qty = parseFloat(input.value) || 0;
-        const existing = needFor(project, category);
-        if (existing) {
-          await supabase.from('project_equipment_needs').update({ total_needed_qty, updated_by: profile.id, updated_at: new Date().toISOString() }).eq('id', existing.id);
-          existing.total_needed_qty = total_needed_qty;
-        } else {
-          const { data: newRow, error } = await supabase.from('project_equipment_needs').insert({
-            project_id: project, category_id: category, total_needed_qty, updated_by: profile.id,
-          }).select().single();
-          if (!error) needs.push(newRow);
-        }
-        el.innerHTML = ''; // buộc vẽ lại để cập nhật % đã cấp
-        renderProjectGrid(projectId);
-      });
-    });
 
     async function saveCell(input) {
       const { project, category, plantype, bstart, bend } = input.dataset;

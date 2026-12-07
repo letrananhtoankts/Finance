@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Gọn lại luồng làm việc (Tài sản, Kế hoạch, BGD)
+
+- Tài sản: bỏ tab "Tra cứu theo dự án / khách hàng" (đã có trang Dự án); Sale không còn nút "+ Thêm tài sản" (việc của Kho).
+- Kế hoạch: "Tổng dự án cần" chỉ xem, có link sửa ở Đơn hàng (hết nhập hai nơi); cột Hạng mục rộng hơn, nút "Nhập đều / Trả đều" gọn.
+- BGD chỉ xem: ẩn nút ghi; chạy `sql/2026-12-08_bgd-chi-xem.sql` để chặn ghi ở DB (có đoạn hoàn tác).
+
 ## [Chưa phát hành] — Dự án của tôi (không gian làm việc theo dự án)
 
 - Mục mới "Dự án" (Sale: "Dự án của tôi", là trang mở đầu của Sale): khung "Cần xử lý" (vượt/sắp hết đơn hàng, phiếu chờ xác nhận, hao hụt quá hạn khách phản hồi, dự án chưa lập đơn) + danh sách dự án có trạng thái.
