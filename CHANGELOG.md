@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Phiếu giữa 2 dự án; cảnh báo "Chưa lập đơn hàng"
+- **Sửa lỗi quyền xem:** phiếu chuyển giữa 2 dự án nay hiện cho Sale của **cả dự án gửi lẫn dự án nhận** (trước đây chỉ dự án nhận thấy). **Cần chạy file SQL `sql/2026-12-07_phieu-hai-dau-du-an.sql`.**
+- **Đơn hàng:** dự án đã có hàng về mà chưa lập đơn nào nay báo màu tím **"Chưa lập đơn hàng"** (nhắc việc) thay vì đỏ "VƯỢT ĐƠN". Đỏ chỉ dùng khi thật sự vượt tổng đơn đã đặt. Thêm ô đếm "Chưa nhập đơn tổng"; không còn hiện số âm khi chưa có đơn; bỏ dòng chú thích dưới bảng.
+
 ## [Chưa phát hành] — Lọc nhanh chủng loại khi tạo phiếu / thêm tài sản
 - Ô chọn **Chủng loại** ở màn **Tạo phiếu giao nhận** và **Thêm tài sản** chuyển thành ô gõ để lọc, không cần kéo danh sách.
 - Gõ **"1m"** ra mọi loại dài 1m (L=1000), **"1.5m"** hoặc **"1,5m"** ra L=1500…; gõ kết hợp được, VD **"ringlock 1m"**, **"nêm 2m"**, **"giằng 600"**. Không cần gõ dấu tiếng Việt.
