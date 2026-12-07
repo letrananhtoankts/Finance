@@ -135,10 +135,9 @@ export async function render(container, profile, isStale = () => false) {
             ${buckets.map(b => `<th class="num">${esc(b.label)}<br>Trả (+) / Nhập (-)</th><th class="num">Tồn dự báo</th>`).join('')}
             <th>Tình trạng</th>
           </tr></thead>
-          <tbody>${bodyHtml || `<tr><td colspan="${3 + buckets.length * 2 + 1}" class="empty-state">Chưa có kế hoạch nào được khai báo</td></tr>`}</tbody>
+          <tbody>${bodyHtml || `<tr><td colspan="${3 + buckets.length * 2 + 1}" class="empty-state" style="text-align:left;">Chưa có kế hoạch nào được khai báo</td></tr>`}</tbody>
         </table>
       </div></div>
-      <div class="note-box">Tồn kho hiện tại lấy từ tài sản đang có sẵn tại kho. "Trả (+)" làm tăng tồn kho dự báo, "Nhập (-)" (dự án nhận thêm) làm giảm — cả 2 do Sale khai báo ở tab "Cập nhật kế hoạch".</div>
     `;
   }
 

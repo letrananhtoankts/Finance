@@ -31,6 +31,7 @@ function level(delivered, ordered, hasOrders = ordered > 0) {
   const p = pct(delivered, ordered);
   return p > 100 ? 'red' : p >= 95 ? 'orange' : p >= 90 ? 'amber' : 'green';
 }
+const worst = (arr) => arr.reduce((a, b) => (RANK[b] < RANK[a] ? b : a), 'none');
 const chip = (lv, text) => `<span style="display:inline-block; padding:2px 9px; border-radius:10px; font-size:.74rem; font-weight:600; color:${LV[lv][1]}; background:${LV[lv][2]};">${text ?? LV[lv][0]}</span>`;
 const strip = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
@@ -85,18 +86,23 @@ export async function render(container, profile, isStale = () => false) {
     if (err) { body().innerHTML = `<div class="error-box">${esc(err.message)}${/project_orders/.test(err.message) ? ' — cần chạy file SQL đơn hàng trên Supabase.' : ''}</div>`; return; }
 
     const agg = {};
-    projects.forEach(pj => { agg[pj.id] = { need: 0, ordered: 0, delivered: 0, n: 0 }; });
+    projects.forEach(pj => { agg[pj.id] = { need: 0, ordered: 0, delivered: 0, n: 0, oq: new Map(), dq: new Map() }; });
     (needs.data ?? []).forEach(r => { if (agg[r.project_id]) agg[r.project_id].need += tonOf(r.category_id, Number(r.total_needed_qty) || 0); });
     (orders.data ?? []).forEach(o => {
       const a = agg[o.project_id]; if (!a || o.status === 'huy') return;
       a.n++;
-      (o.project_order_lines ?? []).forEach(l => { a.ordered += tonOf(l.category_id, Number(l.qty)); });
+      (o.project_order_lines ?? []).forEach(l => { a.ordered += tonOf(l.category_id, Number(l.qty)); a.oq.set(l.category_id, (a.oq.get(l.category_id) ?? 0) + Number(l.qty)); });
     });
     (notes.data ?? []).forEach(n => {
       const a = agg[n.to_location_id]; if (!a) return;
-      (n.transfer_note_items ?? []).forEach(it => { a.delivered += tonOf(it.category_id, Number(it.sl_xuat) || 0); });
+      (n.transfer_note_items ?? []).forEach(it => { a.delivered += tonOf(it.category_id, Number(it.sl_xuat) || 0); a.dq.set(it.category_id, (a.dq.get(it.category_id) ?? 0) + (Number(it.sl_xuat) || 0)); });
     });
-    const rows = projects.map(pj => ({ pj, ...agg[pj.id], lv: level(agg[pj.id].delivered, agg[pj.id].ordered) }))
+    const rows = projects.map(pj => {
+      const a = agg[pj.id];
+      let inOrd = 0; a.dq.forEach((q, id) => { if ((a.oq.get(id) ?? 0) > 0) inOrd += tonOf(id, q); });
+      const catLv = [...a.oq].filter(([, q]) => q > 0).map(([id, q]) => level(a.dq.get(id) ?? 0, q, true));
+      return { pj, ...a, inOrd, lv: worst([level(a.ordered > 0 ? inOrd : a.delivered, a.ordered), ...catLv]) };
+    })
       .sort((x, y) => RANK[x.lv] - RANK[y.lv] || x.pj.name.localeCompare(y.pj.name, 'vi'));
 
     const cnt = (k) => rows.filter(r => r.lv === k).length;
@@ -110,7 +116,7 @@ export async function render(container, profile, isStale = () => false) {
           <td class="num hide-sm">${fmtTon(r.need)}</td>
           <td class="num hide-sm">${fmtTon(r.ordered)}</td>
           <td class="num"><b>${fmtTon(r.delivered)}</b></td>
-          <td class="num hide-sm">${r.ordered > 0 ? pct(r.delivered, r.ordered).toFixed(0) + '%' : '—'}</td>
+          <td class="num hide-sm">${r.ordered > 0 ? pct(r.inOrd, r.ordered).toFixed(0) + '%' : '—'}</td>
           <td>${chip(r.lv)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty-state">Không có dự án nào khớp</td></tr>';
       container.querySelectorAll('[data-open]').forEach(tr => tr.addEventListener('click', () => openProject(tr.dataset.open)));
     };
@@ -166,13 +172,23 @@ export async function render(container, profile, isStale = () => false) {
     const totalNeed = sumTon(id => needQty.get(id) ?? 0);
     const orderedTon = sumTon(id => active.reduce((s, o) => s + ordQty(o, id), 0));
     const deliveredTon = sumTon(id => deliveredQty.get(id) ?? 0);
-    const lv = level(deliveredTon, orderedTon);
-    const usedPct = pct(deliveredTon, orderedTon);
+    // Chỉ so sánh với đơn đã đặt phần hàng thuộc chủng loại có trong đơn; phần còn lại là "cấp ngoài đơn"
+    const inOrderTon = sumTon(id => (active.reduce((s, o) => s + ordQty(o, id), 0) > 0 ? (deliveredQty.get(id) ?? 0) : 0));
+    const outOrderTon = Math.max(0, deliveredTon - inOrderTon);
+    const cmpTon = orderedTon > 0 ? inOrderTon : deliveredTon;
+    const ordTotal = (id) => active.reduce((s, o) => s + ordQty(o, id), 0);
+    const overCats = catIds.filter(id => ordTotal(id) > 0 && (deliveredQty.get(id) ?? 0) > ordTotal(id));
+    const lv = worst([level(cmpTon, orderedTon), ...catIds.filter(id => ordTotal(id) > 0).map(id => level(deliveredQty.get(id) ?? 0, ordTotal(id), true))]);
+    const usedPct = pct(cmpTon, orderedTon);
 
     let alert = '';
     if (lv === 'noorder') alert = `<div class="note-box" style="border-left-color:#6C3483;"><b>Chưa lập đơn hàng:</b> dự án đã nhận ${fmtTon(deliveredTon)} tấn nhưng chưa có đơn hàng nào. Bấm "+ Thêm đơn hàng" để nhập các đơn đã đặt (và "Sửa đơn hàng tổng" nếu chưa nhập tổng cần).</div>`;
     else if (lv === 'red') alert = orderedTon > 0
-      ? `<div class="error-box"><b>VƯỢT ĐƠN HÀNG:</b> đã cấp về ${fmtTon(deliveredTon)} tấn, lớn hơn tổng đơn đã đặt ${fmtTon(orderedTon)} tấn (${usedPct.toFixed(0)}%). Cần đặt đơn mới để bù.</div>`
+      ? `<div class="error-box"><b>VƯỢT ĐƠN HÀNG:</b> ${[
+          usedPct > 100 ? `hàng thuộc đơn đã cấp ${fmtTon(inOrderTon)} tấn, lớn hơn tổng đơn đã đặt ${fmtTon(orderedTon)} tấn (${usedPct.toFixed(0)}%)` : '',
+          overCats.length ? `${overCats.length} chủng loại cấp vượt số đã đặt (${overCats.map(id => esc(cat(id)?.name ?? '?')).slice(0, 3).join('; ')}${overCats.length > 3 ? '…' : ''})` : '',
+          outOrderTon > 0 ? `${fmtTon(outOrderTon)} tấn cấp ngoài đơn (chủng loại chưa đặt)` : '',
+        ].filter(Boolean).join(' · ')}. Cần đặt đơn bổ sung.</div>`
       : `<div class="error-box">Đã cấp về ${fmtTon(deliveredTon)} tấn nhưng chưa có đơn hàng nào — cần lập đơn hàng.</div>`;
     else if (lv === 'orange') alert = `<div class="note-box" style="border-left-color:#D35400;"><b>Đã cấp ${usedPct.toFixed(0)}% tổng đơn đã đặt</b> — sắp hết, cần đặt đơn tiếp theo ngay.</div>`;
     else if (lv === 'amber') alert = `<div class="note-box"><b>Đã cấp ${usedPct.toFixed(0)}% tổng đơn đã đặt</b> — chuẩn bị đơn hàng tiếp theo.</div>`;
@@ -185,11 +201,12 @@ export async function render(container, profile, isStale = () => false) {
           ${stat('Đơn hàng tổng (cần)', fmtTon(totalNeed) + ' tấn')}
           ${stat(`Đã đặt (${active.length} đơn)`, fmtTon(orderedTon) + ' tấn')}
           ${stat('Đã cấp về', fmtTon(deliveredTon) + ' tấn', `color:${bar};`)}
-          ${stat('Còn lại trong đơn đã đặt', orderedTon > 0 ? fmtTon(orderedTon - deliveredTon) + ' tấn' : '—', orderedTon > 0 && orderedTon - deliveredTon < 0 ? 'color:var(--red);' : '')}
+          ${stat('Còn lại trong đơn đã đặt', orderedTon > 0 ? fmtTon(orderedTon - inOrderTon) + ' tấn' : '—', orderedTon > 0 && orderedTon - inOrderTon < 0 ? 'color:var(--red);' : '')}
+          ${orderedTon > 0 && outOrderTon > 0 ? stat('Cấp ngoài đơn', fmtTon(outOrderTon) + ' tấn', 'color:#6C3483;') : ''}
           ${stat('Chưa đặt so với đơn tổng', fmtTon(Math.max(0, totalNeed - orderedTon)) + ' tấn')}
         </div>
         <div style="height:10px; background:var(--gray-tint); border-radius:5px; overflow:hidden;"><div style="height:100%; width:${Math.min(100, usedPct)}%; background:${bar};"></div></div>
-        <div style="font-size:.76rem; color:var(--ink-soft); margin-top:4px;">${orderedTon > 0 ? `Đã cấp ${usedPct.toFixed(0)}% so với tổng đơn đã đặt ` : ''}${chip(lv)}</div>
+        <div style="font-size:.76rem; color:var(--ink-soft); margin-top:4px;">${orderedTon > 0 ? `Hàng thuộc đơn đã cấp ${usedPct.toFixed(0)}% so với tổng đơn đã đặt ` : ''}${chip(lv)}</div>
       </div></div>`;
 
     // Bảng theo dõi: Tổng cần | ĐH1..n | Tổng đặt | Đã cấp về | Còn lại
@@ -207,14 +224,14 @@ export async function render(container, profile, isStale = () => false) {
         ${perOrder.map(q => `<td class="num">${f(q)}</td>`).join('')}
         <td class="num"><b>${f(ord)}</b></td>
         <td class="num" style="${bg} color:${LV[rl][1]}; font-weight:700;">${f(del)}</td>
-        <td class="num" style="${bg} color:${left < 0 ? 'var(--red)' : 'inherit'};">${orderedTon > 0 && (ord || del) ? left.toLocaleString('vi-VN') : ''}</td>
-        <td class="num" style="${bg}">${ord > 0 ? pct(del, ord).toFixed(0) + '%' : (del > 0 && orderedTon > 0 ? 'chưa đặt' : '')}</td></tr>`;
+        <td class="num" style="${bg} color:${left < 0 ? 'var(--red)' : 'inherit'};">${ord > 0 ? left.toLocaleString('vi-VN') : (del > 0 && orderedTon > 0 ? '—' : '')}</td>
+        <td class="num" style="${bg}">${ord > 0 ? pct(del, ord).toFixed(0) + '%' : (del > 0 && orderedTon > 0 ? 'ngoài đơn' : '')}</td></tr>`;
     }).join('');
     const tonRow = `<tr style="font-weight:700; background:var(--gray-tint);"><td colspan="3">TỔNG (tấn)</td>
       <td class="num">${fmtTon(totalNeed)}</td>
       ${active.map(o => `<td class="num">${fmtTon(orderTons(o))}</td>`).join('')}
       <td class="num">${fmtTon(orderedTon)}</td><td class="num">${fmtTon(deliveredTon)}</td>
-      <td class="num">${orderedTon > 0 ? fmtTon(orderedTon - deliveredTon) : ''}</td><td class="num">${orderedTon > 0 ? usedPct.toFixed(0) + '%' : ''}</td></tr>`;
+      <td class="num">${orderedTon > 0 ? fmtTon(orderedTon - inOrderTon) : ''}</td><td class="num">${orderedTon > 0 ? usedPct.toFixed(0) + '%' : ''}</td></tr>`;
     const matrix = `
       <div class="panel" style="margin-bottom:16px;">
         <div class="panel-head"><h3>Bảng theo dõi đơn hàng</h3>
@@ -227,7 +244,7 @@ export async function render(container, profile, isStale = () => false) {
         </div></div>`;
 
     // Các đơn sổ dọc (mở/đóng từng đơn)
-    let remain = deliveredTon;
+    let remain = cmpTon;
     const cards = orders.map(o => {
       const t = orderTons(o), isCancel = o.status === 'huy';
       const used = isCancel ? 0 : Math.min(remain, t);
