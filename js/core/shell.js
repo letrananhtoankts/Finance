@@ -12,6 +12,7 @@ const ICON = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICONS = {
   dashboard: ICON('<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'),
   taisan: ICON('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'),
+  duan: ICON('<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6M9 11h.5M14.5 11h.5"/>'),
   doitac: ICON('<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/>'),
   donhang: ICON('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>'),
   giaonhan: ICON('<path d="M2 6h12v10H2zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'),
@@ -32,11 +33,12 @@ const ROUTE_GROUPS = [
   {
     label: 'Dự án',
     routes: [
+      { key: 'duan', module: 'duan', label: 'Dự án', labelSale: 'Dự án của tôi', icon: ICONS.duan, quick: true },
       { key: 'doitac', module: 'doitac', label: 'Khách hàng & dự án', icon: ICONS.doitac },
-      { key: 'donhang', module: 'donhang', label: 'Đơn hàng', icon: ICONS.donhang, quick: true },
+      { key: 'donhang', module: 'donhang', label: 'Đơn hàng', icon: ICONS.donhang, hideForRoles: ['sale'] },
       { key: 'giaonhan', module: 'giaonhan', label: 'Giao nhận', icon: ICONS.giaonhan, quick: true },
-      { key: 'bangke', module: 'bangke', label: 'Bảng kê', icon: ICONS.bangke, quick: true },
-      { key: 'haohut', module: 'haohut', label: 'Hao hụt', icon: ICONS.haohut },
+      { key: 'bangke', module: 'bangke', label: 'Bảng kê', icon: ICONS.bangke, quick: true, hideForRoles: ['sale'] },
+      { key: 'haohut', module: 'haohut', label: 'Hao hụt', icon: ICONS.haohut, hideForRoles: ['sale'] },
       { key: 'kehoach', module: 'kehoach', label: 'Kế hoạch', icon: ICONS.kehoach },
     ],
   },
@@ -62,12 +64,13 @@ function isHidden(r) {
 }
 
 function allRoutes() {
-  return ROUTE_GROUPS.flatMap(g => g.routes).filter(r => !isHidden(r));
+  return ROUTE_GROUPS.flatMap(g => g.routes).filter(r => !isHidden(r))
+    .map(r => (r.labelSale && currentRole === 'sale') ? { ...r, label: r.labelSale } : r);
 }
 
 // Trang mở đầu của từng vai trò: Sale vào thẳng Giao nhận, các vai trò khác vào Tổng quan.
 function homeKey() {
-  return currentRole === 'sale' ? 'giaonhan' : '';
+  return currentRole === 'sale' ? 'duan' : '';
 }
 
 // Bỏ phần tham số sau dấu "?" (nếu có, VD "giaonhan?note=xxx") trước khi so khớp route —

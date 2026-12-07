@@ -6,7 +6,7 @@ import { enhanceSelect } from '../core/searchSelect.js';
 import { renderAttachmentRow, bindAttachmentEvents, uploadAttachment } from '../core/attachments.js';
 import { openModal, closeModal } from '../core/modal.js';
 
-export async function render(container, profile, isStale = () => false) {
+export async function render(container, profile, isStale = () => false, opts = {}) {
   container.innerHTML = `
     <div class="page-head">
       <div><h1>Giao nhận</h1><div class="sub">Theo dõi theo từng phiếu, xác nhận trong 3 ngày làm việc</div></div>
@@ -28,7 +28,7 @@ export async function render(container, profile, isStale = () => false) {
   if (isStale()) return;
   const categories = c ?? [], projects = p ?? [], warehouses = w ?? [], vehicleTypes = vt ?? [], carriers = tc ?? [], companyVehicles = cv ?? [];
 
-  let currentProject = null;   // null = màn danh sách dự án; có giá trị = đang xem phiếu của 1 dự án
+  let currentProject = opts.projectId ?? null;   // null = màn danh sách dự án; có giá trị = đang xem phiếu của 1 dự án
   let sortDesc = true;         // true = mới nhất ở trên
 
   const catName = (id) => categories.find(c => c.id === id)?.name ?? '(?)';
@@ -514,11 +514,11 @@ export async function render(container, profile, isStale = () => false) {
     const list = container.querySelector('#phieuList');
     container.querySelector('.note-box')?.style.removeProperty('display');
     nav.innerHTML = `<div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
-        <button class="btn secondary small" id="gnBack">← Tất cả dự án</button>
-        <h2 style="margin:0;">${esc(proj?.name ?? '(?)')}</h2>
+        ${opts.projectId ? '' : `<button class="btn secondary small" id="gnBack">← Tất cả dự án</button>
+        <h2 style="margin:0;">${esc(proj?.name ?? '(?)')}</h2>`}
         <button class="btn secondary small" id="gnSort" style="margin-left:auto;">${sortDesc ? 'Mới nhất ở trên' : 'Cũ nhất ở trên'} ⇅</button>
       </div>`;
-    nav.querySelector('#gnBack').addEventListener('click', () => { currentProject = null; window.location.hash = '#/giaonhan'; loadPhieu(); });
+    nav.querySelector('#gnBack')?.addEventListener('click', () => { currentProject = null; window.location.hash = '#/giaonhan'; loadPhieu(); });
     nav.querySelector('#gnSort').addEventListener('click', () => { sortDesc = !sortDesc; loadPhieu(); });
     list.innerHTML = '<div class="loading">Đang tải...</div>';
 

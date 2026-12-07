@@ -228,3 +228,12 @@ body[data-role="dieu_phoi"] [data-confirm],
 body[data-role="dieu_phoi"] [data-add-extra],
 body[data-role="dieu_phoi"] [data-remove-extra] { display: none !important; }
 tfoot tr + tr td { border-top: 1px solid var(--line); }
+
+/* Trang dự án: thanh tab và nội dung nhúng */
+.ws-tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:16px; overflow-x:auto; }
+.ws-tabs a { padding:10px 16px; font-weight:600; font-size:.92rem; color:var(--ink-soft); text-decoration:none; border-bottom:3px solid transparent; margin-bottom:-1px; white-space:nowrap; }
+.ws-tabs a:hover { color:var(--ink); }
+.ws-tabs a.active { color:var(--red); border-bottom-color:var(--red); }
+.embedded .page-head { margin-bottom:12px; }
+.embedded .page-head h1, .embedded .page-head .sub { display:none; }
+.embedded .page-head { justify-content:flex-end; }

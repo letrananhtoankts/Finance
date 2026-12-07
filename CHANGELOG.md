@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Dự án của tôi (không gian làm việc theo dự án)
+
+- Mục mới "Dự án" (Sale: "Dự án của tôi", là trang mở đầu của Sale): khung "Cần xử lý" (vượt/sắp hết đơn hàng, phiếu chờ xác nhận, hao hụt quá hạn khách phản hồi, dự án chưa lập đơn) + danh sách dự án có trạng thái.
+- Bấm vào dự án: các tab Đơn hàng | Giao nhận | Bảng kê | Hao hụt, chọn dự án một lần, các tab tự dùng lại (không phải chọn lại).
+- Sale: menu gọn hơn (Đơn hàng/Bảng kê/Hao hụt nằm trong trang dự án); chưa được gán dự án thì hiện thông báo hướng dẫn.
+
 ## [Chưa phát hành] — Vai Điều phối (chỉ xem) và Hao hụt nhiều chủng loại
 
 - Thêm vai trò Điều phối: xem tất cả, không ghi được (RLS chặn ghi ở mọi bảng; giao diện ẩn các nút ghi). Cần chạy `sql/2026-12-08_dieu-phoi-va-hao-hut-nhieu-dong.sql`.
