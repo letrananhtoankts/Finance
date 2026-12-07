@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Tăng tốc tải trang
+
+- Nguyên nhân chậm: quy tắc phân quyền (RLS) chạy lại truy vấn vai trò cho từng dòng phiếu. Đo thực tế: đọc chi tiết phiếu 662 ms -> 34 ms. Cần chạy `sql/2026-12-08_toc-do-rls.sql` (không đổi quyền ai, không đụng dữ liệu).
+- Số "Cần xử lý" trên menu và trang Dự án không còn tính trùng hai lần khi mở app.
+
 ## [Chưa phát hành] — Khách hàng là một trang riêng, bảng giá dạng ma trận
 
 - Khách hàng & dự án: bấm khách hàng mở trang riêng (không còn cửa sổ chồng cửa sổ), 3 tab: Dự án | Bảng giá | Thông tin chung. Danh sách có ô tìm theo tên/MST, cột số dự án, Sale phụ trách, chốt bill.

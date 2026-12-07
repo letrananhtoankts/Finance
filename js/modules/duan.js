@@ -36,8 +36,15 @@ const sev = { red: 0, orange: 1, amber: 2, noorder: 3 };
 let cache = { t: 0, val: null };
 
 // Tính toàn bộ số liệu "Cần xử lý" (có nhớ tạm 60 giây để menu/tab không phải tính lại mỗi lần chuyển trang).
+let inflight = null;
 export async function getOverview(force = false) {
-  if (!force && cache.val && Date.now() - cache.t < 60000) return cache.val;
+  // force = muốn số liệu mới, nhưng kết quả vừa tính trong 10 giây thì dùng lại (tránh tính trùng khi menu + trang cùng gọi).
+  const maxAge = force ? 10000 : 60000;
+  if (cache.val && Date.now() - cache.t < maxAge) return cache.val;
+  if (!inflight) inflight = computeOverview().finally(() => { inflight = null; });
+  return inflight;
+}
+async function computeOverview() {
   const [{ data: c }, { data: p }] = await Promise.all([
     supabase.from('categories').select('*'),
     supabase.from('projects').select('*, partners(name)').eq('status', 'active').order('name'),
