@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Khách hàng là một trang riêng, bảng giá dạng ma trận
+
+- Khách hàng & dự án: bấm khách hàng mở trang riêng (không còn cửa sổ chồng cửa sổ), 3 tab: Dự án | Bảng giá | Thông tin chung. Danh sách có ô tìm theo tên/MST, cột số dự án, Sale phụ trách, chốt bill.
+- Tab Dự án: thấy ngay Sale phụ trách riêng (Admin bấm "đổi"), dự án nào có giá riêng, nút "Xem giá →".
+- Tab Bảng giá: một bảng duy nhất — Giá mặc định + cột các dự án có giá riêng (số đỏ), lọc nhanh "1m", "+ Thêm cột dự án". Admin/Kế toán bấm ô để sửa; xóa trống ô dự án = quay về giá mặc định. Vai khác chỉ xem.
+- Cần chạy `sql/2026-12-08_gia-admin-ke-toan.sql` (thêm quyền sửa/xóa giá, chỉ Admin/Kế toán).
+
 ## [Chưa phát hành] — Gọn lại luồng làm việc (Tài sản, Kế hoạch, BGD)
 
 - Tài sản: bỏ tab "Tra cứu theo dự án / khách hàng" (đã có trang Dự án); Sale không còn nút "+ Thêm tài sản" (việc của Kho).
