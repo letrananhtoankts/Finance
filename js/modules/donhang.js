@@ -20,11 +20,14 @@ const LV = {
   orange: ['Sắp hết (≥95%)', '#D35400', '#FDEBDD'],
   amber:  ['Chú ý (≥90%)', '#9A7D0A', '#FEF5D0'],
   green:  ['An toàn', '#1E8449', '#E6F4EA'],
+  noorder:['Chưa lập đơn hàng', '#6C3483', '#F1E8F7'],
   none:   ['Chưa có hàng về', '#7F8C8D', '#F2F3F4'],
 };
-const RANK = { red: 0, orange: 1, amber: 2, green: 3, none: 4 };
-function level(delivered, ordered) {
-  if (!(ordered > 0)) return delivered > 0 ? 'red' : 'none';
+const RANK = { red: 0, orange: 1, amber: 2, noorder: 3, green: 4, none: 5 };
+// hasOrders: dự án đã có đơn hàng nào chưa. Chưa có đơn mà hàng đã về = "Chưa lập đơn" (nhắc việc, màu tím),
+// ĐỎ chỉ dành cho trường hợp thật sự vượt tổng đơn đã đặt (hoặc dự án có đơn nhưng loại hàng này chưa đặt).
+function level(delivered, ordered, hasOrders = ordered > 0) {
+  if (!(ordered > 0)) return delivered > 0 ? (hasOrders ? 'red' : 'noorder') : 'none';
   const p = pct(delivered, ordered);
   return p > 100 ? 'red' : p >= 95 ? 'orange' : p >= 90 ? 'amber' : 'green';
 }
@@ -114,14 +117,15 @@ export async function render(container, profile, isStale = () => false) {
     body().className = '';
     body().innerHTML = `
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-        ${['red', 'orange', 'amber', 'green'].map(k => `<div style="padding:8px 14px; border-radius:8px; background:${LV[k][2]}; color:${LV[k][1]}; font-weight:600; font-size:.84rem;">${LV[k][0]}: ${cnt(k)}</div>`).join('')}
+        ${['red', 'orange', 'amber', 'noorder', 'green'].map(k => `<div style="padding:8px 14px; border-radius:8px; background:${LV[k][2]}; color:${LV[k][1]}; font-weight:600; font-size:.84rem;">${LV[k][0]}: ${cnt(k)}</div>`).join('')}
+        <div style="padding:8px 14px; border-radius:8px; background:#F2F3F4; color:#555; font-weight:600; font-size:.84rem;">Chưa nhập đơn tổng: ${rows.filter(r => !(r.need > 0)).length}</div>
       </div>
       <div class="toolbar"><input type="text" id="projSearch" placeholder="Gõ số hoặc tên dự án để tìm…" style="max-width:420px; width:100%;"></div>
       <div class="panel"><div class="panel-body" style="padding:0">
         <table><thead><tr><th>Dự án</th><th class="num">Số đơn đặt</th><th class="num">Tổng cần (tấn)</th><th class="num">Đã đặt (tấn)</th><th class="num">Đã cấp về (tấn)</th><th class="num">Cấp / Đặt</th><th>Cảnh báo</th></tr></thead>
         <tbody id="projBody"></tbody></table>
       </div></div>
-      <div class="note-box" style="margin-top:12px;">Đã cấp về = tổng hàng các phiếu giao nhận <b>nhập vào dự án</b> (không trừ hàng trả đi). Vàng từ 90%, cam từ 95%, đỏ khi vượt 100% tổng đơn đã đặt.</div>`;
+    `;
     draw('');
     container.querySelector('#projSearch').addEventListener('input', (e) => draw(e.target.value));
   }
@@ -166,7 +170,8 @@ export async function render(container, profile, isStale = () => false) {
     const usedPct = pct(deliveredTon, orderedTon);
 
     let alert = '';
-    if (lv === 'red') alert = orderedTon > 0
+    if (lv === 'noorder') alert = `<div class="note-box" style="border-left-color:#6C3483;"><b>Chưa lập đơn hàng:</b> dự án đã nhận ${fmtTon(deliveredTon)} tấn nhưng chưa có đơn hàng nào. Bấm "+ Thêm đơn hàng" để nhập các đơn đã đặt (và "Sửa đơn hàng tổng" nếu chưa nhập tổng cần).</div>`;
+    else if (lv === 'red') alert = orderedTon > 0
       ? `<div class="error-box"><b>VƯỢT ĐƠN HÀNG:</b> đã cấp về ${fmtTon(deliveredTon)} tấn, lớn hơn tổng đơn đã đặt ${fmtTon(orderedTon)} tấn (${usedPct.toFixed(0)}%). Cần đặt đơn mới để bù.</div>`
       : `<div class="error-box">Đã cấp về ${fmtTon(deliveredTon)} tấn nhưng chưa có đơn hàng nào — cần lập đơn hàng.</div>`;
     else if (lv === 'orange') alert = `<div class="note-box" style="border-left-color:#D35400;"><b>Đã cấp ${usedPct.toFixed(0)}% tổng đơn đã đặt</b> — sắp hết, cần đặt đơn tiếp theo ngay.</div>`;
@@ -180,11 +185,11 @@ export async function render(container, profile, isStale = () => false) {
           ${stat('Đơn hàng tổng (cần)', fmtTon(totalNeed) + ' tấn')}
           ${stat(`Đã đặt (${active.length} đơn)`, fmtTon(orderedTon) + ' tấn')}
           ${stat('Đã cấp về', fmtTon(deliveredTon) + ' tấn', `color:${bar};`)}
-          ${stat('Còn lại trong đơn đã đặt', fmtTon(orderedTon - deliveredTon) + ' tấn', orderedTon - deliveredTon < 0 ? 'color:var(--red);' : '')}
+          ${stat('Còn lại trong đơn đã đặt', orderedTon > 0 ? fmtTon(orderedTon - deliveredTon) + ' tấn' : '—', orderedTon > 0 && orderedTon - deliveredTon < 0 ? 'color:var(--red);' : '')}
           ${stat('Chưa đặt so với đơn tổng', fmtTon(Math.max(0, totalNeed - orderedTon)) + ' tấn')}
         </div>
         <div style="height:10px; background:var(--gray-tint); border-radius:5px; overflow:hidden;"><div style="height:100%; width:${Math.min(100, usedPct)}%; background:${bar};"></div></div>
-        <div style="font-size:.76rem; color:var(--ink-soft); margin-top:4px;">Đã cấp ${orderedTon > 0 ? usedPct.toFixed(0) + '%' : '—'} so với tổng đơn đã đặt ${chip(lv)}</div>
+        <div style="font-size:.76rem; color:var(--ink-soft); margin-top:4px;">${orderedTon > 0 ? `Đã cấp ${usedPct.toFixed(0)}% so với tổng đơn đã đặt ` : ''}${chip(lv)}</div>
       </div></div>`;
 
     // Bảng theo dõi: Tổng cần | ĐH1..n | Tổng đặt | Đã cấp về | Còn lại
@@ -193,23 +198,23 @@ export async function render(container, profile, isStale = () => false) {
       const k = cat(id), need = needQty.get(id) ?? 0;
       const perOrder = active.map(o => ordQty(o, id));
       const ord = perOrder.reduce((a, b) => a + b, 0), del = deliveredQty.get(id) ?? 0;
-      const rl = level(del, ord);
+      const rl = level(del, ord, orderedTon > 0);
       const left = ord - del;
-      const bg = rl === 'green' || rl === 'none' ? '' : `background:${LV[rl][2]};`;
+      const bg = rl === 'green' || rl === 'none' || rl === 'noorder' ? '' : `background:${LV[rl][2]};`;
       return `<tr>
         <td>${i + 1}</td><td>${esc(k?.name ?? '(?)')}</td><td>${esc(k?.unit ?? '')}</td>
         <td class="num">${f(need)}</td>
         ${perOrder.map(q => `<td class="num">${f(q)}</td>`).join('')}
         <td class="num"><b>${f(ord)}</b></td>
         <td class="num" style="${bg} color:${LV[rl][1]}; font-weight:700;">${f(del)}</td>
-        <td class="num" style="${bg} color:${left < 0 ? 'var(--red)' : 'inherit'};">${ord || del ? left.toLocaleString('vi-VN') : ''}</td>
-        <td class="num" style="${bg}">${ord > 0 ? pct(del, ord).toFixed(0) + '%' : (del > 0 ? 'chưa đặt' : '')}</td></tr>`;
+        <td class="num" style="${bg} color:${left < 0 ? 'var(--red)' : 'inherit'};">${orderedTon > 0 && (ord || del) ? left.toLocaleString('vi-VN') : ''}</td>
+        <td class="num" style="${bg}">${ord > 0 ? pct(del, ord).toFixed(0) + '%' : (del > 0 && orderedTon > 0 ? 'chưa đặt' : '')}</td></tr>`;
     }).join('');
     const tonRow = `<tr style="font-weight:700; background:var(--gray-tint);"><td colspan="3">TỔNG (tấn)</td>
       <td class="num">${fmtTon(totalNeed)}</td>
       ${active.map(o => `<td class="num">${fmtTon(orderTons(o))}</td>`).join('')}
       <td class="num">${fmtTon(orderedTon)}</td><td class="num">${fmtTon(deliveredTon)}</td>
-      <td class="num">${fmtTon(orderedTon - deliveredTon)}</td><td class="num">${orderedTon > 0 ? usedPct.toFixed(0) + '%' : ''}</td></tr>`;
+      <td class="num">${orderedTon > 0 ? fmtTon(orderedTon - deliveredTon) : ''}</td><td class="num">${orderedTon > 0 ? usedPct.toFixed(0) + '%' : ''}</td></tr>`;
     const matrix = `
       <div class="panel" style="margin-bottom:16px;">
         <div class="panel-head"><h3>Bảng theo dõi đơn hàng</h3>
