@@ -475,10 +475,10 @@ export async function render(container, profile, isStale = () => false) {
         .map(pj => {
           const st = stats[pj.id];
           return `<tr data-open-project="${pj.id}" style="cursor:pointer;">
-            <td><b style="color:var(--red-dark);">${esc(pj.name)}</b></td>
-            <td class="num">${st.nhap}</td><td class="num">${st.xuat}</td>
-            <td>${st.cho ? `<span class="badge tam">${st.cho} phiếu chờ xác nhận</span>` : '<span style="color:var(--ink-soft);">—</span>'}</td>
-            <td>${st.last ? fmtDate(st.last) : '—'}</td></tr>`;
+            <td><b class="cell-link">${esc(pj.name)}</b></td>
+            <td class="num hide-sm">${st.nhap}</td><td class="num hide-sm">${st.xuat}</td>
+            <td>${st.cho ? `<span class="badge tam">${st.cho} chờ xác nhận</span>` : '<span style="color:var(--ink-soft);">—</span>'}</td>
+            <td class="hide-sm">${st.last ? fmtDate(st.last) : '—'}</td></tr>`;
         }).join('');
       container.querySelector('#gnProjBody').innerHTML = rows || '<tr><td colspan="5" class="empty-state">Không có dự án nào khớp</td></tr>';
       container.querySelectorAll('[data-open-project]').forEach(tr => tr.addEventListener('click', () => {
@@ -492,7 +492,7 @@ export async function render(container, profile, isStale = () => false) {
       <div class="toolbar"><input type="text" id="gnProjSearch" placeholder="Gõ số hoặc tên dự án để tìm…" style="max-width:420px; width:100%;"></div>
       <div class="panel"><div class="panel-body" style="padding:0">
         <table>
-          <thead><tr><th>Dự án</th><th class="num">Phiếu nhập vào</th><th class="num">Phiếu xuất ra</th><th>Chờ xác nhận</th><th>Phiếu gần nhất</th></tr></thead>
+          <thead><tr><th>Dự án</th><th class="num hide-sm">Phiếu nhập vào</th><th class="num hide-sm">Phiếu xuất ra</th><th>Chờ xác nhận</th><th class="hide-sm">Phiếu gần nhất</th></tr></thead>
           <tbody id="gnProjBody"></tbody>
         </table>
       </div></div>`;
@@ -541,7 +541,7 @@ export async function render(container, profile, isStale = () => false) {
       const tongThucNhan = note.status === 'tam' ? '-' : note.transfer_note_items.reduce((s, it) => s + Number(it.sl_thuc_nhan ?? 0), 0);
       const other = side === 'in' ? `Từ: ${resolveFrom(note)}` : `Đến: ${resolveTo(note)}`;
       return `<tr data-open-note="${note.id}" style="cursor:pointer;">
-        <td><b style="color:var(--red-dark);">${esc(note.code)}</b></td>
+        <td><b class="cell-link">${esc(note.code)}</b></td>
         <td>${esc(other)}</td><td>${fmtDate(note.ngay_ky)}</td>
         <td class="num">${tongXuat}</td><td class="num">${tongThucNhan}</td><td>${badge}</td></tr>`;
     };

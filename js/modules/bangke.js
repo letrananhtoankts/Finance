@@ -500,7 +500,7 @@ export async function render(container, profile, isStale = () => false) {
     if (error) { table.innerHTML = `<tr><td class="error-box">${error.message}</td></tr>`; return; }
 
     const rows = (data ?? []).map(s => `<tr data-open-stmt="${s.id}" style="cursor:pointer;">
-      <td><b style="color:var(--red-dark);">${esc(s.projects?.name ?? '(?)')}</b></td>
+      <td><b class="cell-link">${esc(s.projects?.name ?? '(?)')}</b></td>
       <td class="num">${fmtVND(s.tong_phat_sinh)}</td><td class="num">${fmtVND(s.vat_amount)}</td><td class="num">${fmtVND(s.total)}</td>
       <td>${s.status === 'closed' ? '<span class="badge chinh">Đã chốt</span>' : '<span class="badge tam">Nháp</span>'}</td>
       <td><span class="badge ${s.cong_no_status === 'da_thu' ? 'chinh' : s.cong_no_status === 'qua_han' ? 'tre' : 'tam'}">${s.cong_no_status.replace('_', ' ')}</span></td>

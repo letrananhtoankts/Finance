@@ -104,13 +104,13 @@ export async function render(container, profile, isStale = () => false) {
       const tokens = strip(text).split(/\s+/).filter(Boolean);
       const shown = rows.filter(r => tokens.every(t => strip(r.pj.name + ' ' + (r.pj.code ?? '')).includes(t)));
       container.querySelector('#projBody').innerHTML = shown.map(r => `
-        <tr data-open="${r.pj.id}" style="cursor:pointer; background:${r.lv === 'green' || r.lv === 'none' ? 'transparent' : LV[r.lv][2]};">
-          <td><b style="color:var(--red-dark);">${esc(r.pj.name)}</b></td>
-          <td class="num">${r.n}</td>
-          <td class="num">${fmtTon(r.need)}</td>
-          <td class="num">${fmtTon(r.ordered)}</td>
+        <tr data-open="${r.pj.id}">
+          <td style="box-shadow:inset 4px 0 0 ${r.lv === 'none' ? '#D5D9DF' : LV[r.lv][1]};"><b class="cell-link">${esc(r.pj.name)}</b></td>
+          <td class="num hide-sm">${r.n}</td>
+          <td class="num hide-sm">${fmtTon(r.need)}</td>
+          <td class="num hide-sm">${fmtTon(r.ordered)}</td>
           <td class="num"><b>${fmtTon(r.delivered)}</b></td>
-          <td class="num">${r.ordered > 0 ? pct(r.delivered, r.ordered).toFixed(0) + '%' : '—'}</td>
+          <td class="num hide-sm">${r.ordered > 0 ? pct(r.delivered, r.ordered).toFixed(0) + '%' : '—'}</td>
           <td>${chip(r.lv)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty-state">Không có dự án nào khớp</td></tr>';
       container.querySelectorAll('[data-open]').forEach(tr => tr.addEventListener('click', () => openProject(tr.dataset.open)));
     };
@@ -122,7 +122,7 @@ export async function render(container, profile, isStale = () => false) {
       </div>
       <div class="toolbar"><input type="text" id="projSearch" placeholder="Gõ số hoặc tên dự án để tìm…" style="max-width:420px; width:100%;"></div>
       <div class="panel"><div class="panel-body" style="padding:0">
-        <table><thead><tr><th>Dự án</th><th class="num">Số đơn đặt</th><th class="num">Tổng cần (tấn)</th><th class="num">Đã đặt (tấn)</th><th class="num">Đã cấp về (tấn)</th><th class="num">Cấp / Đặt</th><th>Cảnh báo</th></tr></thead>
+        <table><thead><tr><th>Dự án</th><th class="num hide-sm">Số đơn đặt</th><th class="num hide-sm">Tổng cần (tấn)</th><th class="num hide-sm">Đã đặt (tấn)</th><th class="num">Đã cấp về (tấn)</th><th class="num hide-sm">Cấp / Đặt</th><th>Cảnh báo</th></tr></thead>
         <tbody id="projBody"></tbody></table>
       </div></div>
     `;

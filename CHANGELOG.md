@@ -1,5 +1,13 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Giao diện mới: rõ chữ, gọn bảng, menu theo luồng việc
+- **Chữ to và rõ hơn:** nội dung 15px, chữ trong bảng ~14px (trước ~12px), tiêu đề cột viết thường đậm thay cho chữ HOA nhỏ xám; bỏ phông Barlow Condensed ở tiêu đề (khó đọc tiếng Việt có dấu), dùng IBM Plex Sans.
+- **Sửa lỗi căn lề:** bảng không còn bị lùi vào và chữ không còn căn giữa (do nhãn "Đang tải" còn dính). Tên dự án/chủng loại căn trái, số căn phải. Tài sản: thêm đúng tiêu đề cột "Đơn giá", "Nhóm A" không xuống dòng.
+- **Bớt đỏ:** tên dự án/số phiếu chữ đen đậm (rê chuột mới đỏ); đỏ chỉ dành cho nút chính và cảnh báo thật. Đơn hàng: bỏ tô hồng cả dòng, thay bằng thanh màu bên trái + nhãn.
+- **Menu theo luồng làm việc:** Dự án (Khách hàng & dự án → Đơn hàng → Giao nhận → Bảng kê → Hao hụt → Kế hoạch) / Kho (Tài sản) / Quản trị. Mỗi mục một biểu tượng riêng. Thanh đáy điện thoại: Đơn hàng, Giao nhận, Bảng kê, Tài sản.
+- **Điện thoại:** bảng danh sách chỉ giữ cột quan trọng (cột phụ ẩn), nút chính rộng hết dòng.
+- Nội dung giới hạn rộng 1240px để tên và số liệu không cách xa nhau. Không thay đổi CSDL.
+
 ## [Chưa phát hành] — Phiếu giữa 2 dự án; cảnh báo "Chưa lập đơn hàng"
 - **Sửa lỗi quyền xem:** phiếu chuyển giữa 2 dự án nay hiện cho Sale của **cả dự án gửi lẫn dự án nhận** (trước đây chỉ dự án nhận thấy). **Cần chạy file SQL `sql/2026-12-07_phieu-hai-dau-du-an.sql`.**
 - **Đơn hàng:** dự án đã có hàng về mà chưa lập đơn nào nay báo màu tím **"Chưa lập đơn hàng"** (nhắc việc) thay vì đỏ "VƯỢT ĐƠN". Đỏ chỉ dùng khi thật sự vượt tổng đơn đã đặt. Thêm ô đếm "Chưa nhập đơn tổng"; không còn hiện số âm khi chưa có đơn; bỏ dòng chú thích dưới bảng.

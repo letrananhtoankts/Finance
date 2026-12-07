@@ -75,11 +75,11 @@ export async function render(container, profile, isStale = () => false) {
       const groupTotalValue = catsInGroup.reduce((s, c) => s + totalOwned(c.id) * (c.ref_value ?? 0), 0);
       const isOpen = expandedGroups.has(g.id);
 
-      rowsHtml += `<tr data-toggle-group="${g.id}" style="cursor:pointer; background:var(--gray-tint); font-weight:600;">
-        <td style="color:var(--red-dark);">${isOpen ? '▾' : '▸'}&nbsp;NHÓM ${g.id}</td>
-        <td>${esc(g.name)}</td>
+      rowsHtml += `<tr data-toggle-group="${g.id}" style="background:#F0F2F5; font-weight:700;">
+        <td style="white-space:nowrap;"><span style="color:var(--ink-soft);">${isOpen ? '▾' : '▸'}</span>&nbsp;Nhóm ${g.id}</td>
+        <td>${esc(g.name)} <span style="color:var(--ink-soft); font-weight:400;">· ${catsInGroup.length} chủng loại</span></td>
         <td class="num">${groupTotalQty ? fmtNum(groupTotalQty) : ''}</td>
-        <td style="color:var(--ink-soft); font-weight:400;">${catsInGroup.length} chủng loại</td>
+        <td></td>
         <td class="num">${fmtVND(groupTotalValue)}</td>
       </tr>`;
 
@@ -89,7 +89,7 @@ export async function render(container, profile, isStale = () => false) {
           const value = qty * (c.ref_value ?? 0);
           rowsHtml += `<tr data-open-cat="${c.id}" style="cursor:pointer;">
             <td></td>
-            <td style="padding-left:26px;">${esc(c.name)} <span style="color:var(--ink-soft); font-size:.78rem;">(${esc(c.unit)})</span></td>
+            <td style="padding-left:28px;">${esc(c.name)} <span style="color:var(--ink-soft); font-size:.82rem;">(${esc(c.unit)})</span></td>
             <td class="num">${fmtNum(qty)}</td>
             <td class="num">${fmtVND(c.ref_value)}</td>
             <td class="num">${fmtVND(value)}</td>
@@ -104,7 +104,7 @@ export async function render(container, profile, isStale = () => false) {
     container.querySelector('#view-group').innerHTML = `
       <div class="panel"><div class="panel-body" style="padding:0">
         <table>
-          <thead><tr><th style="width:70px;">Nhóm</th><th>Tên</th><th class="num">Tổng SL sở hữu</th><th>Ghi chú</th><th class="num">Thành tiền</th></tr></thead>
+          <thead><tr><th style="width:96px;">Nhóm</th><th>Tên</th><th class="num">Tổng SL sở hữu</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead>
           <tbody>${rowsHtml || '<tr><td colspan="5" class="empty-state">Chưa có nhóm hàng nào</td></tr>'}</tbody>
         </table>
       </div></div>`;
