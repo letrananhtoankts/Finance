@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Đổi tên "Bảng kê" thành "Bill"
+
+- Mọi nơi trong app (menu, tab dự án, tiêu đề, thông báo) gọi là "Bill". Dữ liệu và đường dẫn cũ không đổi.
+
 ## [Chưa phát hành] — Tăng tốc tải trang
 
 - Nguyên nhân chậm: quy tắc phân quyền (RLS) chạy lại truy vấn vai trò cho từng dòng phiếu. Đo thực tế: đọc chi tiết phiếu 662 ms -> 34 ms. Cần chạy `sql/2026-12-08_toc-do-rls.sql` (không đổi quyền ai, không đụng dữ liệu).

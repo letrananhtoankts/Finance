@@ -27,11 +27,11 @@ function loadScriptOnce(src) {
 export async function render(container, profile, isStale = () => false, opts = {}) {
   container.innerHTML = `
     <div class="page-head">
-      <div><h1>Bảng kê</h1><div class="sub">Thuê định kỳ — tính theo ngày ký thật, sắp theo nhóm hàng A-E</div></div>
+      <div><h1>Bill</h1><div class="sub">Thuê định kỳ — tính theo ngày ký thật, sắp theo nhóm hàng A-E</div></div>
       ${['admin', 'ke_toan'].includes(profile.role) ? '<button class="btn" id="btnNewAdjustment">+ Tạo dòng điều chỉnh</button>' : ''}
     </div>
     <div class="toolbar" style="border-bottom:1px solid var(--line); padding-bottom:14px;">
-      <button class="btn small" id="subTao">Tạo bảng kê</button>
+      <button class="btn small" id="subTao">Tạo bill</button>
       <button class="btn secondary small" id="subLichsu">Lịch sử</button>
     </div>
     <div id="sub-tao">
@@ -42,9 +42,9 @@ export async function render(container, profile, isStale = () => false, opts = {
         <datalist id="bkProjectList"></datalist>
         <span style="font-size:.8rem;color:var(--ink-soft);">Từ ngày</span><input type="date" id="bkFrom">
         <span style="font-size:.8rem;color:var(--ink-soft);">Đến ngày</span><input type="date" id="bkTo">
-        <button class="btn small" id="bkCalc">Tính bảng kê</button>
+        <button class="btn small" id="bkCalc">Tính bill</button>
       </div>
-      <div id="bkOutput"><div class="empty-state">${opts.projectId ? 'Chọn khoảng ngày rồi bấm “Tính bảng kê”.' : 'Chọn khách hàng, dự án và khoảng ngày rồi bấm “Tính bảng kê”.'}</div></div>
+      <div id="bkOutput"><div class="empty-state">${opts.projectId ? 'Chọn khoảng ngày rồi bấm “Tính bill”.' : 'Chọn khách hàng, dự án và khoảng ngày rồi bấm “Tính bill”.'}</div></div>
     </div>
     <div id="sub-lichsu" style="display:none;">
       <div class="panel"><div class="panel-body" style="padding:0"><table id="bkHistoryTable"></table></div></div>
@@ -399,7 +399,7 @@ export async function render(container, profile, isStale = () => false, opts = {
 
     let computed;
     try { computed = await computeStatement(projectId, from, to); }
-    catch (e) { output.innerHTML = `<div class="error-box">Lỗi tính bảng kê: ${e.message}</div>`; return; }
+    catch (e) { output.innerHTML = `<div class="error-box">Lỗi tính bill: ${e.message}</div>`; return; }
 
     const pendingAdjustments = await getPendingAdjustments(projectId);
     const pendingSum = pendingAdjustments.reduce((s, a) => s + Number(a.amount), 0);
@@ -435,7 +435,7 @@ export async function render(container, profile, isStale = () => false, opts = {
 
         <table style="margin-top:10px;" id="bkTotalsTable"></table>
 
-        <div class="note-box">Đây là bảng kê giá trị (không phải hóa đơn điện tử) — dùng làm căn cứ để Sale xuất hóa đơn thật và BGD xem thống kê.</div>
+        <div class="note-box">Đây là bill giá trị (không phải hóa đơn điện tử) — dùng làm căn cứ để Sale xuất hóa đơn thật và BGD xem thống kê.</div>
         <div style="display:flex; gap:10px;">
           <button class="btn secondary" id="bkExportExcel">Xuất Excel</button>
           <button class="btn secondary" id="bkSaveDraft">Lưu nháp</button>
@@ -491,7 +491,7 @@ export async function render(container, profile, isStale = () => false, opts = {
 
         alert(close ? 'Đã chốt kỳ — không sửa/tính lại được nữa, mọi sai lệch sau này xử lý bằng dòng điều chỉnh.' : 'Đã lưu nháp.');
         loadHistory();
-      } catch (e) { alert('Lỗi lưu bảng kê: ' + e.message); }
+      } catch (e) { alert('Lỗi lưu bill: ' + e.message); }
     }
 
     container.querySelector('#bkSaveDraft').addEventListener('click', () => doSave(false));
@@ -518,7 +518,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     </tr>`).join('');
 
     table.innerHTML = `<thead><tr><th>Dự án</th><th class="num">Tổng phát sinh</th><th class="num">VAT</th><th class="num">Tổng thanh toán</th><th>Trạng thái</th><th>Công nợ</th><th>Ngày tạo</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="7" class="empty-state">Chưa có bảng kê nào được lưu</td></tr>'}</tbody>`;
+      <tbody>${rows || '<tr><td colspan="7" class="empty-state">Chưa có bill nào được lưu</td></tr>'}</tbody>`;
 
     table.querySelectorAll('[data-open-stmt]').forEach(tr => {
       tr.addEventListener('click', () => openStatementDetail((data ?? []).find(s => s.id === tr.dataset.openStmt)));
@@ -547,7 +547,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       </table>
     `;
     const footerHtml = `<button class="btn secondary" id="bkExportExcelSaved">Xuất Excel</button>`;
-    const dialog = openModal({ title: `Bảng kê — ${statement.projects?.name ?? '(?)'}`, bodyHtml, footerHtml, wide: true });
+    const dialog = openModal({ title: `Bill — ${statement.projects?.name ?? '(?)'}`, bodyHtml, footerHtml, wide: true });
 
     dialog.querySelector('#bkExportExcelSaved').addEventListener('click', () => {
       const project = projects.find(p => p.id === statement.project_id) ?? { name: statement.projects?.name ?? 'DuAn', partners: {} };

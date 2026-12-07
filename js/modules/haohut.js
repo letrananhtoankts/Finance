@@ -7,7 +7,7 @@ import { openModal, closeModal } from '../core/modal.js';
 export async function render(container, profile, isStale = () => false, opts = {}) {
   container.innerHTML = `
     <div class="page-head">
-      <div><h1>Hao hụt</h1><div class="sub">Bảng kê theo đợt, độc lập với bảng kê thuê định kỳ — Sale tự quyết % thương lượng</div></div>
+      <div><h1>Hao hụt</h1><div class="sub">Bill theo đợt, độc lập với bill thuê định kỳ — Sale tự quyết % thương lượng</div></div>
       <button class="btn" id="btnNew">+ Lập đợt hao hụt mới</button>
     </div>
     <div class="panel" id="newForm" style="display:none; margin-bottom:18px;">

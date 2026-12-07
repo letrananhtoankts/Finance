@@ -1,7 +1,7 @@
 // js/modules/duan.js
 // "Dự án của tôi": 1 nơi duy nhất để làm việc theo dự án.
 //   #/duan                 -> "Cần xử lý" + danh sách dự án (Sale chỉ thấy dự án mình phụ trách nhờ RLS)
-//   #/duan?p=<id>&tab=...  -> trang 1 dự án với các tab Đơn hàng | Giao nhận | Bảng kê | Hao hụt.
+//   #/duan?p=<id>&tab=...  -> trang 1 dự án với các tab Đơn hàng | Giao nhận | Bill | Hao hụt.
 // Chọn dự án MỘT lần; các tab dùng lại module cũ (truyền opts.projectId) nên không phải chọn lại.
 import { supabase } from '../core/config.js';
 import { esc, fmtDate } from '../core/utils.js';
@@ -10,7 +10,7 @@ import { projectLevels } from './donhang.js';
 const TABS = [
   { key: 'donhang', label: 'Đơn hàng' },
   { key: 'giaonhan', label: 'Giao nhận' },
-  { key: 'bangke', label: 'Bảng kê', roles: ['admin', 'ke_toan', 'sale', 'bgd', 'dieu_phoi', 'kho'] },
+  { key: 'bangke', label: 'Bill', roles: ['admin', 'ke_toan', 'sale', 'bgd', 'dieu_phoi', 'kho'] },
   { key: 'haohut', label: 'Hao hụt' },
 ];
 
@@ -104,7 +104,7 @@ export async function render(container, profile, isStale = () => false) {
 
   container.innerHTML = `
     <div class="page-head"><div><h1>${profile.role === 'sale' ? 'Dự án của tôi' : 'Dự án'}</h1>
-      <div class="sub">Chọn một dự án để làm việc: đơn hàng, giao nhận, bảng kê, hao hụt</div></div></div>
+      <div class="sub">Chọn một dự án để làm việc: đơn hàng, giao nhận, bill, hao hụt</div></div></div>
     <div id="todo"></div>
     <div id="plist" class="loading">Đang tải...</div>`;
 

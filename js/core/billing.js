@@ -1,5 +1,5 @@
 // js/core/billing.js
-// Tính bảng kê thuê định kỳ. Theo dõi cả lúc tài sản ĐẾN dự án và lúc RỜI dự án
+// Tính bill thuê định kỳ. Theo dõi cả lúc tài sản ĐẾN dự án và lúc RỜI dự án
 // (dù về kho hay sang thẳng dự án khác) - tự động ngừng cộng tiền từ ngày rời đi.
 // Mỗi dòng phát sinh/giảm đều giữ lại đúng mã phiếu (PGN) liên quan để đối chiếu.
 // Vận chuyển: gộp theo LOẠI XE (xe của công ty) - số chuyến + tổng phí mỗi loại.
