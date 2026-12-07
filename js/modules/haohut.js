@@ -56,7 +56,7 @@ export async function render(container, profile, isStale = () => false) {
     statements = data ?? [];
 
     const rows = statements.map(h => `<tr data-open-hh="${h.id}" style="cursor:pointer;">
-      <td><b style="color:var(--red-dark);">${esc(projName(h.project_id))}</b></td>
+      <td><b class="cell-link">${esc(projName(h.project_id))}</b></td>
       <td>Đợt ${h.dot_number}</td>
       <td>${esc(catName(h.category_id))}</td>
       <td class="num">${fmtVND(h.total)}</td>

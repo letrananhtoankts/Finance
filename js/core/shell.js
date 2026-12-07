@@ -7,29 +7,49 @@
 import { roleLabel, signOut, changeOwnPassword, MIN_PASSWORD_LENGTH } from './auth.js';
 import { openModal, closeModal } from './modal.js';
 
+// Biểu tượng nét mảnh, mỗi mục một hình riêng để nhận ra ngay (SVG, đổi màu theo chữ).
+const ICON = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  dashboard: ICON('<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'),
+  taisan: ICON('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'),
+  doitac: ICON('<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/>'),
+  donhang: ICON('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>'),
+  giaonhan: ICON('<path d="M2 6h12v10H2zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'),
+  bangke: ICON('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'),
+  haohut: ICON('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'),
+  kehoach: ICON('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  danhmuc: ICON('<path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/>'),
+  users: ICON('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.5c2.2.6 3.5 2.6 3.5 5.5"/>'),
+};
+
+// Nhóm menu theo luồng làm việc: Dự án (khách hàng → đơn hàng → giao nhận → bảng kê → hao hụt → kế hoạch),
+// rồi Kho (tài sản), rồi Quản trị.
 const ROUTE_GROUPS = [
   {
     label: 'Tổng quan',
-    routes: [{ key: '', module: 'dashboard', label: 'Tổng quan', icon: '◈', quick: true, hideForRoles: ['sale'] }],
+    routes: [{ key: '', module: 'dashboard', label: 'Tổng quan', icon: ICONS.dashboard, quick: true, hideForRoles: ['sale'] }],
   },
   {
-    label: 'Nghiệp vụ',
+    label: 'Dự án',
     routes: [
-      { key: 'taisan', module: 'taisan', label: 'Tài sản', icon: '▤', quick: true },
-      { key: 'doitac', module: 'doitac', label: 'Đối tác', icon: '◫' },
-      { key: 'donhang', module: 'donhang', label: 'Đơn hàng', icon: '▣' },
-      { key: 'giaonhan', module: 'giaonhan', label: 'Giao nhận', icon: '⇄', quick: true },
-      { key: 'bangke', module: 'bangke', label: 'Bảng kê', icon: '▦', quick: true },
-      { key: 'haohut', module: 'haohut', label: 'Hao hụt', icon: '⚠' },
-      { key: 'kehoach', module: 'kehoach', label: 'Kế hoạch', icon: '◷' },
+      { key: 'doitac', module: 'doitac', label: 'Khách hàng & dự án', icon: ICONS.doitac },
+      { key: 'donhang', module: 'donhang', label: 'Đơn hàng', icon: ICONS.donhang, quick: true },
+      { key: 'giaonhan', module: 'giaonhan', label: 'Giao nhận', icon: ICONS.giaonhan, quick: true },
+      { key: 'bangke', module: 'bangke', label: 'Bảng kê', icon: ICONS.bangke, quick: true },
+      { key: 'haohut', module: 'haohut', label: 'Hao hụt', icon: ICONS.haohut },
+      { key: 'kehoach', module: 'kehoach', label: 'Kế hoạch', icon: ICONS.kehoach },
     ],
+  },
+  {
+    label: 'Kho',
+    routes: [{ key: 'taisan', module: 'taisan', label: 'Tài sản', icon: ICONS.taisan, quick: true }],
   },
   {
     label: 'Quản trị',
     adminOnly: true,
     routes: [
-      { key: 'danhmuc', module: 'danhmuc', label: 'Danh mục', icon: '☰' },
-      { key: 'users', module: 'users', label: 'Người dùng', icon: '⚙' },
+      { key: 'danhmuc', module: 'danhmuc', label: 'Danh mục', icon: ICONS.danhmuc },
+      { key: 'users', module: 'users', label: 'Người dùng', icon: ICONS.users },
     ],
   },
 ];

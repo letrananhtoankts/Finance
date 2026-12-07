@@ -79,7 +79,7 @@ export async function render(container, profile, isStale = () => false) {
         <table>
           <thead><tr><th>Chủng loại</th><th>ĐVT</th><th class="num">Số lượng đang tại dự án</th><th class="num">Giá trị</th></tr></thead>
           <tbody>${top5Deployed.map(r => `<tr>
-            <td><b style="color:var(--red-dark);">${esc(r.cat.name)}</b></td>
+            <td><b class="cell-link">${esc(r.cat.name)}</b></td>
             <td>${esc(r.cat.unit)}</td>
             <td class="num">${fmtNum(r.deployedQty)}</td>
             <td class="num">${fmtVND(r.deployedValue)}</td>

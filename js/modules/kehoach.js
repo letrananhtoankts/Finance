@@ -167,7 +167,7 @@ export async function render(container, profile, isStale = () => false) {
       const text = el.querySelector('#plProjectFilter').value.trim().toLowerCase();
       const filtered = projectStats.filter(s => !text || s.p.name.toLowerCase().includes(text));
       el.querySelector('#plTable tbody').innerHTML = filtered.map(s => `<tr data-open-project="${s.p.id}" style="cursor:pointer;">
-        <td><b style="color:var(--red-dark);">${esc(s.p.name)}</b></td>
+        <td><b class="cell-link">${esc(s.p.name)}</b></td>
         <td>${esc(s.p.partners?.name ?? '')}</td>
         <td class="num">${s.totalCats}</td>
         <td>${s.missing > 0 ? `<span class="badge tre">Thiếu ${s.missing} hạng mục chưa có kế hoạch</span>` : '<span class="badge chinh">Đầy đủ</span>'}</td>

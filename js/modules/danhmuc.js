@@ -59,7 +59,7 @@ export async function render(container, profile, isStale = () => false) {
     const rows = groupList.map(g => {
       const count = categories.filter(c => c.group_id === g.id).length;
       return `<tr data-open-group="${g.id}" style="cursor:pointer;">
-        <td><b style="color:var(--red-dark);">${g.id}</b></td>
+        <td><b class="cell-link">${g.id}</b></td>
         <td>${esc(g.name)}</td>
         <td class="num">${count}</td>
       </tr>`;

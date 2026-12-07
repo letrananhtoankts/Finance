@@ -68,7 +68,7 @@ export async function render(container, profile, isStale = () => false) {
     const rows = partners.map(p => {
       const numProjects = projects.filter(pr => pr.partner_id === p.id).length;
       return `<tr data-open-partner="${p.id}" style="cursor:pointer;">
-        <td><b style="color:var(--red-dark);">${esc(p.name)}</b></td>
+        <td><b class="cell-link">${esc(p.name)}</b></td>
         <td>${esc(p.mst ?? '—')}</td>
         <td class="num">${numProjects}</td>
         <td>Ngày ${p.billing_cutoff_day} hằng tháng</td>
@@ -158,7 +158,7 @@ export async function render(container, profile, isStale = () => false) {
         const nPriced = it.project ? new Set([...Object.keys(baseMap), ...Object.keys(it.ovr)]).size : baseCount;
         return `<tr class="proj-row" data-key="${it.key}" style="cursor:pointer;">
           <td style="width:42px; color:var(--ink-soft);">${i === 0 ? '📋' : i}</td>
-          <td><b style="color:var(--red-dark);">${esc(it.label)}</b>${it.sub ? `<div style="font-size:.74rem; color:var(--ink-soft);">${esc(it.sub)}</div>` : ''}</td>
+          <td><b class="cell-link">${esc(it.label)}</b>${it.sub ? `<div style="font-size:.74rem; color:var(--ink-soft);">${esc(it.sub)}</div>` : ''}</td>
           <td class="num">${nPriced}/${categories.length} chủng loại có giá${nOvr ? ` · <span style="color:var(--red-dark); font-weight:600;">${nOvr} giá riêng</span>` : ''}</td>
           <td style="width:30px; text-align:center; color:var(--ink-soft);" class="chev">▸</td>
         </tr>
