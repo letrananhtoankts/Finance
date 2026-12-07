@@ -3,11 +3,11 @@
 // gõ một phần tên hoặc số (không cần dấu) là danh sách thu gọn lại, bấm/Enter để chọn.
 // Giữ nguyên <select> gốc (ẩn đi) nên code cũ đọc .value / nghe sự kiện change như trước.
 
-const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+export const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
 // Từ khóa thông minh: "1m" / "1.5m" / "0,6m" = chiều dài L=1000 / 1500 / 600 (mm) trong tên chủng loại;
 // các từ khóa khác khớp một phần như thường (không cần dấu).
-function tokenMatches(t, textNorm) {
+export function tokenMatches(t, textNorm) {
   const m = /^(\d+(?:[.,]\d+)?)m$/.exec(t);
   if (m) {
     const mm = Math.round(parseFloat(m[1].replace(',', '.')) * 1000);
