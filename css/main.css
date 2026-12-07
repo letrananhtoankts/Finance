@@ -218,6 +218,16 @@ td input[type=number]{ width:90px; padding:4px 6px; }
 
 /* Vai Điều phối: chỉ xem — ẩn các nút ghi (quyền thật do RLS chặn) */
 body[data-role="dieu_phoi"] #btnNewPhieu,
+body[data-role="bgd"] #btnNewPhieu,
+body[data-role="bgd"] #btnAddAsset,
+body[data-role="bgd"] #btnNewPartner,
+body[data-role="bgd"] #btnNew,
+body[data-role="bgd"] #bkSaveDraft,
+body[data-role="bgd"] #bkClose,
+body[data-role="bgd"] #subCapNhat,
+body[data-role="bgd"] [data-confirm],
+body[data-role="bgd"] [data-add-extra],
+body[data-role="bgd"] [data-remove-extra],
 body[data-role="dieu_phoi"] #btnAddAsset,
 body[data-role="dieu_phoi"] #btnNewPartner,
 body[data-role="dieu_phoi"] #btnNew,
@@ -244,3 +254,4 @@ tfoot tr + tr td { border-top: 1px solid var(--line); }
 .ws-tabs a { position:relative; padding-right:22px; }
 .tab-badge { display:none; }
 .tab-badge.on { display:inline-flex; position:absolute; top:2px; right:2px; min-width:19px; height:19px; padding:0 5px; border-radius:10px; background:#E5252A; color:#fff; font-size:.7rem; font-weight:700; line-height:1; align-items:center; justify-content:center; box-shadow:0 0 0 2px var(--bg, #fff); }
+body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tài sản là việc của Kho */
