@@ -110,7 +110,7 @@ export async function render(container, profile, isStale = () => false) {
         <div id="uProjects" style="max-height:200px; overflow-y:auto; border:1px solid var(--line); border-radius:6px; padding:6px 10px;">
           ${projectList.map(j => `<label style="display:flex; gap:8px; align-items:center; margin:4px 0; font-size:.84rem; color:var(--ink);"><input type="checkbox" style="width:auto; flex:none; margin:0;" value="${j.id}" ${(projectAssign[existing?.id] ?? []).includes(j.id) ? 'checked' : ''}> ${esc(j.name)} <span style="color:var(--ink-soft); font-size:.74rem;">— ${esc(partnerList.find(p => p.id === j.partner_id)?.name ?? '')}</span></label>`).join('') || '<span style="color:var(--ink-soft);">Chưa có dự án</span>'}
         </div>
-        <div class="note-box" style="margin-top:8px;">Sale thấy và thao tác được dữ liệu (dự án, phiếu, bảng kê, hao hụt, giá) của <b>mọi dự án thuộc khách hàng được tick</b>, cộng thêm <b>đúng các dự án được gán riêng</b>. Sale chỉ được gán riêng 1 dự án của khách hàng khác sẽ chỉ thấy dự án đó, không thấy các dự án còn lại của khách hàng ấy.</div>
+        <div class="note-box" style="margin-top:8px;">Sale thấy và thao tác được dữ liệu (dự án, phiếu, bill, hao hụt, giá) của <b>mọi dự án thuộc khách hàng được tick</b>, cộng thêm <b>đúng các dự án được gán riêng</b>. Sale chỉ được gán riêng 1 dự án của khách hàng khác sẽ chỉ thấy dự án đó, không thấy các dự án còn lại của khách hàng ấy.</div>
       </div>
       <div id="uError" class="error-box" style="display:none;"></div>
     `;

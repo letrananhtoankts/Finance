@@ -23,7 +23,7 @@ const ICONS = {
   users: ICON('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.5c2.2.6 3.5 2.6 3.5 5.5"/>'),
 };
 
-// Nhóm menu theo luồng làm việc: Dự án (khách hàng → đơn hàng → giao nhận → bảng kê → hao hụt → kế hoạch),
+// Nhóm menu theo luồng làm việc: Dự án (khách hàng → đơn hàng → giao nhận → bill → hao hụt → kế hoạch),
 // rồi Kho (tài sản), rồi Quản trị.
 const ROUTE_GROUPS = [
   {
@@ -37,7 +37,7 @@ const ROUTE_GROUPS = [
       { key: 'doitac', module: 'doitac', label: 'Khách hàng & dự án', icon: ICONS.doitac },
       { key: 'donhang', module: 'donhang', label: 'Đơn hàng', icon: ICONS.donhang, hideForRoles: ['sale'] },
       { key: 'giaonhan', module: 'giaonhan', label: 'Giao nhận', icon: ICONS.giaonhan, quick: true },
-      { key: 'bangke', module: 'bangke', label: 'Bảng kê', icon: ICONS.bangke, quick: true, hideForRoles: ['sale'] },
+      { key: 'bangke', module: 'bangke', label: 'Bill', icon: ICONS.bangke, quick: true, hideForRoles: ['sale'] },
       { key: 'haohut', module: 'haohut', label: 'Hao hụt', icon: ICONS.haohut, hideForRoles: ['sale'] },
       { key: 'kehoach', module: 'kehoach', label: 'Kế hoạch', icon: ICONS.kehoach },
     ],
