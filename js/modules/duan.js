@@ -32,36 +32,24 @@ function params() {
 }
 const goto = (p, tab) => { window.location.hash = '#/duan' + (p ? `?p=${p}${tab ? '&tab=' + tab : ''}` : ''); };
 
-export async function render(container, profile, isStale = () => false) {
+const sev = { red: 0, orange: 1, amber: 2, noorder: 3 };
+let cache = { t: 0, val: null };
+
+// Tính toàn bộ số liệu "Cần xử lý" (có nhớ tạm 60 giây để menu/tab không phải tính lại mỗi lần chuyển trang).
+export async function getOverview(force = false) {
+  if (!force && cache.val && Date.now() - cache.t < 60000) return cache.val;
   const [{ data: c }, { data: p }] = await Promise.all([
     supabase.from('categories').select('*'),
     supabase.from('projects').select('*, partners(name)').eq('status', 'active').order('name'),
   ]);
-  if (isStale()) return;
   const categories = c ?? [], projects = p ?? [];
-  const { p: pid, tab } = params();
-
-  if (pid) return renderProject(container, profile, isStale, projects.find(x => x.id === pid), tab);
-
-  container.innerHTML = `
-    <div class="page-head"><div><h1>${profile.role === 'sale' ? 'Dự án của tôi' : 'Dự án'}</h1>
-      <div class="sub">Chọn một dự án để làm việc: đơn hàng, giao nhận, bảng kê, hao hụt</div></div></div>
-    <div id="todo"></div>
-    <div id="plist" class="loading">Đang tải...</div>`;
-
-  if (projects.length === 0) {
-    container.querySelector('#plist').className = '';
-    container.querySelector('#plist').innerHTML = `<div class="note-box"><b>Bạn chưa được gán dự án hoặc khách hàng nào.</b> Liên hệ quản lý (Admin) để được gán, hoặc tự tạo dự án mới ở mục “Khách hàng &amp; dự án”.</div>`;
-    return;
-  }
-
+  if (projects.length === 0) return (cache = { t: Date.now(), val: { projects, byId: new Map(), info: new Map(), todo: [] } }).val;
   const today = new Date().toISOString().slice(0, 10);
   const [lv, notesR, hhR] = await Promise.all([
     projectLevels(projects, categories),
     supabase.from('transfer_notes').select('id, ngay_ky, project_id, to_location_type, to_location_id, from_location_type, from_location_id').eq('status', 'tam').limit(2000),
     supabase.from('hao_hut_statements').select('project_id, response_deadline').eq('customer_response_status', 'cho_phan_hoi'),
   ]);
-  if (isStale()) return;
 
   const byId = new Map(projects.map(x => [x.id, x]));
   const info = new Map(projects.map(x => [x.id, { lv: 'none', cho: 0, oldest: null, hh: 0, hhLate: 0 }]));
@@ -81,7 +69,6 @@ export async function render(container, profile, isStale = () => false) {
   // ---- Cần xử lý ----
   const todo = [];
   const noOrder = [];
-  const sev = { red: 0, orange: 1, amber: 2, noorder: 3 };
   info.forEach((i, id) => {
     const name = byId.get(id).name;
     if (i.lv === 'red') todo.push({ s: 0, c: LV.red, text: `<b>${esc(name)}</b>: cấp vượt đơn hàng — cần đặt đơn bổ sung`, id, tab: 'donhang' });
@@ -97,6 +84,32 @@ export async function render(container, profile, isStale = () => false) {
         : `${noOrder.length} dự án đã nhận hàng nhưng chưa lập đơn hàng (${names}${noOrder.length > 2 ? '…' : ''}) — xem cột “Đơn hàng” bên dưới` });
   }
   todo.sort((a, b) => a.s - b.s);
+  return (cache = { t: Date.now(), val: { projects, byId, info, todo } }).val;
+}
+
+export async function render(container, profile, isStale = () => false) {
+  const { p: pid, tab } = params();
+  if (pid) {
+    const { data: pr } = await supabase.from('projects').select('*, partners(name)').eq('id', pid).limit(1);
+    if (isStale()) return;
+    return renderProject(container, profile, isStale, pr?.[0], tab);
+  }
+
+  container.innerHTML = `
+    <div class="page-head"><div><h1>${profile.role === 'sale' ? 'Dự án của tôi' : 'Dự án'}</h1>
+      <div class="sub">Chọn một dự án để làm việc: đơn hàng, giao nhận, bảng kê, hao hụt</div></div></div>
+    <div id="todo"></div>
+    <div id="plist" class="loading">Đang tải...</div>`;
+
+  const ov = await getOverview(true);
+  if (isStale()) return;
+  const { projects } = ov;
+  if (projects.length === 0) {
+    container.querySelector('#plist').className = '';
+    container.querySelector('#plist').innerHTML = `<div class="note-box"><b>Bạn chưa được gán dự án hoặc khách hàng nào.</b> Liên hệ quản lý (Admin) để được gán, hoặc tự tạo dự án mới ở mục “Khách hàng &amp; dự án”.</div>`;
+    return;
+  }
+  const { byId, info, todo } = ov;
   container.querySelector('#todo').innerHTML = todo.length ? `
     <div class="panel" style="margin-bottom:16px;"><div class="panel-head"><h3>Cần xử lý (${todo.length})</h3></div>
       <div class="panel-body" style="padding:0;">
@@ -146,8 +159,17 @@ async function renderProject(container, profile, isStale, pj, tab) {
       <h1 style="margin:0;font-size:1.3rem;">${esc(pj.name)}</h1>
     </div>
     <div style="color:var(--ink-soft);font-size:.86rem;margin:0 0 12px 2px;">${esc(pj.partners?.name ?? '')}</div>
-    <div class="ws-tabs">${tabs.map(t => `<a href="#/duan?p=${pj.id}&tab=${t.key}" class="${t.key === active ? 'active' : ''}">${t.label}</a>`).join('')}</div>
+    <div class="ws-tabs">${tabs.map(t => `<a href="#/duan?p=${pj.id}&tab=${t.key}" data-tab="${t.key}" class="${t.key === active ? 'active' : ''}">${t.label}<span class="tab-badge"></span></a>`).join('')}</div>
     <div id="wsBody" class="embedded"><div class="loading">Đang tải...</div></div>`;
+  getOverview().then(ov => {
+    if (isStale()) return;
+    const i = ov.info.get(pj.id); if (!i) return;
+    const counts = { donhang: ['red', 'orange', 'amber', 'noorder'].includes(i.lv) ? 1 : '', giaonhan: i.cho || '', haohut: i.hhLate || i.hh || '' };
+    container.querySelectorAll('.ws-tabs a').forEach(a => {
+      const v = counts[a.dataset.tab]; const b = a.querySelector('.tab-badge');
+      if (b && v) { b.textContent = v; b.classList.add('on'); }
+    });
+  }).catch(() => {});
   const mod = await import(`./${active}.js`);
   if (isStale()) return;
   await mod.render(container.querySelector('#wsBody'), profile, isStale, { projectId: pj.id });

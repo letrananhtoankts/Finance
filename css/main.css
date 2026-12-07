@@ -237,3 +237,10 @@ tfoot tr + tr td { border-top: 1px solid var(--line); }
 .embedded .page-head { margin-bottom:12px; }
 .embedded .page-head h1, .embedded .page-head .sub { display:none; }
 .embedded .page-head { justify-content:flex-end; }
+
+/* Số đỏ "cần xử lý" ở góc trên phải, giống chấm thông báo trên điện thoại */
+.nav a .ico, #bottomNav a .ico { position:relative; overflow:visible; }
+.nav-badge { position:absolute; top:-8px; right:-10px; margin:0; min-width:19px; height:19px; padding:0 5px; border-radius:10px; background:#E5252A; color:#fff; font-size:.7rem; font-weight:700; line-height:1; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px #fff; }
+.ws-tabs a { position:relative; padding-right:22px; }
+.tab-badge { display:none; }
+.tab-badge.on { display:inline-flex; position:absolute; top:2px; right:2px; min-width:19px; height:19px; padding:0 5px; border-radius:10px; background:#E5252A; color:#fff; font-size:.7rem; font-weight:700; line-height:1; align-items:center; justify-content:center; box-shadow:0 0 0 2px var(--bg, #fff); }

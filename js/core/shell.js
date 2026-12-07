@@ -221,6 +221,23 @@ export function initShell(profile) {
   window.addEventListener('hashchange', () => {
     loadRoute(profile);
     renderBottomNav(currentRouteKey());
+    refreshBadge();
   });
   loadRoute(profile);
+  refreshBadge();
+}
+
+// Số việc "Cần xử lý" hiện trên mục Dự án (thanh bên + thanh dưới điện thoại). Lỗi thì bỏ qua, không ảnh hưởng trang.
+async function refreshBadge() {
+  try {
+    if (!allRoutes().some(r => r.key === 'duan')) return;
+    const { getOverview } = await import('../modules/duan.js');
+    const { todo } = await getOverview();
+    document.querySelectorAll('[data-route="duan"]').forEach(a => {
+      let b = a.querySelector('.nav-badge');
+      if (!todo.length) { b?.remove(); return; }
+      if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; (a.querySelector('.ico') ?? a).appendChild(b); }
+      b.textContent = todo.length > 99 ? '99+' : todo.length;
+    });
+  } catch (e) { /* bỏ qua */ }
 }
