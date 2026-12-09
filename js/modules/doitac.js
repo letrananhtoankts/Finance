@@ -139,12 +139,14 @@ export async function render(container, profile, isStale = () => false) {
         const own = assigns.filter(a => a.project_id === pr.id).map(a => nameOf(a.user_id));
         const nOvr = Object.keys(ovrMap[pr.id] ?? {}).length;
         return `<tr>
-          <td><b>${esc(pr.name)}</b><div style="font-size:.74rem;color:var(--ink-soft);">${esc(pr.code ?? '')}</div></td>
+          <td><b>${esc(pr.name)}</b> ${canEditInfo ? `<a href="#" data-edit-pj="${pr.id}" style="font-size:.78rem;">sửa</a>` : ''}<div style="font-size:.74rem;color:var(--ink-soft);">${esc([pr.code, pr.vi_tri].filter(Boolean).join(' · '))}</div></td>
+          <td class="hide-sm">${pr.hop_dong_so ? esc(pr.hop_dong_so) : '<span style="color:var(--ink-soft);">—</span>'}${pr.cong_no_ngay != null ? `<div style="font-size:.74rem;color:var(--ink-soft);">Công nợ ${pr.cong_no_ngay} ngày</div>` : ''}</td>
           <td class="hide-sm">${isAdmin ? `${own.length ? esc(own.join(', ')) : '<span style="color:var(--ink-soft);">—</span>'} <a href="#" data-edit-sale="${pr.id}" style="font-size:.8rem;">đổi</a>` : '<span style="color:var(--ink-soft);">—</span>'}</td>
-          <td>${nOvr ? `<b style="color:var(--red-dark);">${nOvr} giá riêng</b>` : '<span style="color:var(--ink-soft);">Theo giá mặc định</span>'}</td>
-          <td class="hide-sm">${pr.status === 'active' ? 'Đang hoạt động' : esc(pr.status ?? '')}</td>
-          <td style="text-align:right;"><a href="#/doitac?c=${partner.id}&tab=gia&show=${pr.id}">Xem giá →</a></td></tr>`;
-      }).join('') || '<tr><td colspan="5" class="empty-state">Không có dự án nào khớp</td></tr>';
+          <td style="white-space:nowrap;">${nOvr ? `<b style="color:var(--red-dark);">${nOvr} giá riêng</b>` : '<span style="color:var(--ink-soft);">Theo giá mặc định</span>'}</td>
+          <td class="hide-sm" style="white-space:nowrap;">${pr.status === 'active' ? 'Đang hoạt động' : esc(pr.status ?? '')}</td>
+          <td style="text-align:right;white-space:nowrap;"><a href="#/doitac?c=${partner.id}&tab=gia&show=${pr.id}">Xem giá →</a></td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="empty-state">Không có dự án nào khớp</td></tr>';
+      body.querySelectorAll('[data-edit-pj]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openProjectModal(partner, projs.find(p => p.id === a.dataset.editPj)); }));
       body.querySelectorAll('[data-edit-sale]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openSaleModal(partner, projs.find(p => p.id === a.dataset.editSale), { sales, assigns }); }));
     };
     body.innerHTML = `
@@ -153,7 +155,7 @@ export async function render(container, profile, isStale = () => false) {
         <button class="btn" id="btnNewProject">+ Tạo dự án mới</button></div>
       ${isAdmin && partnerSales.length ? `<div class="muted" style="font-size:.84rem;margin-bottom:8px;">Sale phụ trách cả khách hàng (khai ở mục Người dùng): <b>${esc(partnerSales.map(nameOf).join(', '))}</b></div>` : ''}
       <div class="panel"><div class="panel-body" style="padding:0"><table>
-        <thead><tr><th>Dự án</th><th class="hide-sm">Sale phụ trách riêng</th><th>Giá</th><th class="hide-sm">Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>Dự án</th><th class="hide-sm">Hợp đồng · Công nợ</th><th class="hide-sm">Sale phụ trách riêng</th><th>Giá</th><th class="hide-sm">Trạng thái</th><th></th></tr></thead>
         <tbody id="pjBody"></tbody></table></div></div>`;
     draw('');
     body.querySelector('#pjSearch').addEventListener('input', (e) => draw(e.target.value));
@@ -334,13 +336,20 @@ export async function render(container, profile, isStale = () => false) {
     return { baseMap, ovrMap };
   }
 
-  function openNewProjectModal(partner) {
+  // Tạo mới (pr = null) hoặc sửa thông tin dự án.
+  function openProjectModal(partner, pr = null) {
+    const v = (x) => esc(x ?? '');
     const bodyHtml = `
-      <div class="field"><label>Tên dự án</label><input type="text" id="jName" placeholder="VD: Dự Án Diamond Sky"></div>
-      <div class="field"><label>Mã dự án</label><input type="text" id="jCode" placeholder="VD: VEGA"></div>
+      <div class="field"><label>Tên dự án</label><input type="text" id="jName" placeholder="VD: Dự Án Diamond Sky" value="${v(pr?.name)}"></div>
+      <div class="field-row">
+        <div class="field"><label>Mã dự án</label><input type="text" id="jCode" placeholder="VD: VEGA" value="${v(pr?.code)}"></div>
+        <div class="field"><label>Số hợp đồng dự án <span style="font-weight:400;color:var(--ink-soft);">(nếu có)</span></label><input type="text" id="jHd" value="${v(pr?.hop_dong_so)}"></div>
+      </div>
+      <div class="field"><label>Vị trí dự án</label><input type="text" id="jViTri" placeholder="VD: Phường 6, Quận 3, TP.HCM" value="${v(pr?.vi_tri)}"></div>
+      <div class="field"><label>Công nợ (số ngày thanh toán)</label><input type="number" id="jCongNo" min="0" placeholder="VD: 30" value="${pr?.cong_no_ngay ?? ''}"></div>
     `;
-    const footerHtml = `<button class="btn secondary" id="jCancel">Hủy</button><button class="btn" id="jSubmit">Tạo dự án</button>`;
-    const dialog = openModal({ title: `Tạo dự án mới — ${partner.name}`, bodyHtml, footerHtml });
+    const footerHtml = `<button class="btn secondary" id="jCancel">Hủy</button><button class="btn" id="jSubmit">${pr ? 'Lưu' : 'Tạo dự án'}</button>`;
+    const dialog = openModal({ title: pr ? `Sửa dự án — ${pr.name}` : `Tạo dự án mới — ${partner.name}`, bodyHtml, footerHtml });
 
     dialog.querySelector('#jCancel').addEventListener('click', closeModal);
     autoNormalize(dialog.querySelector('#jName'), normProjectName);
@@ -348,11 +357,15 @@ export async function render(container, profile, isStale = () => false) {
       const name = normProjectName(dialog.querySelector('#jName').value);
       const code = dialog.querySelector('#jCode').value.trim();
       if (!name || !code) { alert('Nhập đủ tên dự án và mã dự án.'); return; }
-
-      const { error } = await supabase.from('projects').insert({
-        partner_id: partner.id, name, code, status: 'active',
-      });
-      if (error) { alert('Lỗi tạo dự án: ' + error.message); return; }
+      const hd = dialog.querySelector('#jHd').value.trim(), viTri = dialog.querySelector('#jViTri').value.trim();
+      const cn = dialog.querySelector('#jCongNo').value;
+      const extra = { vi_tri: viTri || null, hop_dong_so: hd || null, cong_no_ngay: cn === '' ? null : parseInt(cn) };
+      // Chưa chạy SQL thêm cột thì chỉ gửi các trường mới khi có nhập (tránh lỗi khi để trống)
+      const send = pr
+        ? { name, code, ...extra }
+        : { partner_id: partner.id, name, code, status: 'active', ...Object.fromEntries(Object.entries(extra).filter(([, x]) => x !== null)) };
+      const { error } = pr ? await supabase.from('projects').update(send).eq('id', pr.id) : await supabase.from('projects').insert(send);
+      if (error) { alert((pr ? 'Lỗi lưu dự án: ' : 'Lỗi tạo dự án: ') + error.message + (/column/i.test(error.message) ? '\n(Cần chạy file SQL thong-tin-du-an trước.)' : '')); return; }
 
       const { data: proj } = await supabase.from('projects').select('*').order('name');
       projects = proj ?? [];
@@ -360,6 +373,7 @@ export async function render(container, profile, isStale = () => false) {
       await reloadPartnerPage('duan');
     });
   }
+  const openNewProjectModal = (partner) => openProjectModal(partner, null);
 
   async function openRateModal(partner, project = null) {
     const isProjectRate = !!project;
