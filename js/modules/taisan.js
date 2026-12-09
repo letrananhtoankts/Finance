@@ -198,9 +198,6 @@ export async function render(container, profile, isStale = () => false) {
   function openCategoryDetailModal(category) {
     const kho = khoQty(category.id);
     const atProjects = projectRowsFor(category.id).sort((a, b) => b.qty - a.qty);
-    const atProjectsTotal = atProjects.reduce((s, r) => s + r.qty, 0);
-    const owned = kho + atProjectsTotal;
-    const totalValue = owned * (category.ref_value ?? 0);
 
     const projectRows = atProjects.map((r, i) => {
       const proj = projList.find(p => p.id === r.projectId);
@@ -215,16 +212,12 @@ export async function render(container, profile, isStale = () => false) {
     }).join('');
 
     const bodyHtml = `
-      <div style="font-size:.85rem; color:var(--ink-soft); margin-bottom:14px; line-height:1.8;">
-        Đơn giá TS: <b>${fmtVND(category.ref_value)}</b>/${esc(category.unit)} &nbsp;·&nbsp;
-        <b style="color:var(--ink);">Tổng tài sản sở hữu: ${fmtNum(owned)} ${esc(category.unit)}</b> (giá trị <b>${fmtVND(totalValue)}</b>)<br>
-        = Tại kho: <b>${fmtNum(kho)}</b> &nbsp;+&nbsp;
-        Đang tại dự án: <b>${fmtNum(atProjectsTotal)}</b> (${atProjects.length} dự án)
-      </div>
-      <b>Đang nằm tại các dự án:</b>
-      <table style="margin-top:6px;">
-        <thead><tr><th class="hide-sm" style="width:40px;">STT</th><th>Dự án</th><th class="hide-sm">Khách hàng</th><th class="num">Số lượng</th><th class="num hide-sm">Giá trị</th></tr></thead>
-        <tbody>${projectRows || '<tr><td colspan="5" class="empty-state">Hiện không có ở dự án nào — toàn bộ đang tại kho</td></tr>'}</tbody>
+      <table>
+        <thead><tr><th class="hide-sm" style="width:40px;">STT</th><th>Nơi chứa</th><th class="hide-sm">Khách hàng</th><th class="num">Số lượng (${esc(category.unit)})</th><th class="num hide-sm">Giá trị</th></tr></thead>
+        <tbody>
+          <tr style="background:#F0F2F5; font-weight:700;"><td class="hide-sm"></td><td>Tại kho</td><td class="hide-sm"></td><td class="num">${fmtNum(kho)}</td><td class="num hide-sm">${fmtVND(kho * (category.ref_value ?? 0))}</td></tr>
+          ${projectRows || '<tr><td colspan="5" class="empty-state">Không có ở dự án nào — toàn bộ đang tại kho</td></tr>'}
+        </tbody>
       </table>
     `;
     openModal({ title: category.name, bodyHtml, footerHtml: '', wide: true });

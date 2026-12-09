@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Tài sản: chi tiết chủng loại có dòng Tại kho
+
+- Cửa sổ chi tiết chủng loại bỏ phần tóm tắt đầu; thêm dòng "Tại kho" lên đầu danh sách để thấy ngay kho còn bao nhiêu, rồi tới từng dự án.
+
 ## [Chưa phát hành] — Tài sản: cửa sổ chi tiết gọn trên điện thoại
 
 - Cửa sổ chi tiết chủng loại và "Phân bổ" nhóm trên điện thoại chỉ hiện Dự án + Số lượng (nhóm: Nơi chứa + Giá trị), không còn tràn viền. Máy tính vẫn đủ cột.
