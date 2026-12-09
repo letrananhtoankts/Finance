@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Thông tin dự án
+
+- Dự án có thêm: Vị trí, Số hợp đồng dự án, Công nợ (số ngày thanh toán). Nhập khi tạo dự án, sửa bằng nút "sửa" ở tab Dự án của khách hàng (Admin/Kế toán), hiện ở đầu trang dự án.
+- Cần chạy `sql/2026-12-09_thong-tin-du-an.sql` (thêm 3 cột, không đụng dữ liệu cũ).
+
 ## [Chưa phát hành] — Bỏ mục Bill ở menu
 
 - Bill chỉ còn trong tab Bill của từng dự án (không còn mục riêng ở menu và thanh dưới điện thoại).
