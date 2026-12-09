@@ -275,3 +275,5 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
 .approval-table td select.ln-cat, .approval-table td select.f-cat { width:100%; min-width:300px; padding:7px 8px; }
 @media (max-width:700px){ .approval-table td select.ln-cat, .approval-table td select.f-cat { min-width:140px; width:100%; padding:6px 4px; } .approval-table td input.ln-qty { width:68px !important; } .approval-table td.ln-ton { font-size:.74rem; } }
 @media (max-width:700px){ .kho-actions, .kho-actions #btnAddAsset { width:100%; } .kho-actions .btn { width:auto !important; flex:1 1 30%; padding:8px 6px; font-size:.82rem; } }
+
+@media (max-width:700px){ .ts-tools{ flex-wrap:wrap !important; overflow:visible !important; } .ts-tools #tsSearch{ flex:1 1 100% !important; } .ts-tools #tsSort{ flex:1 1 100%; } }

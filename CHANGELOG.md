@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Tài sản: tìm chủng loại / nhóm đang nằm ở đâu
+
+- Trang Tài sản có ô tìm (gõ không dấu cũng được) và chọn sắp xếp: Tổng, Tại kho, Tại dự án nhiều → ít, hoặc theo giá trị.
+- Bảng có thêm cột Tại kho / Tại dự án / Tổng; khi tìm hoặc sắp xếp, mỗi dòng hiện luôn 3 dự án đang giữ nhiều nhất.
+- Dòng nhóm có nút "Phân bổ": nhóm đó đang nằm ở kho và từng dự án, xếp theo giá trị.
+
 ## [Chưa phát hành] — Sổ biến động kho: Nhập mới / Quy đổi / Điều chỉnh
 
 - Trang Tài sản có 3 nút: Nhập mới, Quy đổi (cắt/ghép), Điều chỉnh. Mỗi phiếu nhập được nhiều chủng loại, người lập tự nhập số cộng (+) hoặc trừ (−), có xem trước tồn sau phiếu.
