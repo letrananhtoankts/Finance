@@ -1,5 +1,13 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sổ biến động kho: Nhập mới / Quy đổi / Điều chỉnh
+
+- Trang Tài sản có 3 nút: Nhập mới, Quy đổi (cắt/ghép), Điều chỉnh. Mỗi phiếu nhập được nhiều chủng loại, người lập tự nhập số cộng (+) hoặc trừ (−), có xem trước tồn sau phiếu.
+- Mỗi phiếu ghi người lập và thời điểm lập; nút Lịch sử xem lại tất cả. Phiếu đã lập không sửa/xóa được (muốn sửa thì lập phiếu điều chỉnh ngược lại).
+- Chỉ Admin, Kho, Kế toán được lập phiếu; vai khác chỉ xem Lịch sử.
+- Tồn kho trên Tài sản, Tổng quan, Kế hoạch giờ = số hiện có + cộng dồn các phiếu này. Thay cho "Thêm tài sản" cũ (tạo từng dòng/cây).
+- Cần chạy `sql/2026-12-10_so-bien-dong-kho.sql` trước.
+
 ## [Chưa phát hành] — Bỏ mục Đơn hàng ở menu
 
 - Đơn hàng chỉ còn trong tab Đơn hàng của từng dự án. Trang Dự án đã có sẵn cột tình trạng đơn hàng và mục Cần xử lý.

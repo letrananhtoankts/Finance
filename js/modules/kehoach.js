@@ -46,7 +46,7 @@ export async function render(container, profile, isStale = () => false) {
     supabase.from('categories').select('*').order('group_id').order('sort_order'),
     supabase.from('groups').select('*').order('id'),
     supabase.from('projects').select('*, partners(name)').eq('status', 'active').order('name'),
-    supabase.from('asset_summary').select('*'),
+    supabase.from('asset_summary_live').select('*'),
     supabase.from('transfer_notes').select('to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
       .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
     supabase.from('transfer_notes').select('from_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
