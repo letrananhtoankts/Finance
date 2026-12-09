@@ -183,3 +183,77 @@ export function shortageHtml(s) {
       </div>
     </div>`;
 }
+
+// ---------------------------------------------------------------- Phân bổ tải trọng (tấn) theo dự án
+// Mỗi nhóm hàng (A Ringlock, B Nêm, C Giáo H) → biểu đồ tròn: dự án nào đang giữ nhiều tấn nhất.
+export const TON_GROUPS = ['A', 'B', 'C'];
+const PALETTE = ['#c8102e', '#1f3a5f', '#e08a00', '#2e8b57', '#7a4fa3', '#2a9bb5'];
+const OTHER_COLOR = '#b8bcc4';
+const TOP_N = 6;
+
+export async function loadTonnage(today, categories, khoQtyOf) {
+  const [{ data: arr }, { data: dep }, { data: projects }, { data: groups }] = await Promise.all([
+    supabase.from('transfer_notes').select('to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
+      .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
+    supabase.from('transfer_notes').select('from_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
+      .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
+    supabase.from('projects').select('id, name'),
+    supabase.from('groups').select('id, name'),
+  ]);
+  const projName = {}; (projects ?? []).forEach(p => { projName[p.id] = p.name; });
+  const catById = {}; categories.forEach(c => { catById[c.id] = c; });
+  const tons = {}; // group -> project -> tấn
+  const add = (proj, it, sign) => {
+    const c = catById[it.category_id]; if (!c || !TON_GROUPS.includes(c.group_id)) return;
+    const t = sign * Number(it.sl_thuc_nhan ?? it.sl_xuat) * Number(c.weight_kg ?? 0) / 1000;
+    const g = (tons[c.group_id] ??= {}); g[proj] = (g[proj] ?? 0) + t;
+  };
+  (arr ?? []).forEach(n => n.transfer_note_items.forEach(it => add(n.to_location_id, it, +1)));
+  (dep ?? []).forEach(n => n.transfer_note_items.forEach(it => add(n.from_location_id, it, -1)));
+
+  return TON_GROUPS.map(gid => {
+    const rows = Object.entries(tons[gid] ?? {}).filter(([, t]) => t > 0.0005)
+      .map(([pid, t]) => ({ name: projName[pid] ?? '(dự án đã xóa)', tons: t })).sort((a, b) => b.tons - a.tons);
+    const total = rows.reduce((s, r) => s + r.tons, 0);
+    const top = rows.slice(0, TOP_N), rest = rows.slice(TOP_N);
+    const slices = top.map((r, i) => ({ ...r, color: PALETTE[i] }));
+    if (rest.length) slices.push({ name: `Khác (${rest.length} dự án)`, tons: rest.reduce((s, r) => s + r.tons, 0), color: OTHER_COLOR });
+    const kho = categories.filter(c => c.group_id === gid).reduce((s, c) => s + khoQtyOf(c.id) * Number(c.weight_kg ?? 0) / 1000, 0);
+    return { id: gid, name: (groups ?? []).find(g => g.id === gid)?.name ?? gid, total, kho, slices };
+  });
+}
+
+const fmtTon = (t) => t.toLocaleString('vi-VN', { maximumFractionDigits: t >= 100 ? 0 : 1 });
+
+export function tonnageHtml(list) {
+  const card = (g) => {
+    let acc = 0;
+    const arcs = g.slices.map(s => {
+      const pct = g.total > 0 ? (s.tons / g.total) * 100 : 0;
+      const el = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${s.color}" stroke-width="6" stroke-dasharray="${pct} ${100 - pct}" stroke-dashoffset="${25 - acc}"><title>${esc(s.name)}: ${fmtTon(s.tons)} tấn</title></circle>`;
+      acc += pct; return el;
+    }).join('');
+    const legend = g.slices.map(s => `<div style="display:flex; align-items:center; gap:8px; padding:3px 0; font-size:.84rem;">
+        <span style="width:10px; height:10px; border-radius:2px; background:${s.color}; flex-shrink:0;"></span>
+        <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(s.name)}</span>
+        <b style="font-variant-numeric:tabular-nums;">${fmtTon(s.tons)} T</b>
+        <span style="width:42px; text-align:right; color:var(--ink-soft); font-variant-numeric:tabular-nums;">${Math.round(g.total ? s.tons / g.total * 100 : 0)}%</span>
+      </div>`).join('');
+    return `<div class="panel" style="margin-bottom:0;">
+      <div class="panel-head"><h3>Nhóm ${esc(g.id)} — ${esc(g.name)}</h3></div>
+      <div class="panel-body">
+        ${g.total > 0 ? `
+        <div style="display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap;">
+          <svg viewBox="0 0 42 42" style="width:140px; height:140px; flex-shrink:0;" role="img" aria-label="Phân bổ tấn nhóm ${esc(g.id)} theo dự án">
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--gray-tint)" stroke-width="6"/>${arcs}
+            <text x="21" y="21" text-anchor="middle" font-size="5.2" font-weight="700" fill="var(--ink)">${fmtTon(g.total)}</text>
+            <text x="21" y="26.5" text-anchor="middle" font-size="3" fill="var(--ink-soft)">tấn ở dự án</text>
+          </svg>
+          <div style="flex:1 1 200px; min-width:0;">${legend}</div>
+        </div>
+        <div style="margin-top:10px; font-size:.82rem; color:var(--ink-soft);">Còn tại kho: <b style="color:var(--ink);">${fmtTon(g.kho)} tấn</b></div>`
+        : '<div class="empty-state">Chưa có hàng nhóm này ở dự án</div>'}
+      </div></div>`;
+  };
+  return `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:14px; margin-bottom:22px;">${list.map(card).join('')}</div>`;
+}

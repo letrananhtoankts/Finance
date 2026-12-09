@@ -1,7 +1,7 @@
 // js/modules/dashboard.js
 import { supabase } from '../core/config.js';
 import { fmtNum, fmtVND, todayStr, esc } from '../core/utils.js';
-import { loadRevenue, mountRevenue, loadShortage, shortageHtml, REVENUE_ROLES } from '../core/dashInsights.js';
+import { loadRevenue, mountRevenue, loadShortage, shortageHtml, loadTonnage, tonnageHtml, REVENUE_ROLES } from '../core/dashInsights.js';
 
 export async function render(container, profile, isStale = () => false) {
   container.innerHTML = `
@@ -23,9 +23,11 @@ export async function render(container, profile, isStale = () => false) {
   if (isStale()) return;
   const catList = cats ?? [];
   const canRevenue = REVENUE_ROLES.includes(profile.role);
-  const [revenue, shortage] = await Promise.all([
+  const khoOf = (id) => (summaryRows ?? []).filter(r => r.category_id === id && r.status === 'kho').reduce((s, r) => s + r.qty, 0);
+  const [revenue, shortage, tonnage] = await Promise.all([
     canRevenue ? loadRevenue(today).catch(() => null) : null,
-    loadShortage(today, catList, (id) => (summaryRows ?? []).filter(r => r.category_id === id && r.status === 'kho').reduce((s, r) => s + r.qty, 0)).catch(() => null),
+    loadShortage(today, catList, khoOf).catch(() => null),
+    loadTonnage(today, catList, khoOf).catch(() => null),
   ]);
   if (isStale()) return;
 
@@ -81,6 +83,7 @@ export async function render(container, profile, isStale = () => false) {
     </div>
 
     ${revenue ? '<div class="panel" id="revCard" style="margin-bottom:22px;"></div>' : ''}
+    ${tonnage ? tonnageHtml(tonnage) : ''}
     ${shortage ? shortageHtml(shortage) : ''}
 
     <div class="panel">
