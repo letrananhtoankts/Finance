@@ -37,7 +37,7 @@ const ROUTE_GROUPS = [
       { key: 'doitac', module: 'doitac', label: 'Khách hàng & dự án', icon: ICONS.doitac },
       { key: 'donhang', module: 'donhang', label: 'Đơn hàng', icon: ICONS.donhang, hideForRoles: ['sale'] },
       { key: 'giaonhan', module: 'giaonhan', label: 'Giao nhận', icon: ICONS.giaonhan, quick: true },
-      { key: 'bangke', module: 'bangke', label: 'Bill', icon: ICONS.bangke, quick: true, hideForRoles: ['sale'] },
+      { key: 'bangke', module: 'bangke', label: 'Bill', icon: ICONS.bangke, noNav: true }, // chỉ vào qua tab Bill trong từng dự án
       { key: 'haohut', module: 'haohut', label: 'Hao hụt', icon: ICONS.haohut, hideForRoles: ['sale'] },
       { key: 'kehoach', module: 'kehoach', label: 'Kế hoạch', icon: ICONS.kehoach },
     ],
@@ -143,7 +143,7 @@ function openChangePasswordModal() {
 function renderSidebar(profile, activeKey) {
   const groupsHtml = ROUTE_GROUPS
     .filter(g => !g.adminOnly || profile.role === 'admin')
-    .map(g => ({ ...g, routes: g.routes.filter(r => !isHidden(r)) }))
+    .map(g => ({ ...g, routes: g.routes.filter(r => !isHidden(r) && !r.noNav) }))
     .filter(g => g.routes.length > 0)
     .map(g => `
       <div class="group-label">${g.label}</div>
