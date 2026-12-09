@@ -13,7 +13,7 @@ export async function render(container, profile, isStale = () => false) {
   const today = todayStr();
   const [{ data: cats }, { data: summaryRows }, { data: arrivals }, { data: departures }] = await Promise.all([
     supabase.from('categories').select('*'),
-    supabase.from('asset_summary').select('*'),
+    supabase.from('asset_summary_live').select('*'),
     supabase.from('transfer_notes').select('transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
       .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
     supabase.from('transfer_notes').select('transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
