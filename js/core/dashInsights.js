@@ -102,19 +102,34 @@ export function mountRevenue(el, r) {
     const cum = []; weeks.reduce((s, v, i) => (cum[i] = s + v), 0);
     const thisWeek = weeks[WEEKS - 1], avg4 = weeks.slice(WEEKS - 5, WEEKS - 1).reduce((s, v) => s + v, 0) / 4;
 
-    const W = 360, H = 190, padL = 6, padR = 6, padT = 26, padB = 24;
-    const max = Math.max(...weeks, 1), cmax = Math.max(cum[WEEKS - 1], 1);
+    const W = 360, H = 200, padL = 30, padR = 34, padT = 26, padB = 24;
+    const nice = (v, ticks = 4) => { // làm tròn trần "đẹp" để các vạch chia đều nhau
+      if (v <= 0) return ticks;
+      const raw = v / ticks, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(st => st >= raw);
+      return step * ticks;
+    };
+    const TICKS = 4;
+    const maxL = nice(Math.max(...weeks, 1) / 1e6, TICKS) * 1e6;   // trục trái: doanh thu tuần
+    const maxR = nice(cum[WEEKS - 1] / 1e9, TICKS) * 1e9;          // trục phải: lũy kế (tỷ)
     const bw = (W - padL - padR) / WEEKS, base = H - padB, plotH = H - padT - padB;
-    const bars = weeks.map((v, i) => {
-      const h = Math.max((v / max) * plotH, v > 0 ? 2 : 0);
-      const x = padL + i * bw + bw * 0.16, y = base - h, ww = bw * 0.68, cur = i === WEEKS - 1;
-      const lab = (i % 2 === (WEEKS - 1) % 2) ? `<text x="${x + ww / 2}" y="${H - 8}" text-anchor="middle" font-size="9" fill="var(--ink-soft)">${ddmm(r.starts[i])}</text>` : '';
-      return `<rect x="${x}" y="${y}" width="${ww}" height="${h}" rx="2" fill="${cur ? 'var(--red)' : 'var(--navy)'}" opacity="${cur ? 1 : .55}"/>
-        <text x="${x + ww / 2}" y="${y - 3}" text-anchor="middle" font-size="8.5" font-weight="${cur ? 700 : 400}" fill="var(--ink)">${trieu(v)}</text>${lab}`;
+    const grid = Array.from({ length: TICKS + 1 }, (_, k) => {
+      const y = base - (k / TICKS) * plotH;
+      return `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="0.5"/>
+        <text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="8" fill="var(--ink-soft)">${trieu(maxL * k / TICKS)}</text>
+        <text x="${W - padR + 4}" y="${y + 3}" text-anchor="start" font-size="8" fill="var(--green)">${(maxR * k / TICKS / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}</text>`;
     }).join('');
-    const pts = cum.map((v, i) => [padL + i * bw + bw / 2, base - (v / cmax) * plotH]);
+    const axisTitles = `<text x="2" y="10" text-anchor="start" font-size="8" fill="var(--ink-soft)">triệu/tuần</text>
+      <text x="${W - 2}" y="10" text-anchor="end" font-size="8" fill="var(--green)">lũy kế (tỷ)</text>`;
+    const bars = weeks.map((v, i) => {
+      const h = Math.max((v / maxL) * plotH, v > 0 ? 2 : 0);
+      const x = padL + i * bw + bw * 0.14, y = base - h, ww = bw * 0.72, cur = i === WEEKS - 1;
+      const lab = (i % 2 === (WEEKS - 1) % 2) ? `<text x="${x + ww / 2}" y="${H - 8}" text-anchor="middle" font-size="9" fill="var(--ink-soft)">${ddmm(r.starts[i])}</text>` : '';
+      return `<rect x="${x}" y="${y}" width="${ww}" height="${h}" rx="2" fill="${cur ? 'var(--red)' : 'var(--navy)'}" opacity="${cur ? 1 : .55}"><title>Tuần ${ddmm(r.starts[i])}: ${trieu(v)} triệu</title></rect><text x="${x + ww / 2}" y="${y - 3}" text-anchor="middle" font-size="7.5" font-weight="${cur ? 700 : 400}" fill="var(--ink)">${trieu(v)}</text>${lab}`;
+    }).join('');
+    const pts = cum.map((v, i) => [padL + i * bw + bw / 2, base - (v / maxR) * plotH]);
     const line = `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2" stroke-linejoin="round"/>` +
-      pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="var(--green)"/>`).join('');
+      pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="var(--green)"><title>Lũy kế đến tuần ${ddmm(r.starts[i])}: ${trieu(cum[i])} triệu</title></circle>`).join('');
 
     el.querySelector('#revBody').innerHTML = `
       <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:10px;">
@@ -122,10 +137,10 @@ export function mountRevenue(el, r) {
           .map(([l, v, st]) => `<div><div style="font-size:.78rem; color:var(--ink-soft);">${l}</div><div style="font-weight:700; font-size:1.1rem; ${st}">${fmtNum(v)} đ</div></div>`).join('')}
       </div>
       <div style="display:flex; gap:14px; font-size:.78rem; color:var(--ink-soft); margin-bottom:4px;">
-        <span><span style="display:inline-block; width:10px; height:10px; background:var(--navy); opacity:.55; border-radius:2px; margin-right:4px;"></span>Doanh thu từng tuần</span>
-        <span><span style="display:inline-block; width:14px; height:3px; background:var(--green); margin-right:4px; vertical-align:middle;"></span>Lũy kế</span>
+        <span><span style="display:inline-block; width:10px; height:10px; background:var(--navy); opacity:.55; border-radius:2px; margin-right:4px;"></span>Doanh thu từng tuần (trục trái)</span>
+        <span><span style="display:inline-block; width:14px; height:3px; background:var(--green); margin-right:4px; vertical-align:middle;"></span>Lũy kế (trục phải)</span>
       </div>
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%; max-width:560px; display:block;" role="img" aria-label="Doanh thu thuê theo tuần và lũy kế">${bars}${line}</svg>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%; max-width:560px; display:block;" role="img" aria-label="Doanh thu thuê theo tuần và lũy kế">${grid}${axisTitles}${bars}${line}</svg>
       ${missing ? `<div style="margin-top:8px; font-size:.82rem; color:var(--red-dark);">⚠ ${missing} dòng đang ở dự án chưa có đơn giá thuê nên chưa được tính.</div>` : ''}`;
   }
   sel.addEventListener('change', draw);
