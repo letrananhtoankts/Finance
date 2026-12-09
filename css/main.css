@@ -306,3 +306,10 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
 .kh-card-lbl{ font-size:.68rem; color:var(--ink-soft); text-align:left; }
 .kh-card-cell .kh-d{ font-size:.7rem; min-height:.8rem; }
 @media (max-width:700px){ .kh-desktop{ display:none; } .kh-mobile{ display:block; } }
+@media (min-width:701px){
+  .kh-mode-cards .kh-desktop{ display:none; }
+  .kh-mode-cards .kh-mobile{ display:grid; grid-template-columns:repeat(auto-fill,minmax(400px,1fr)); gap:10px; }
+  .kh-mode-cards .kh-card-group{ grid-column:1/-1; margin:10px 0 0; }
+  .kh-mode-cards .kh-card{ margin:0; }
+}
+@media (max-width:700px){ .kh-viewtoggle{ display:none !important; } }

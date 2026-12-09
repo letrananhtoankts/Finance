@@ -4,7 +4,7 @@
 
 - Mỗi kỳ chỉ còn 1 cột (số nhỏ = biến động trả/nhập, số to = tồn dự báo; đỏ khi âm); tên chủng loại trên một dòng, cột tên cố định khi cuộn.
 - Cảnh báo thiếu liệt kê tên từng chủng loại, bấm để nhảy tới dòng; nút lọc "Chỉ thiếu hàng".
-- Điện thoại: mỗi chủng loại là một thẻ với 6 kỳ xếp lưới 3×2.
+- Điện thoại: mỗi chủng loại là một thẻ với 6 kỳ xếp lưới 3×2. Máy tính có nút chuyển "Bảng / Thẻ" (nhớ lựa chọn), thẻ xếp 2 cột.
 - Sửa lệch mốc kỳ (1–15 / 16–cuối tháng) do dùng giờ UTC — ở Việt Nam các mốc bị lùi 1 ngày.
 
 ## [Chưa phát hành] — Tổng quan: bỏ bảng Top 5

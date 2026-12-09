@@ -87,6 +87,8 @@ export async function render(container, profile, isStale = () => false) {
 
   // ================= TAB "KẾ HOẠCH TỔNG" — sắp theo Nhóm A-E =================
   let onlyShort = false;
+  let viewMode = 'table';
+  try { viewMode = localStorage.getItem('kh_view') === 'cards' ? 'cards' : 'table'; } catch { /* không có localStorage thì dùng bảng */ }
   function renderTongHopTab() {
     const el = container.querySelector('#sub-tonghop');
 
@@ -149,6 +151,10 @@ export async function render(container, profile, isStale = () => false) {
       <div class="toolbar">
         <button class="btn small${onlyShort ? ' secondary' : ''}" data-khfilter="all">Tất cả</button>
         <button class="btn small${onlyShort ? '' : ' secondary'}" data-khfilter="short">Chỉ thiếu hàng (${allShort.length})</button>
+        <span class="kh-viewtoggle" style="margin-left:auto; display:inline-flex; gap:6px;">
+          <button class="btn small${viewMode === 'table' ? '' : ' secondary'}" data-khview="table">▦ Bảng</button>
+          <button class="btn small${viewMode === 'cards' ? '' : ' secondary'}" data-khview="cards">▤ Thẻ</button>
+        </span>
       </div>
       <div class="panel kh-desktop"><div class="panel-body" style="padding:0; overflow-x:auto;">
         <table class="kh-table">
@@ -162,6 +168,12 @@ export async function render(container, profile, isStale = () => false) {
       </div></div>
       <div class="kh-mobile">${cardsHtml || '<div class="empty-state">Không có dữ liệu</div>'}</div>
     `;
+    el.classList.toggle('kh-mode-cards', viewMode === 'cards');
+    el.querySelectorAll('[data-khview]').forEach(btn => btn.addEventListener('click', () => {
+      viewMode = btn.dataset.khview;
+      try { localStorage.setItem('kh_view', viewMode); } catch { /* bỏ qua */ }
+      renderTongHopTab();
+    }));
     el.querySelectorAll('[data-khfilter]').forEach(btn => btn.addEventListener('click', () => { onlyShort = btn.dataset.khfilter === 'short'; renderTongHopTab(); }));
     el.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', (e) => {
       e.preventDefault();
