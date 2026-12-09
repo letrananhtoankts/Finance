@@ -91,12 +91,13 @@ export async function render(container, profile, isStale = () => false, opts = {
     <div id="nav"></div>
     <div id="body" class="loading">Đang tải...</div>`;
 
-  const [{ data: c }, { data: p }] = await Promise.all([
+  const [{ data: c }, { data: p }, { data: gr }] = await Promise.all([
     supabase.from('categories').select('*').order('group_id').order('sort_order'),
     supabase.from('projects').select('*').eq('status', 'active').order('name'),
+    supabase.from('groups').select('*').order('id'),
   ]);
   if (isStale()) return;
-  const categories = c ?? [], projects = p ?? [];
+  const categories = c ?? [], projects = p ?? [], groupList = gr ?? [];
   const cat = (id) => categories.find(x => x.id === id);
   const tonOf = (categoryId, qty) => ((cat(categoryId)?.weight_kg ?? 0) * qty) / 1000;
   const body = () => container.querySelector('#body');
@@ -219,14 +220,26 @@ export async function render(container, profile, isStale = () => false, opts = {
 
     // Bảng theo dõi: Tổng cần | ĐH1..n | Tổng đặt | Đã cấp về | Còn lại
     const f = (n) => (n ? n.toLocaleString('vi-VN') : '');
-    const rowsHtml = catIds.map((id, i) => {
+    // Chỉ hiện chủng loại đã đặt hoặc đã cấp; xếp theo nhóm A–E giống danh mục tài sản.
+    const shownIds = catIds.filter(id => ordTotal(id) > 0 || (deliveredQty.get(id) ?? 0) > 0)
+      .sort((a, b) => (cat(a)?.group_id ?? '').localeCompare(cat(b)?.group_id ?? '') || (cat(a)?.sort_order ?? 9999) - (cat(b)?.sort_order ?? 9999));
+    let lastGroup = null, stt = 0;
+    const rowsHtml = shownIds.map((id) => {
+      const gid = cat(id)?.group_id ?? '';
+      let head = '';
+      if (gid !== lastGroup) {
+        lastGroup = gid;
+        const g = groupList.find(x => x.id === gid);
+        head = `<tr><td colspan="${8 + active.length}" style="background:var(--gray-tint);font-weight:700;font-size:.8rem;color:var(--ink-soft);">NHÓM ${esc(gid)}${g?.name ? ' — ' + esc(g.name) : ''}</td></tr>`;
+      }
+      const i = stt++;
       const k = cat(id), need = needQty.get(id) ?? 0;
       const perOrder = active.map(o => ordQty(o, id));
       const ord = perOrder.reduce((a, b) => a + b, 0), del = deliveredQty.get(id) ?? 0;
       const rl = level(del, ord, orderedTon > 0);
       const left = ord - del;
       const bg = rl === 'green' || rl === 'none' || rl === 'noorder' ? '' : `background:${LV[rl][2]};`;
-      return `<tr>
+      return head + `<tr>
         <td>${i + 1}</td><td>${esc(k?.name ?? '(?)')}</td><td>${esc(k?.unit ?? '')}</td>
         <td class="num">${f(need)}</td>
         ${perOrder.map(q => `<td class="num">${f(q)}</td>`).join('')}
@@ -248,7 +261,7 @@ export async function render(container, profile, isStale = () => false, opts = {
           <table><thead><tr><th>STT</th><th>Chủng loại</th><th>ĐVT</th><th class="num">Tổng cần</th>
             ${active.map(o => `<th class="num">ĐH${String(o.order_no).padStart(2, '0')}</th>`).join('')}
             <th class="num">Tổng đặt</th><th class="num">Đã cấp về</th><th class="num">Còn lại</th><th class="num">Cấp/Đặt</th></tr></thead>
-          <tbody>${rowsHtml || `<tr><td colspan="${8 + active.length}" class="empty-state">Chưa có dữ liệu — bấm "Sửa đơn hàng tổng" để nhập tổng dự án cần</td></tr>`}${catIds.length ? tonRow : ''}</tbody></table>
+          <tbody>${rowsHtml || `<tr><td colspan="${8 + active.length}" class="empty-state">Chưa có dữ liệu — bấm "Thêm đơn hàng" hoặc chờ phiếu giao nhận đầu tiên</td></tr>`}${catIds.length ? tonRow : ''}</tbody></table>
         </div></div>`;
 
     // Các đơn sổ dọc (mở/đóng từng đơn)

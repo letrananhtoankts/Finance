@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Bảng theo dõi đơn hàng theo nhóm A–E
+
+- Chủng loại xếp theo nhóm A–E, đúng thứ tự danh mục tài sản, có dòng tiêu đề từng nhóm.
+- Ẩn chủng loại chưa có đơn đặt và chưa cấp (cả hai bằng 0). Dòng TỔNG vẫn tính đủ.
+
 ## [Chưa phát hành] — Trang Dự án gọn hơn
 
 - "Cần xử lý" thu gọn thành một thanh có số đỏ, bấm để mở; vào tab Dự án là thấy danh sách dự án ngay.
