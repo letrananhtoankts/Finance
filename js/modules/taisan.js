@@ -23,6 +23,16 @@ export async function render(container, profile, isStale = () => false) {
         <button class="btn secondary small" id="btnLichSu">Lịch sử</button>
       </div>
     </div>
+    <div class="toolbar ts-tools">
+      <input type="search" id="tsSearch" placeholder="Tìm chủng loại hoặc nhóm (vd: xà gồ, chống nêm...)" style="flex:1 1 220px; min-width:180px;">
+      <select id="tsSort">
+        <option value="group">Theo nhóm A–E</option>
+        <option value="total">Tổng SL nhiều → ít</option>
+        <option value="kho">Tại kho nhiều → ít</option>
+        <option value="duan">Tại dự án nhiều → ít</option>
+        <option value="value">Giá trị cao → thấp</option>
+      </select>
+    </div>
     <div id="view-group" class="loading">Đang tải...</div>
   `;
 
@@ -69,47 +79,77 @@ export async function render(container, profile, isStale = () => false) {
   const khoQty = (categoryId) => summary.filter(r => r.category_id === categoryId && r.status === 'kho').reduce((s, r) => s + r.qty, 0);
   const totalOwned = (categoryId) => khoQty(categoryId) + totalDeployed(categoryId);
 
-  const expandedGroups = new Set(groupList.map(g => g.id)); // mặc định sổ hết ra sẵn — không nhiều nhóm nên không cần thu gọn
+  const expandedGroups = new Set(groupList.map(g => g.id)); // mặc định sổ hết ra sẵn
+  const projName = (id) => projList.find(p => p.id === id)?.name ?? '(dự án đã xóa)';
+  const norm = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  const state = { q: '', sort: 'group' };
+
+  const SORTS = {
+    total: { label: 'Tổng SL nhiều → ít', key: c => totalOwned(c.id) },
+    kho: { label: 'Tại kho nhiều → ít', key: c => khoQty(c.id) },
+    duan: { label: 'Tại dự án nhiều → ít', key: c => totalDeployed(c.id) },
+    value: { label: 'Giá trị cao → thấp', key: c => totalOwned(c.id) * (c.ref_value ?? 0) },
+  };
+
+  function whereText(categoryId) {
+    const rows = projectRowsFor(categoryId).sort((a, b) => b.qty - a.qty);
+    if (!rows.length) return '<span style="color:var(--ink-soft);">chỉ ở kho</span>';
+    const top = rows.slice(0, 3).map(r => `${esc(projName(r.projectId))} <b>${fmtNum(r.qty)}</b>`).join(' · ');
+    return top + (rows.length > 3 ? ` <span style="color:var(--ink-soft);">· +${rows.length - 3} dự án</span>` : '');
+  }
+
+  function catRow(c, indent, showWhere) {
+    const qty = totalOwned(c.id);
+    return `<tr data-open-cat="${c.id}" style="cursor:pointer;">
+      <td class="hide-sm"></td>
+      <td style="${indent ? 'padding-left:28px;' : ''}">${esc(c.name)} <span style="color:var(--ink-soft); font-size:.82rem;">(${esc(c.unit)})</span>${showWhere ? `<div style="font-size:.78rem; color:var(--ink-soft); margin-top:2px;">Nhóm ${esc(c.group_id)} · ${whereText(c.id)}</div>` : ''}</td>
+      <td class="num">${fmtNum(khoQty(c.id))}</td>
+      <td class="num">${fmtNum(totalDeployed(c.id))}</td>
+      <td class="num"><b>${fmtNum(qty)}</b></td>
+      <td class="num hide-sm">${fmtVND(c.ref_value)}</td>
+      <td class="num hide-sm">${fmtVND(qty * (c.ref_value ?? 0))}</td>
+    </tr>`;
+  }
 
   function renderGroupTable() {
+    const q = norm(state.q.trim());
+    const flat = q || state.sort !== 'group';
     let rowsHtml = '';
-    groupList.forEach(g => {
-      const catsInGroup = catList.filter(c => c.group_id === g.id).sort((a, b) => a.sort_order - b.sort_order);
-      const groupTotalQty = catsInGroup.reduce((s, c) => s + totalOwned(c.id), 0);
-      const groupTotalValue = catsInGroup.reduce((s, c) => s + totalOwned(c.id) * (c.ref_value ?? 0), 0);
-      const isOpen = expandedGroups.has(g.id);
 
-      rowsHtml += `<tr data-toggle-group="${g.id}" style="background:#F0F2F5; font-weight:700;">
-        <td style="white-space:nowrap;"><span style="color:var(--ink-soft);">${isOpen ? '▾' : '▸'}</span>&nbsp;Nhóm ${g.id}</td>
-        <td>${esc(g.name)} <span style="color:var(--ink-soft); font-weight:400;">· ${catsInGroup.length} chủng loại</span></td>
-        <td class="num">${groupTotalQty ? fmtNum(groupTotalQty) : ''}</td>
-        <td></td>
-        <td class="num">${fmtVND(groupTotalValue)}</td>
-      </tr>`;
-
-      if (isOpen) {
-        catsInGroup.forEach(c => {
-          const qty = totalOwned(c.id);
-          const value = qty * (c.ref_value ?? 0);
-          rowsHtml += `<tr data-open-cat="${c.id}" style="cursor:pointer;">
-            <td></td>
-            <td style="padding-left:28px;">${esc(c.name)} <span style="color:var(--ink-soft); font-size:.82rem;">(${esc(c.unit)})</span></td>
-            <td class="num">${fmtNum(qty)}</td>
-            <td class="num">${fmtVND(c.ref_value)}</td>
-            <td class="num">${fmtVND(value)}</td>
-          </tr>`;
-        });
-        if (catsInGroup.length === 0) {
-          rowsHtml += `<tr><td></td><td colspan="4" class="empty-state">Chưa có chủng loại nào trong nhóm này</td></tr>`;
+    if (flat) {
+      let list = catList.filter(c => !q || norm(c.name).includes(q) || norm('nhom ' + c.group_id).includes(q) || norm(groupList.find(g => g.id === c.group_id)?.name).includes(q));
+      if (state.sort !== 'group') list = list.sort((a, b) => SORTS[state.sort].key(b) - SORTS[state.sort].key(a));
+      else list = list.sort((a, b) => totalOwned(b.id) - totalOwned(a.id));
+      list = list.filter(c => totalOwned(c.id) > 0 || q);
+      rowsHtml = list.map(c => catRow(c, false, true)).join('') || '<tr><td colspan="7" class="empty-state">Không tìm thấy chủng loại nào</td></tr>';
+    } else {
+      groupList.forEach(g => {
+        const catsInGroup = catList.filter(c => c.group_id === g.id).sort((a, b) => a.sort_order - b.sort_order);
+        const groupTotalQty = catsInGroup.reduce((s, c) => s + totalOwned(c.id), 0);
+        const groupTotalValue = catsInGroup.reduce((s, c) => s + totalOwned(c.id) * (c.ref_value ?? 0), 0);
+        const isOpen = expandedGroups.has(g.id);
+        rowsHtml += `<tr data-toggle-group="${g.id}" style="background:#F0F2F5; font-weight:700;">
+          <td class="hide-sm" style="white-space:nowrap;"><span style="color:var(--ink-soft);">${isOpen ? '▾' : '▸'}</span>&nbsp;Nhóm ${g.id}</td>
+          <td>${esc(g.name)} <span style="color:var(--ink-soft); font-weight:400;">· ${catsInGroup.length} loại</span>
+            <a href="#" data-group-where="${g.id}" style="font-weight:600; font-size:.82rem; margin-left:6px;">Phân bổ</a></td>
+          <td class="num">${fmtNum(catsInGroup.reduce((s, c) => s + khoQty(c.id), 0))}</td>
+          <td class="num">${fmtNum(catsInGroup.reduce((s, c) => s + totalDeployed(c.id), 0))}</td>
+          <td class="num">${groupTotalQty ? fmtNum(groupTotalQty) : ''}</td>
+          <td class="hide-sm"></td>
+          <td class="num hide-sm">${fmtVND(groupTotalValue)}</td>
+        </tr>`;
+        if (isOpen) {
+          catsInGroup.forEach(c => { rowsHtml += catRow(c, true, false); });
+          if (catsInGroup.length === 0) rowsHtml += `<tr><td></td><td colspan="6" class="empty-state">Chưa có chủng loại nào trong nhóm này</td></tr>`;
         }
-      }
-    });
+      });
+    }
 
     container.querySelector('#view-group').innerHTML = `
       <div class="panel"><div class="panel-body" style="padding:0">
         <table>
-          <thead><tr><th style="width:96px;">Nhóm</th><th>Tên</th><th class="num">Tổng SL sở hữu</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead>
-          <tbody>${rowsHtml || '<tr><td colspan="5" class="empty-state">Chưa có nhóm hàng nào</td></tr>'}</tbody>
+          <thead><tr><th class="hide-sm" style="width:96px;">Nhóm</th><th>Tên</th><th class="num">Tại kho</th><th class="num">Tại dự án</th><th class="num">Tổng</th><th class="num hide-sm">Đơn giá</th><th class="num hide-sm">Thành tiền</th></tr></thead>
+          <tbody>${rowsHtml || '<tr><td colspan="7" class="empty-state">Chưa có nhóm hàng nào</td></tr>'}</tbody>
         </table>
       </div></div>`;
 
@@ -120,9 +160,39 @@ export async function render(container, profile, isStale = () => false) {
         renderGroupTable();
       });
     });
+    container.querySelectorAll('[data-group-where]').forEach(a => {
+      a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openGroupWhereModal(groupList.find(g => g.id === a.dataset.groupWhere)); });
+    });
     container.querySelectorAll('[data-open-cat]').forEach(tr => {
       tr.addEventListener('click', () => openCategoryDetailModal(catList.find(c => c.id === tr.dataset.openCat)));
     });
+  }
+
+  // Nhóm đang nằm ở đâu: gộp theo dự án, xếp theo GIÁ TRỊ (các chủng loại khác đơn vị nên không cộng số lượng)
+  function openGroupWhereModal(g) {
+    const cats = catList.filter(c => c.group_id === g.id);
+    const byProj = {};
+    cats.forEach(c => projectRowsFor(c.id).forEach(r => {
+      (byProj[r.projectId] ??= { value: 0, items: [] });
+      byProj[r.projectId].value += r.qty * (c.ref_value ?? 0);
+      byProj[r.projectId].items.push({ c, qty: r.qty });
+    }));
+    const khoValue = cats.reduce((s, c) => s + khoQty(c.id) * (c.ref_value ?? 0), 0);
+    const rows = Object.entries(byProj).sort((a, b) => b[1].value - a[1].value).map(([pid, v], i) => {
+      const detail = v.items.sort((a, b) => b.qty - a.qty).map(it => `${esc(it.c.name)} <b>${fmtNum(it.qty)}</b>`).join(' · ');
+      const partnerName = partnerList.find(pt => pt.id === projList.find(p => p.id === pid)?.partner_id)?.name ?? '';
+      return `<tr><td>${i + 1}</td><td>${esc(projName(pid))}<div style="font-size:.78rem; color:var(--ink-soft);">${esc(partnerName)}</div></td><td style="font-size:.82rem;">${detail}</td><td class="num">${fmtVND(v.value)}</td></tr>`;
+    }).join('');
+    const khoItems = cats.filter(c => khoQty(c.id) > 0).sort((a, b) => khoQty(b.id) - khoQty(a.id)).map(c => `${esc(c.name)} <b>${fmtNum(khoQty(c.id))}</b>`).join(' · ');
+    const bodyHtml = `
+      <table>
+        <thead><tr><th style="width:40px;">STT</th><th>Nơi chứa</th><th>Chi tiết chủng loại</th><th class="num">Giá trị</th></tr></thead>
+        <tbody>
+          <tr style="background:#F0F2F5;"><td></td><td><b>Tại kho</b></td><td style="font-size:.82rem;">${khoItems || '—'}</td><td class="num"><b>${fmtVND(khoValue)}</b></td></tr>
+          ${rows || '<tr><td colspan="4" class="empty-state">Chưa có chủng loại nào của nhóm này ở dự án</td></tr>'}
+        </tbody>
+      </table>`;
+    openModal({ title: `Nhóm ${g.id} — ${g.name}: đang nằm ở đâu`, bodyHtml, footerHtml: '', wide: true });
   }
 
   function openCategoryDetailModal(category) {
@@ -170,5 +240,7 @@ export async function render(container, profile, isStale = () => false) {
   if (!KHO_ROLES.includes(profile.role)) container.querySelector('#btnAddAsset').style.display = 'none';
 
 
+  container.querySelector('#tsSearch').addEventListener('input', e => { state.q = e.target.value; renderGroupTable(); });
+  container.querySelector('#tsSort').addEventListener('change', e => { state.sort = e.target.value; renderGroupTable(); });
   renderGroupTable();
 }
