@@ -1,7 +1,7 @@
 // js/modules/dashboard.js
 import { supabase } from '../core/config.js';
 import { fmtNum, fmtVND, todayStr, esc } from '../core/utils.js';
-import { loadRevenue, revenueHtml, loadShortage, shortageHtml, REVENUE_ROLES } from '../core/dashInsights.js';
+import { loadRevenue, mountRevenue, loadShortage, shortageHtml, REVENUE_ROLES } from '../core/dashInsights.js';
 
 export async function render(container, profile, isStale = () => false) {
   container.innerHTML = `
@@ -80,7 +80,7 @@ export async function render(container, profile, isStale = () => false) {
       </div>
     </div>
 
-    ${revenue ? revenueHtml(revenue) : ''}
+    ${revenue ? '<div class="panel" id="revCard" style="margin-bottom:22px;"></div>' : ''}
     ${shortage ? shortageHtml(shortage) : ''}
 
     <div class="panel">
@@ -98,5 +98,6 @@ export async function render(container, profile, isStale = () => false) {
       </div>
     </div>
   `);
+  if (revenue) mountRevenue(container.querySelector('#revCard'), revenue);
   container.querySelector('.loading')?.remove();
 }

@@ -5,6 +5,7 @@
 //  2) Cảnh báo thiếu hàng: tồn kho hiện tại cộng/trừ theo Kế hoạch (nhập = lấy ra khỏi kho, trả = về kho).
 import { supabase } from './config.js';
 import { fmtNum, esc } from './utils.js';
+import { enhanceSelect } from './searchSelect.js';
 
 const dayN = (s) => Math.floor(Date.parse(s + 'T00:00:00Z') / 86400000);
 const nToStr = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
@@ -21,7 +22,7 @@ export async function loadRevenue(today) {
       .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc'),
     supabase.from('transfer_notes').select('from_location_id, ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
       .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc'),
-    supabase.from('projects').select('id, partner_id'),
+    supabase.from('projects').select('id, name, partner_id, partners(name)'),
     supabase.from('partner_rates').select('partner_id, category_id, daily_rate, effective_from'),
     supabase.from('project_rate_overrides').select('project_id, category_id, daily_rate, effective_from'),
   ]);
@@ -52,10 +53,10 @@ export async function loadRevenue(today) {
   (arr ?? []).forEach(nt => nt.transfer_note_items.forEach(it => push(nt.to_location_id, it, dayN(nt.ngay_ky), +1)));
   (dep ?? []).forEach(nt => nt.transfer_note_items.forEach(it => push(nt.from_location_id, it, dayN(nt.ngay_ky), -1)));
 
-  const weekly = Array(WEEKS).fill(0);
-  let perDayToday = 0, missingRate = 0;
+  const byProj = {};
   for (const [key, evts] of Object.entries(events)) {
     const [proj, cat] = key.split('|');
+    const acc = (byProj[proj] ??= { weeks: Array(WEEKS).fill(0), day: 0, missing: 0 });
     evts.sort((a, b) => a.n - b.n);
     let i = 0, qty = 0;
     for (let n = startN; n <= endN; n++) {
@@ -63,42 +64,72 @@ export async function loadRevenue(today) {
       while (i < evts.length && evts[i].n <= upTo) { qty += evts[i].d; i++; }
       if (qty <= 0) continue;
       const rate = rateAt(proj, cat, n);
-      if (n === todayN && rate === 0) missingRate++;
+      if (n === todayN && rate === 0) acc.missing++;
       const amount = qty * rate;
-      weekly[Math.floor((n - startN) / 7)] += amount;
-      if (n === todayN) perDayToday += amount;
+      acc.weeks[Math.floor((n - startN) / 7)] += amount;
+      if (n === todayN) acc.day += amount;
     }
   }
-  const weeks = weekly.map((v, w) => ({ start: startN + w * 7, value: v }));
-  return { weeks, perDayToday, missingRate, thisWeek: weeks[WEEKS - 1].value,
-    avg4: weeks.slice(WEEKS - 5, WEEKS - 1).reduce((s, w) => s + w.value, 0) / 4 };
+  const projList = (projects ?? []).filter(p => byProj[p.id] && (byProj[p.id].weeks.some(v => v > 0) || byProj[p.id].missing))
+    .map(p => ({ id: p.id, name: p.name, partnerId: p.partner_id, partnerName: p.partners?.name ?? '' }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  const partnerMap = {};
+  projList.forEach(p => { if (p.partnerId) partnerMap[p.partnerId] = p.partnerName; });
+  const partnerList = Object.entries(partnerMap).map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  return { starts: Array.from({ length: WEEKS }, (_, w) => startN + w * 7), byProj, projList, partnerList };
 }
 
-export function revenueHtml(r) {
-  const W = 360, H = 170, padL = 6, padR = 6, padT = 22, padB = 24;
-  const max = Math.max(...r.weeks.map(w => w.value), 1);
-  const bw = (W - padL - padR) / r.weeks.length;
-  const bars = r.weeks.map((w, i) => {
-    const h = Math.max((w.value / max) * (H - padT - padB), w.value > 0 ? 2 : 0);
-    const x = padL + i * bw + bw * 0.16, y = H - padB - h, ww = bw * 0.68;
-    const cur = i === r.weeks.length - 1;
-    const label = (i % 2 === (r.weeks.length - 1) % 2) ? `<text x="${x + ww / 2}" y="${H - 8}" text-anchor="middle" font-size="9" fill="var(--ink-soft)">${ddmm(w.start)}</text>` : '';
-    return `<rect x="${x}" y="${y}" width="${ww}" height="${h}" rx="2" fill="${cur ? 'var(--red)' : 'var(--navy)'}" opacity="${cur ? 1 : .82}"/>
-      <text x="${x + ww / 2}" y="${y - 4}" text-anchor="middle" font-size="9" font-weight="${cur ? 700 : 400}" fill="var(--ink)">${trieu(w.value)}</text>${label}`;
-  }).join('');
-  return `
-    <div class="panel" style="margin-bottom:22px;">
-      <div class="panel-head"><h3>Doanh thu thuê theo tuần <span style="font-weight:400; color:var(--ink-soft); font-size:.82rem;">(triệu đồng, chưa VAT)</span></h3></div>
-      <div class="panel-body">
-        <div style="display:flex; gap:22px; flex-wrap:wrap; margin-bottom:10px;">
-          <div><div class="lbl" style="font-size:.78rem; color:var(--ink-soft);">Mỗi ngày (hôm nay)</div><div style="font-weight:700; font-size:1.15rem;">${fmtNum(r.perDayToday)} đ</div></div>
-          <div><div class="lbl" style="font-size:.78rem; color:var(--ink-soft);">Tuần này</div><div style="font-weight:700; font-size:1.15rem; color:var(--red);">${fmtNum(r.thisWeek)} đ</div></div>
-          <div><div class="lbl" style="font-size:.78rem; color:var(--ink-soft);">TB 4 tuần trước</div><div style="font-weight:700; font-size:1.15rem;">${fmtNum(r.avg4)} đ</div></div>
-        </div>
-        <svg viewBox="0 0 ${W} ${H}" style="width:100%; max-width:520px; display:block;" role="img" aria-label="Doanh thu thuê theo tuần">${bars}</svg>
-        ${r.missingRate ? `<div style="margin-top:8px; font-size:.82rem; color:var(--red-dark);">⚠ ${r.missingRate} dòng đang ở dự án chưa có đơn giá thuê nên chưa được tính.</div>` : ''}
+// Dựng khối doanh thu vào el; lọc theo khách hàng / dự án bằng ô gõ để tìm.
+export function mountRevenue(el, r) {
+  el.innerHTML = `
+    <div class="panel-head" style="flex-wrap:wrap; gap:8px;">
+      <h3>Doanh thu thuê theo tuần <span style="font-weight:400; color:var(--ink-soft); font-size:.82rem;">(triệu đồng, chưa VAT)</span></h3>
+      <select id="revFilter">
+        <option value="">Tất cả khách hàng &amp; dự án</option>
+        <optgroup label="Khách hàng">${r.partnerList.map(p => `<option value="pt:${esc(p.id)}">${esc(p.name)}</option>`).join('')}</optgroup>
+        <optgroup label="Dự án">${r.projList.map(p => `<option value="pj:${esc(p.id)}">${esc(p.name)}</option>`).join('')}</optgroup>
+      </select>
+    </div>
+    <div class="panel-body" id="revBody"></div>`;
+  const sel = el.querySelector('#revFilter');
+  enhanceSelect(sel, { placeholder: 'Lọc theo khách hàng hoặc dự án — gõ để tìm…' });
+
+  function draw() {
+    const f = sel.value;
+    const ids = r.projList.filter(p => !f || (f.startsWith('pt:') ? p.partnerId === f.slice(3) : p.id === f.slice(3))).map(p => p.id);
+    const weeks = Array(WEEKS).fill(0); let day = 0, missing = 0;
+    ids.forEach(id => { const a = r.byProj[id]; a.weeks.forEach((v, i) => { weeks[i] += v; }); day += a.day; missing += a.missing; });
+    const cum = []; weeks.reduce((s, v, i) => (cum[i] = s + v), 0);
+    const thisWeek = weeks[WEEKS - 1], avg4 = weeks.slice(WEEKS - 5, WEEKS - 1).reduce((s, v) => s + v, 0) / 4;
+
+    const W = 360, H = 190, padL = 6, padR = 6, padT = 26, padB = 24;
+    const max = Math.max(...weeks, 1), cmax = Math.max(cum[WEEKS - 1], 1);
+    const bw = (W - padL - padR) / WEEKS, base = H - padB, plotH = H - padT - padB;
+    const bars = weeks.map((v, i) => {
+      const h = Math.max((v / max) * plotH, v > 0 ? 2 : 0);
+      const x = padL + i * bw + bw * 0.16, y = base - h, ww = bw * 0.68, cur = i === WEEKS - 1;
+      const lab = (i % 2 === (WEEKS - 1) % 2) ? `<text x="${x + ww / 2}" y="${H - 8}" text-anchor="middle" font-size="9" fill="var(--ink-soft)">${ddmm(r.starts[i])}</text>` : '';
+      return `<rect x="${x}" y="${y}" width="${ww}" height="${h}" rx="2" fill="${cur ? 'var(--red)' : 'var(--navy)'}" opacity="${cur ? 1 : .55}"/>
+        <text x="${x + ww / 2}" y="${y - 3}" text-anchor="middle" font-size="8.5" font-weight="${cur ? 700 : 400}" fill="var(--ink)">${trieu(v)}</text>${lab}`;
+    }).join('');
+    const pts = cum.map((v, i) => [padL + i * bw + bw / 2, base - (v / cmax) * plotH]);
+    const line = `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2" stroke-linejoin="round"/>` +
+      pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="var(--green)"/>`).join('');
+
+    el.querySelector('#revBody').innerHTML = `
+      <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:10px;">
+        ${[['Mỗi ngày (hôm nay)', day, ''], ['Tuần này', thisWeek, 'color:var(--red);'], ['TB 4 tuần trước', avg4, ''], ['Lũy kế 12 tuần', cum[WEEKS - 1], 'color:var(--green);']]
+          .map(([l, v, st]) => `<div><div style="font-size:.78rem; color:var(--ink-soft);">${l}</div><div style="font-weight:700; font-size:1.1rem; ${st}">${fmtNum(v)} đ</div></div>`).join('')}
       </div>
-    </div>`;
+      <div style="display:flex; gap:14px; font-size:.78rem; color:var(--ink-soft); margin-bottom:4px;">
+        <span><span style="display:inline-block; width:10px; height:10px; background:var(--navy); opacity:.55; border-radius:2px; margin-right:4px;"></span>Doanh thu từng tuần</span>
+        <span><span style="display:inline-block; width:14px; height:3px; background:var(--green); margin-right:4px; vertical-align:middle;"></span>Lũy kế</span>
+      </div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%; max-width:560px; display:block;" role="img" aria-label="Doanh thu thuê theo tuần và lũy kế">${bars}${line}</svg>
+      ${missing ? `<div style="margin-top:8px; font-size:.82rem; color:var(--red-dark);">⚠ ${missing} dòng đang ở dự án chưa có đơn giá thuê nên chưa được tính.</div>` : ''}`;
+  }
+  sel.addEventListener('change', draw);
+  draw();
 }
 
 // ---------------------------------------------------------------- Cảnh báo thiếu hàng

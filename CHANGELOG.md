@@ -2,7 +2,7 @@
 
 ## [Chưa phát hành] — Tổng quan: doanh thu theo tuần + cảnh báo thiếu hàng
 
-- Biểu đồ doanh thu thuê 12 tuần (tiền/ngày hôm nay, tuần này, trung bình 4 tuần trước). Tính = số lượng đang ở dự án × đơn giá thuê có hiệu lực từng ngày (giá riêng dự án ưu tiên hơn giá khách hàng), chưa VAT, chưa vận chuyển. Chỉ Admin, Kế toán, BGĐ thấy.
+- Biểu đồ doanh thu thuê 12 tuần (tiền/ngày hôm nay, tuần này, trung bình 4 tuần trước, lũy kế 12 tuần) có đường lũy kế; ô gõ để lọc theo khách hàng hoặc theo dự án. Tính = số lượng đang ở dự án × đơn giá thuê có hiệu lực từng ngày (giá riêng dự án ưu tiên hơn giá khách hàng), chưa VAT, chưa vận chuyển. Chỉ Admin, Kế toán, BGĐ thấy.
 - Cảnh báo thiếu hàng: tồn kho hiện tại trừ/cộng theo Kế hoạch 90 ngày tới (nhập = lấy ra khỏi kho, trả = về kho); liệt kê chủng loại bị âm, ngày thiếu đầu tiên, số thiếu tối đa và dự án gây thiếu.
 - Điện thoại: thẻ đầu trang xếp dọc, Top 5 ẩn cột ĐVT.
 
