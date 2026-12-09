@@ -42,7 +42,7 @@ export async function render(container, profile, isStale = () => false) {
   const khoQtyByCategory = (categoryId) => (summaryRows ?? [])
     .filter(r => r.category_id === categoryId && r.status === 'kho').reduce((s, r) => s + r.qty, 0);
 
-  let totalKhoValue = 0, totalDeployedValue = 0;
+  let totalKhoValue = 0, totalDeployedValue = 0, khoTons = 0, deployedTons = 0;
   const perCategory = catList.map(c => {
     const khoQty = khoQtyByCategory(c.id);
     const deployedQty = Math.max(deployedByCategory[c.id] ?? 0, 0);
@@ -50,12 +50,15 @@ export async function render(container, profile, isStale = () => false) {
     const deployedValue = deployedQty * (c.ref_value ?? 0);
     totalKhoValue += khoValue;
     totalDeployedValue += deployedValue;
+    khoTons += khoQty * Number(c.weight_kg ?? 0) / 1000;
+    deployedTons += deployedQty * Number(c.weight_kg ?? 0) / 1000;
     return { cat: c, khoQty, deployedQty, khoValue, deployedValue };
   });
 
   const grandTotal = totalKhoValue + totalDeployedValue;
   const khoPct = grandTotal > 0 ? Math.round((totalKhoValue / grandTotal) * 100) : 0;
   const deployedPct = 100 - khoPct;
+  const fmtTon = (t) => t.toLocaleString('vi-VN', { maximumFractionDigits: 0 });
 
   const top5Deployed = perCategory
     .filter(r => r.deployedValue > 0)
@@ -73,9 +76,10 @@ export async function render(container, profile, isStale = () => false) {
       <div style="flex:1 1 260px; min-width:0;">
         <div class="lbl">Tổng giá trị tài sản sở hữu (tại kho + tại dự án)</div>
         <div class="val" style="font-size:2.1rem;">${fmtVND(grandTotal)}</div>
+        <div style="font-size:1.25rem; font-weight:700; color:var(--ink-soft); margin-top:2px;">${fmtTon(khoTons + deployedTons)} tấn</div>
         <div style="margin-top:12px; font-size:.88rem; line-height:1.9;">
-          <div><span style="display:inline-block; width:10px; height:10px; background:var(--red); border-radius:2px; margin-right:6px;"></span>Đang tại dự án (cho thuê): <b>${fmtVND(totalDeployedValue)}</b> · ${deployedPct}%</div>
-          <div><span style="display:inline-block; width:10px; height:10px; background:var(--gray-tint); border:1px solid var(--line); border-radius:2px; margin-right:6px;"></span>Tại kho: <b>${fmtVND(totalKhoValue)}</b> · ${khoPct}%</div>
+          <div><span style="display:inline-block; width:10px; height:10px; background:var(--red); border-radius:2px; margin-right:6px;"></span>Đang tại dự án (cho thuê): <b>${fmtVND(totalDeployedValue)}</b> · <b>${fmtTon(deployedTons)} tấn</b> · ${deployedPct}%</div>
+          <div><span style="display:inline-block; width:10px; height:10px; background:var(--gray-tint); border:1px solid var(--line); border-radius:2px; margin-right:6px;"></span>Tại kho: <b>${fmtVND(totalKhoValue)}</b> · <b>${fmtTon(khoTons)} tấn</b> · ${khoPct}%</div>
         </div>
       </div>
     </div>

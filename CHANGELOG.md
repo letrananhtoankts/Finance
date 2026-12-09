@@ -5,7 +5,7 @@
 - Biểu đồ doanh thu thuê 12 tuần (tiền/ngày hôm nay, tuần này, trung bình 4 tuần trước, lũy kế 12 tuần) có đường lũy kế; ô gõ để lọc theo khách hàng hoặc theo dự án. Tính = số lượng đang ở dự án × đơn giá thuê có hiệu lực từng ngày (giá riêng dự án ưu tiên hơn giá khách hàng), chưa VAT, chưa vận chuyển. Chỉ Admin, Kế toán, BGĐ thấy.
 - Cảnh báo thiếu hàng: tồn kho hiện tại trừ/cộng theo Kế hoạch 90 ngày tới (nhập = lấy ra khỏi kho, trả = về kho); liệt kê chủng loại bị âm, ngày thiếu đầu tiên, số thiếu tối đa và dự án gây thiếu.
 - 3 biểu đồ tròn phân bổ tấn theo dự án cho nhóm A (Ringlock), B (Nêm), C (Giáo H): dự án nào đang giữ nhiều tấn nhất (tính = số lượng × trọng lượng/đơn vị), top 6 dự án + Khác, kèm tấn còn tại kho.
-- Gộp thẻ "Tổng giá trị tài sản" và biểu đồ tròn kho/đang thuê thành một thẻ: vòng tròn kèm tổng giá trị và giá trị từng phần.
+- Gộp thẻ "Tổng giá trị tài sản" và biểu đồ tròn kho/đang thuê thành một thẻ: vòng tròn kèm tổng giá trị và giá trị từng phần, thêm số tấn (tổng, đang tại dự án, tại kho).
 - Điện thoại: Top 5 ẩn cột ĐVT.
 
 ## [Chưa phát hành] — Tài sản: chi tiết chủng loại có dòng Tại kho
