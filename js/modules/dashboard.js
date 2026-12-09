@@ -60,11 +60,6 @@ export async function render(container, profile, isStale = () => false) {
   const deployedPct = 100 - khoPct;
   const fmtTon = (t) => t.toLocaleString('vi-VN', { maximumFractionDigits: 0 });
 
-  const top5Deployed = perCategory
-    .filter(r => r.deployedValue > 0)
-    .sort((a, b) => b.deployedValue - a.deployedValue)
-    .slice(0, 5);
-
   container.querySelector('.page-head').insertAdjacentHTML('afterend', `
     <div class="stat-card" style="margin-bottom:22px; display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
       <div style="width:130px; height:130px; border-radius:50%; flex-shrink:0; position:relative; margin:0 auto;
@@ -87,21 +82,6 @@ export async function render(container, profile, isStale = () => false) {
     ${revenue ? '<div class="panel" id="revCard" style="margin-bottom:22px;"></div>' : ''}
     ${tonnage ? tonnageHtml(tonnage) : ''}
     ${shortage ? shortageHtml(shortage) : ''}
-
-    <div class="panel">
-      <div class="panel-head"><h3>Top 5 chủng loại giá trị lớn nhất đang nằm ngoài công trình</h3></div>
-      <div class="panel-body" style="padding:0">
-        <table>
-          <thead><tr><th>Chủng loại</th><th class="hide-sm">ĐVT</th><th class="num">SL tại dự án</th><th class="num">Giá trị</th></tr></thead>
-          <tbody>${top5Deployed.map(r => `<tr>
-            <td><b class="cell-link">${esc(r.cat.name)}</b></td>
-            <td class="hide-sm">${esc(r.cat.unit)}</td>
-            <td class="num">${fmtNum(r.deployedQty)}</td>
-            <td class="num">${fmtVND(r.deployedValue)}</td>
-          </tr>`).join('') || '<tr><td colspan="4" class="empty-state">Chưa có tài sản nào đang tại dự án</td></tr>'}</tbody>
-        </table>
-      </div>
-    </div>
   `);
   if (revenue) mountRevenue(container.querySelector('#revCard'), revenue);
   container.querySelector('.loading')?.remove();

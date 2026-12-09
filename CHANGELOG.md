@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Tổng quan: bỏ bảng Top 5
+
+- Bỏ bảng "Top 5 chủng loại giá trị lớn nhất đang nằm ngoài công trình" (đã có biểu đồ phân bổ tấn theo nhóm).
+
 ## [Chưa phát hành] — Tổng quan: doanh thu theo tuần + cảnh báo thiếu hàng
 
 - Biểu đồ doanh thu thuê 12 tuần (tiền/ngày hôm nay, tuần này, trung bình 4 tuần trước, lũy kế 12 tuần) có đường lũy kế (trục trái = doanh thu từng tuần, trục phải = lũy kế, đều có vạch chia); ô gõ để lọc theo khách hàng hoặc theo dự án. Tính = số lượng đang ở dự án × đơn giá thuê có hiệu lực từng ngày (giá riêng dự án ưu tiên hơn giá khách hàng), chưa VAT, chưa vận chuyển. Chỉ Admin, Kế toán, BGĐ thấy.
