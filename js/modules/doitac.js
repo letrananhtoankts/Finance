@@ -3,6 +3,7 @@
 //   #/doitac                      -> danh sách khách hàng (tìm kiếm)
 //   #/doitac?c=<id>&tab=duan|gia|chung  -> trang 1 khách hàng: tab Dự án | Bảng giá | Thông tin chung
 // Bảng giá = 1 bảng: cột Giá mặc định + cột các dự án có giá riêng; bấm ô để sửa (Admin/Kế toán).
+import { mountDocs } from '../core/documents.js';
 import { supabase } from '../core/config.js';
 import { fmtDate, fmtVND, todayStr, esc, normPartnerName, normProjectName, autoNormalize } from '../core/utils.js';
 import { openModal, closeModal } from '../core/modal.js';
@@ -100,7 +101,7 @@ export async function render(container, profile, isStale = () => false) {
       return;
     }
     const projs = projects.filter(pr => pr.partner_id === partner.id);
-    const tabs = [['duan', `Dự án (${projs.length})`], ['gia', 'Bảng giá'], ['chung', 'Thông tin chung']];
+    const tabs = [['duan', `Dự án (${projs.length})`], ['gia', 'Bảng giá'], ['hoso', 'Hồ sơ'], ['chung', 'Thông tin chung']];
     const active = tabs.some(t => t[0] === tab) ? tab : 'duan';
     container.innerHTML = `
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
@@ -115,6 +116,10 @@ export async function render(container, profile, isStale = () => false) {
     const body = container.querySelector('#pgBody');
 
     if (active === 'chung') { drawInfo(body, partner); return; }
+    if (active === 'hoso') {
+      mountDocs(body, { title: 'Hợp đồng nguyên tắc' + (partner.hop_dong_so ? ' — số ' + partner.hop_dong_so : ''), loai: 'hop_dong_nguyen_tac', scope: { partner_id: partner.id }, profile, hint: 'Chưa có hợp đồng nguyên tắc nào được tải lên cho khách hàng này.' });
+      return;
+    }
 
     // Giá + Sale cần dữ liệu giá / phân công
     const salesPromise = isAdmin

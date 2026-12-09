@@ -1,5 +1,13 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Lưu trữ file scan: hợp đồng & đơn hàng
+
+- Tab **Hồ sơ** trong dự án: hợp đồng dự án, hợp đồng nguyên tắc của khách hàng, và scan từng đơn hàng.
+- Tab **Hồ sơ** trong khách hàng: hợp đồng nguyên tắc (dùng chung cho mọi dự án của khách).
+- Thẻ từng đơn hàng (tab Đơn hàng) có mục scan riêng khi mở rộng.
+- Tải PDF/ảnh (tối đa 30 MB, nhiều file); Admin/Kế toán/Sale tải lên, các vai khác chỉ xem. Xóa: Admin/Kế toán hoặc Sale là người tải.
+- Cần chạy `sql/2026-12-11_luu-tru-ho-so.sql` trước (tạo bảng documents + phân quyền).
+
 ## [Chưa phát hành] — Giao nhận: chọn Chưa ký / Đã ký nhận
 
 - Trong cửa sổ phiếu, mục "Người nhận" có ô chọn **Chưa ký / Đã ký nhận** (Admin, Kho, Kế toán), chọn xong tự lưu; khi chọn Đã ký nhận có thể gõ tên người nhận. Ghi lại người bấm và thời điểm.
