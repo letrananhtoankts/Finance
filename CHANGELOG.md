@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Ô chọn chủng loại đủ rộng
+
+- Form Thêm/Sửa đơn hàng và Lập đợt hao hụt: ô chọn chủng loại rộng, đọc được đầy đủ tên (trước đây chỉ hiện chữ "Chống"). Điện thoại: nút Xóa không còn bị cắt.
+
 ## [Chưa phát hành] — Thông tin dự án
 
 - Dự án có thêm: Vị trí, Số hợp đồng dự án, Công nợ (số ngày thanh toán). Nhập khi tạo dự án, sửa bằng nút "sửa" ở tab Dự án của khách hàng (Admin/Kế toán), hiện ở đầu trang dự án.

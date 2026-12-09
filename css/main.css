@@ -270,3 +270,7 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
 .todo-count { display:inline-block; min-width:20px; padding:0 7px; margin-left:6px; border-radius:10px; background:#C0392B; color:#fff; font-size:.78rem; font-weight:700; text-align:center; }
 .todo-hint { font-size:.8rem; color:var(--ink-soft); }
 .cell-clip { max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* Ô chọn chủng loại trong form dòng (đơn hàng, hao hụt): phải đủ rộng để đọc tên */
+.approval-table td select.ln-cat, .approval-table td select.f-cat { width:100%; min-width:300px; padding:7px 8px; }
+@media (max-width:700px){ .approval-table td select.ln-cat, .approval-table td select.f-cat { min-width:140px; width:100%; padding:6px 4px; } .approval-table td input.ln-qty { width:68px !important; } .approval-table td.ln-ton { font-size:.74rem; } }
