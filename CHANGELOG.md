@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Bỏ mục Bill ở menu
+
+- Bill chỉ còn trong tab Bill của từng dự án (không còn mục riêng ở menu và thanh dưới điện thoại).
+
 ## [Chưa phát hành] — Bảng theo dõi đơn hàng theo nhóm A–E
 
 - Chủng loại xếp theo nhóm A–E, đúng thứ tự danh mục tài sản, có dòng tiêu đề từng nhóm.
