@@ -277,3 +277,4 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
 @media (max-width:700px){ .kho-actions, .kho-actions #btnAddAsset { width:100%; } .kho-actions .btn { width:auto !important; flex:1 1 30%; padding:8px 6px; font-size:.82rem; } }
 
 @media (max-width:700px){ .ts-tools{ flex-wrap:wrap !important; overflow:visible !important; } .ts-tools #tsSearch{ flex:1 1 100% !important; } .ts-tools #tsSort{ flex:1 1 100%; } }
+@media (max-width:700px){ .dash-top{ grid-template-columns:1fr !important; } .dash-top .val{ font-size:1.6rem !important; } }

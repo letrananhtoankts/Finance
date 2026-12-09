@@ -1,6 +1,7 @@
 // js/modules/dashboard.js
 import { supabase } from '../core/config.js';
 import { fmtNum, fmtVND, todayStr, esc } from '../core/utils.js';
+import { loadRevenue, revenueHtml, loadShortage, shortageHtml, REVENUE_ROLES } from '../core/dashInsights.js';
 
 export async function render(container, profile, isStale = () => false) {
   container.innerHTML = `
@@ -21,6 +22,12 @@ export async function render(container, profile, isStale = () => false) {
   ]);
   if (isStale()) return;
   const catList = cats ?? [];
+  const canRevenue = REVENUE_ROLES.includes(profile.role);
+  const [revenue, shortage] = await Promise.all([
+    canRevenue ? loadRevenue(today).catch(() => null) : null,
+    loadShortage(today, catList, (id) => (summaryRows ?? []).filter(r => r.category_id === id && r.status === 'kho').reduce((s, r) => s + r.qty, 0)).catch(() => null),
+  ]);
+  if (isStale()) return;
 
   const deployedByCategory = {};
   (arrivals ?? []).forEach(n => n.transfer_note_items.forEach(it => {
@@ -54,7 +61,7 @@ export async function render(container, profile, isStale = () => false) {
     .slice(0, 5);
 
   container.querySelector('.page-head').insertAdjacentHTML('afterend', `
-    <div class="stat-row" style="grid-template-columns:1.4fr 1fr; align-items:stretch;">
+    <div class="stat-row dash-top" style="grid-template-columns:1.4fr 1fr; align-items:stretch;">
       <div class="stat-card" style="display:flex; flex-direction:column; justify-content:center;">
         <div class="lbl">Tổng giá trị tài sản sở hữu (tại kho + tại dự án)</div>
         <div class="val" style="font-size:2.1rem;">${fmtVND(grandTotal)}</div>
@@ -73,14 +80,17 @@ export async function render(container, profile, isStale = () => false) {
       </div>
     </div>
 
+    ${revenue ? revenueHtml(revenue) : ''}
+    ${shortage ? shortageHtml(shortage) : ''}
+
     <div class="panel">
       <div class="panel-head"><h3>Top 5 chủng loại giá trị lớn nhất đang nằm ngoài công trình</h3></div>
       <div class="panel-body" style="padding:0">
         <table>
-          <thead><tr><th>Chủng loại</th><th>ĐVT</th><th class="num">Số lượng đang tại dự án</th><th class="num">Giá trị</th></tr></thead>
+          <thead><tr><th>Chủng loại</th><th class="hide-sm">ĐVT</th><th class="num">SL tại dự án</th><th class="num">Giá trị</th></tr></thead>
           <tbody>${top5Deployed.map(r => `<tr>
             <td><b class="cell-link">${esc(r.cat.name)}</b></td>
-            <td>${esc(r.cat.unit)}</td>
+            <td class="hide-sm">${esc(r.cat.unit)}</td>
             <td class="num">${fmtNum(r.deployedQty)}</td>
             <td class="num">${fmtVND(r.deployedValue)}</td>
           </tr>`).join('') || '<tr><td colspan="4" class="empty-state">Chưa có tài sản nào đang tại dự án</td></tr>'}</tbody>
