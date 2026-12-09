@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Giao nhận: chọn Chưa ký / Đã ký nhận
+
+- Trong cửa sổ phiếu, mục "Người nhận" có ô chọn **Chưa ký / Đã ký nhận** (Admin, Kho, Kế toán), chọn xong tự lưu; khi chọn Đã ký nhận có thể gõ tên người nhận. Ghi lại người bấm và thời điểm.
+- Vai khác chỉ xem trạng thái. Trước đây mục này chỉ hiển thị, không có chỗ nào để nhập nên mọi phiếu đều "chưa ký".
+- Cần chạy `sql/2026-12-11_ky-nhan-phieu.sql` trước (thêm 3 cột vào transfer_notes).
+
 ## [Chưa phát hành] — Kế hoạch tổng: bảng gọn, dễ đọc
 
 - Mỗi kỳ chỉ còn 1 cột (số nhỏ = biến động trả/nhập, số to = tồn dự báo; đỏ khi âm); tên chủng loại trên một dòng, cột tên cố định khi cuộn.
