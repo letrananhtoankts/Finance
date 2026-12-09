@@ -8,7 +8,8 @@ import { supabase } from '../core/config.js';
 import { fmtNum, todayStr, esc } from '../core/utils.js';
 import { openModal, closeModal } from '../core/modal.js';
 
-function isoDate(d) { return d.toISOString().slice(0, 10); }
+// Dùng ngày GIỜ ĐỊA PHƯƠNG (toISOString đổi sang UTC làm lùi 1 ngày ở Việt Nam → sai mốc 1–15 / 16–cuối tháng)
+function isoDate(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
 // 3 tháng tới, mỗi tháng chia 2 nửa (1-15 và 16-cuối tháng) — nhãn theo tháng
 // cho dễ hình dung hơn số tuần ISO.
@@ -85,6 +86,9 @@ export async function render(container, profile, isStale = () => false) {
   }
 
   // ================= TAB "KẾ HOẠCH TỔNG" — sắp theo Nhóm A-E =================
+  let onlyShort = false;
+  let viewMode = 'table';
+  try { viewMode = localStorage.getItem('kh_view') === 'cards' ? 'cards' : 'table'; } catch { /* không có localStorage thì dùng bảng */ }
   function renderTongHopTab() {
     const el = container.querySelector('#sub-tonghop');
 
@@ -106,39 +110,79 @@ export async function render(container, profile, isStale = () => false) {
     });
     Object.values(byGroup).forEach(list => list.sort((a, b) => a.c.sort_order - b.c.sort_order));
 
-    let bodyHtml = '';
-    let thieuCount = 0;
+    const shortRows = [];
+    const short = (b) => `T${b.start.slice(5, 7).replace(/^0/, '')} · ${+b.start.slice(8)}–${+b.end.slice(8)}`;
+    const periodCell = (r, i) => {
+      const d = r.deltas[i], end = r.ends[i];
+      return `<td class="num kh-cell${end < 0 ? ' neg' : ''}">
+        <div class="kh-d" style="${d < 0 ? 'color:var(--red-dark);' : d > 0 ? 'color:var(--green);' : ''}">${d !== 0 ? (d > 0 ? '+' : '') + fmtNum(d) : '&nbsp;'}</div>
+        <div class="kh-b">${fmtNum(end)}</div></td>`;
+    };
+    let rowsHtml = '', cardsHtml = '';
     groupList.filter(g => byGroup[g.id]).forEach(g => {
-      bodyHtml += `<tr style="background:var(--gray-tint); font-weight:700;"><td colspan="${3 + buckets.length * 2 + 1}">NHÓM ${g.id} — ${esc(g.name).toUpperCase()}</td></tr>`;
-      byGroup[g.id].forEach(r => {
-        if (r.thieu) thieuCount++;
-        bodyHtml += `<tr${r.thieu ? ' style="background:var(--red-tint);"' : ''}>
-          <td>${esc(r.c.name)}</td><td>${esc(r.c.unit)}</td>
-          <td class="num">${fmtNum(r.kho)}</td>
-          ${r.deltas.map((d, i) => `
-            <td class="num" style="${d < 0 ? 'color:var(--red-dark);' : d > 0 ? 'color:var(--green);' : ''}">${d !== 0 ? (d > 0 ? '+' : '') + fmtNum(d) : '—'}</td>
-            <td class="num" style="${r.ends[i] < 0 ? 'color:var(--red-dark); font-weight:700;' : ''}">${fmtNum(r.ends[i])}</td>
-          `).join('')}
-          <td>${r.thieu ? '<span class="badge tre">Không đủ</span>' : '<span class="badge chinh">Ổn</span>'}</td>
+      const list = byGroup[g.id].filter(r => !onlyShort || r.thieu);
+      if (!list.length) return;
+      rowsHtml += `<tr class="kh-group"><td colspan="${buckets.length + 3}">NHÓM ${g.id} — ${esc(g.name).toUpperCase()}</td></tr>`;
+      cardsHtml += `<div class="kh-card-group">NHÓM ${g.id} — ${esc(g.name).toUpperCase()}</div>`;
+      list.forEach(r => {
+        if (r.thieu) shortRows.push(r);
+        rowsHtml += `<tr id="kh-${r.c.id}" class="${r.thieu ? 'kh-short' : ''}">
+          <td class="kh-name">${esc(r.c.name)} <span class="kh-unit">(${esc(r.c.unit)})</span></td>
+          <td class="num"><b>${fmtNum(r.kho)}</b></td>
+          ${buckets.map((b, i) => periodCell(r, i)).join('')}
+          <td>${r.thieu ? '<span class="badge tre">Thiếu</span>' : '<span class="badge chinh">Ổn</span>'}</td>
         </tr>`;
+        cardsHtml += `<div class="kh-card${r.thieu ? ' kh-short' : ''}" id="khc-${r.c.id}">
+          <div class="kh-card-head"><b>${esc(r.c.name)}</b> <span class="kh-unit">(${esc(r.c.unit)})</span>${r.thieu ? ' <span class="badge tre">Thiếu</span>' : ''}</div>
+          <div class="kh-card-kho">Tồn kho hiện tại: <b>${fmtNum(r.kho)}</b></div>
+          <div class="kh-card-grid">${buckets.map((b, i) => `<div class="kh-card-cell${r.ends[i] < 0 ? ' neg' : ''}"><div class="kh-card-lbl">${short(b)}</div>
+            <div class="kh-d" style="${r.deltas[i] < 0 ? 'color:var(--red-dark);' : r.deltas[i] > 0 ? 'color:var(--green);' : ''}">${r.deltas[i] !== 0 ? (r.deltas[i] > 0 ? '+' : '') + fmtNum(r.deltas[i]) : '&nbsp;'}</div>
+            <div class="kh-b">${fmtNum(r.ends[i])}</div></div>`).join('')}</div>
+        </div>`;
       });
     });
+    const allShort = Object.values(byGroup).flat().filter(r => r.thieu);
 
     el.innerHTML = `
-      ${thieuCount > 0
-        ? `<div class="error-box">Có <b>${thieuCount}</b> chủng loại dự kiến KHÔNG ĐỦ hàng trong 3 tháng tới — cần chuẩn bị đầu tư thêm hoặc thúc đẩy thu hồi gấp từ các dự án đang giữ.</div>`
+      ${allShort.length > 0
+        ? `<div class="error-box">Có <b>${allShort.length}</b> chủng loại dự kiến KHÔNG ĐỦ hàng trong 3 tháng tới — cần đầu tư thêm hoặc thu hồi gấp:
+            <div class="kh-chips">${allShort.map(r => `<a href="#" class="kh-chip" data-jump="${r.c.id}">${esc(r.c.name)}</a>`).join('')}</div></div>`
         : `<div class="note-box">Chưa có chủng loại nào cảnh báo thiếu trong 3 tháng tới, theo các kế hoạch đã khai báo hiện có.</div>`}
-      <div class="panel"><div class="panel-body" style="padding:0; overflow-x:auto;">
-        <table>
+      <div class="toolbar">
+        <button class="btn small${onlyShort ? ' secondary' : ''}" data-khfilter="all">Tất cả</button>
+        <button class="btn small${onlyShort ? '' : ' secondary'}" data-khfilter="short">Chỉ thiếu hàng (${allShort.length})</button>
+        <span class="kh-viewtoggle" style="margin-left:auto; display:inline-flex; gap:6px;">
+          <button class="btn small${viewMode === 'table' ? '' : ' secondary'}" data-khview="table">▦ Bảng</button>
+          <button class="btn small${viewMode === 'cards' ? '' : ' secondary'}" data-khview="cards">▤ Thẻ</button>
+        </span>
+      </div>
+      <div class="panel kh-desktop"><div class="panel-body" style="padding:0; overflow-x:auto;">
+        <table class="kh-table">
           <thead><tr>
-            <th>Chủng loại</th><th>ĐVT</th><th class="num">Tồn kho hiện tại</th>
-            ${buckets.map(b => `<th class="num">${esc(b.label)}<br>Trả (+) / Nhập (-)</th><th class="num">Tồn dự báo</th>`).join('')}
+            <th class="kh-name">Chủng loại</th><th class="num">Tồn kho</th>
+            ${buckets.map(b => `<th class="num" title="${esc(b.label)}">${short(b)}</th>`).join('')}
             <th>Tình trạng</th>
           </tr></thead>
-          <tbody>${bodyHtml || `<tr><td colspan="${3 + buckets.length * 2 + 1}" class="empty-state" style="text-align:left;">Chưa có kế hoạch nào được khai báo</td></tr>`}</tbody>
+          <tbody>${rowsHtml || `<tr><td colspan="${buckets.length + 3}" class="empty-state" style="text-align:left;">${onlyShort ? 'Không có chủng loại nào thiếu hàng' : 'Chưa có kế hoạch nào được khai báo'}</td></tr>`}</tbody>
         </table>
       </div></div>
+      <div class="kh-mobile">${cardsHtml || '<div class="empty-state">Không có dữ liệu</div>'}</div>
     `;
+    el.classList.toggle('kh-mode-cards', viewMode === 'cards');
+    el.querySelectorAll('[data-khview]').forEach(btn => btn.addEventListener('click', () => {
+      viewMode = btn.dataset.khview;
+      try { localStorage.setItem('kh_view', viewMode); } catch { /* bỏ qua */ }
+      renderTongHopTab();
+    }));
+    el.querySelectorAll('[data-khfilter]').forEach(btn => btn.addEventListener('click', () => { onlyShort = btn.dataset.khfilter === 'short'; renderTongHopTab(); }));
+    el.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const id = a.dataset.jump;
+      const target = [el.querySelector('#kh-' + id), el.querySelector('#khc-' + id)].find(n => n && n.offsetParent !== null);
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.add('kh-flash'); setTimeout(() => target.classList.remove('kh-flash'), 1600);
+    }));
   }
 
   function renderCapNhatTab() { renderProjectList(); }
