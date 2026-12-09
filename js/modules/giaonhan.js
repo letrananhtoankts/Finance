@@ -356,6 +356,44 @@ export async function render(container, profile, isStale = () => false, opts = {
     return true;
   }
 
+  // ================= KÝ NHẬN: chọn "Chưa ký" / "Đã ký nhận" (Admin, Kho, Kế toán) =================
+  const KY_ROLES = ['admin', 'kho', 'ke_toan'];
+  const canKy = () => KY_ROLES.includes(profile.role);
+  function kyNhanHtml(note) {
+    const fmtAt = note.ky_nhan_at ? new Date(note.ky_nhan_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const who = note.da_ky_nhan ? [note.nguoi_nhan, note.ky_nhan_by_name ? `ghi nhận: ${note.ky_nhan_by_name}` : '', fmtAt].filter(Boolean).join(' · ') : '';
+    if (!canKy()) {
+      return `Người nhận: <b class="gn-ky-${note.da_ky_nhan ? 'yes' : 'no'}">${note.da_ky_nhan ? '✔ Đã ký nhận' : '— chưa ký —'}</b>${who ? ` <span>(${esc(who)})</span>` : ''}`;
+    }
+    return `Người nhận:
+      <select id="gnKySel" class="gn-ky-sel"><option value="0"${note.da_ky_nhan ? '' : ' selected'}>— Chưa ký —</option><option value="1"${note.da_ky_nhan ? ' selected' : ''}>✔ Đã ký nhận</option></select>
+      <input id="gnKyTen" class="gn-ky-ten" type="text" placeholder="Tên người nhận (nếu có)" value="${esc(note.nguoi_nhan ?? '')}" style="${note.da_ky_nhan ? '' : 'display:none;'}">
+      <span id="gnKyMsg" class="gn-ky-msg">${who ? esc(who) : ''}</span>`;
+  }
+  function bindKyNhan(dialog, note) {
+    const sel = dialog.querySelector('#gnKySel'), ten = dialog.querySelector('#gnKyTen'), msg = dialog.querySelector('#gnKyMsg');
+    if (!sel) return;
+    async function save() {
+      const signed = sel.value === '1';
+      const updates = signed
+        ? { da_ky_nhan: true, nguoi_nhan: ten.value.trim() || null, ky_nhan_at: new Date().toISOString(), ky_nhan_by_name: profile.full_name ?? profile.email ?? null }
+        : { da_ky_nhan: false, nguoi_nhan: null, ky_nhan_at: null, ky_nhan_by_name: null };
+      ten.style.display = signed ? '' : 'none';
+      msg.textContent = 'Đang lưu...';
+      const { error } = await supabase.from('transfer_notes').update(updates).eq('id', note.id);
+      if (error) {
+        msg.innerHTML = `<span style="color:var(--red-dark);">Lỗi: ${esc(error.message)}</span>`;
+        sel.value = note.da_ky_nhan ? '1' : '0'; ten.style.display = note.da_ky_nhan ? '' : 'none';
+        return;
+      }
+      Object.assign(note, updates);
+      msg.textContent = '✓ Đã lưu';
+      setTimeout(() => { msg.textContent = ''; }, 1800);
+    }
+    sel.addEventListener('change', save);
+    ten.addEventListener('change', save);
+  }
+
   // ================= MODAL CHI TIẾT 1 PHIẾU =================
   function openDetailModal(note) {
     const categoryOptionsForExtra = categories.map(c => ({ id: c.id, name: c.name, unit: c.unit }));
@@ -370,7 +408,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       })),
       categoryOptions: note.status === 'tam' ? categoryOptionsForExtra : null,
       signInfo: `<span>Người giao: <b>${esc(note.nguoi_giao ?? '—')}</b> · QL duyệt: <b>${esc(note.quan_ly_xuat ?? '—')}</b></span>
-                 <span>Người nhận: <b>${esc(note.nguoi_nhan ?? '— chưa ký —')}</b></span>
+                 <span class="gn-ky" id="gnKy">${kyNhanHtml(note)}</span>
                  <span>Vận chuyển: <b>${note.company_vehicle_id ? '🚚 Xe công ty' : esc(carriers.find(c => c.id === note.nha_xe_id)?.name ?? note.nha_xe ?? '—')}</b> · Số xe <b>${esc(note.bien_so ?? '—')}</b> · ${esc(vehicleTypes.find(v => v.id === note.loai_xe_id)?.name ?? '—')}${note.transport_fee ? ` · Phí: <b>${Number(note.transport_fee).toLocaleString('vi-VN')} đ</b>` : ''}</span>`,
     });
 
@@ -389,6 +427,8 @@ export async function render(container, profile, isStale = () => false, opts = {
         prompt('Copy link này gửi qua Zalo/chat:', url);
       }
     });
+
+    bindKyNhan(dialog, note);
 
     renderAttachmentRow(note.id).then(html => {
       const el = dialog.querySelector(`#attach-${note.id}`);

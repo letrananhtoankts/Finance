@@ -313,3 +313,9 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
   .kh-mode-cards .kh-card{ margin:0; }
 }
 @media (max-width:700px){ .kh-viewtoggle{ display:none !important; } }
+
+.gn-ky{ display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.gn-ky-sel{ font-size:.82rem; padding:3px 6px; width:auto; min-width:130px; }
+.gn-ky-ten{ font-size:.82rem; padding:3px 8px; width:200px; max-width:100%; }
+.gn-ky-yes{ color:var(--green); } .gn-ky-no{ color:var(--red-dark); }
+.gn-ky-msg{ font-size:.76rem; color:var(--ink-soft); }
