@@ -63,21 +63,19 @@ export async function render(container, profile, isStale = () => false) {
     .slice(0, 5);
 
   container.querySelector('.page-head').insertAdjacentHTML('afterend', `
-    <div class="stat-row dash-top" style="grid-template-columns:1.4fr 1fr; align-items:stretch;">
-      <div class="stat-card" style="display:flex; flex-direction:column; justify-content:center;">
-        <div class="lbl">Tổng giá trị tài sản sở hữu (tại kho + tại dự án)</div>
-        <div class="val" style="font-size:2.1rem;">${fmtVND(grandTotal)}</div>
-        <div style="margin-top:10px; font-size:.82rem; color:var(--ink-soft);">
-          Tại kho: <b style="color:var(--ink);">${fmtVND(totalKhoValue)}</b> &nbsp;·&nbsp;
-          Đang tại dự án: <b style="color:var(--ink);">${fmtVND(totalDeployedValue)}</b>
+    <div class="stat-card" style="margin-bottom:22px; display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
+      <div style="width:130px; height:130px; border-radius:50%; flex-shrink:0; position:relative; margin:0 auto;
+           background:conic-gradient(var(--red) 0% ${deployedPct}%, var(--gray-tint) ${deployedPct}% 100%);">
+        <div style="position:absolute; inset:24px; background:var(--panel); border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+          <b style="font-size:1.3rem;">${deployedPct}%</b><span style="font-size:.7rem; color:var(--ink-soft);">đang thuê</span>
         </div>
       </div>
-      <div class="stat-card" style="display:flex; align-items:center; gap:18px;">
-        <div style="width:120px; height:120px; border-radius:50%; flex-shrink:0;
-             background:conic-gradient(var(--red) 0% ${deployedPct}%, var(--gray-tint) ${deployedPct}% 100%);"></div>
-        <div style="font-size:.85rem;">
-          <div style="margin-bottom:8px;"><span style="display:inline-block; width:10px; height:10px; background:var(--red); border-radius:2px; margin-right:6px;"></span>Đang cho thuê: <b>${deployedPct}%</b></div>
-          <div><span style="display:inline-block; width:10px; height:10px; background:var(--gray-tint); border:1px solid var(--line); border-radius:2px; margin-right:6px;"></span>Tại kho: <b>${khoPct}%</b></div>
+      <div style="flex:1 1 260px; min-width:0;">
+        <div class="lbl">Tổng giá trị tài sản sở hữu (tại kho + tại dự án)</div>
+        <div class="val" style="font-size:2.1rem;">${fmtVND(grandTotal)}</div>
+        <div style="margin-top:12px; font-size:.88rem; line-height:1.9;">
+          <div><span style="display:inline-block; width:10px; height:10px; background:var(--red); border-radius:2px; margin-right:6px;"></span>Đang tại dự án (cho thuê): <b>${fmtVND(totalDeployedValue)}</b> · ${deployedPct}%</div>
+          <div><span style="display:inline-block; width:10px; height:10px; background:var(--gray-tint); border:1px solid var(--line); border-radius:2px; margin-right:6px;"></span>Tại kho: <b>${fmtVND(totalKhoValue)}</b> · ${khoPct}%</div>
         </div>
       </div>
     </div>
