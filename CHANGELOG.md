@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Tài sản: cửa sổ chi tiết gọn trên điện thoại
+
+- Cửa sổ chi tiết chủng loại và "Phân bổ" nhóm trên điện thoại chỉ hiện Dự án + Số lượng (nhóm: Nơi chứa + Giá trị), không còn tràn viền. Máy tính vẫn đủ cột.
+
 ## [Chưa phát hành] — Tài sản: tìm chủng loại / nhóm đang nằm ở đâu
 
 - Trang Tài sản có ô tìm (gõ không dấu cũng được) và chọn sắp xếp: Tổng, Tại kho, Tại dự án nhiều → ít, hoặc theo giá trị.

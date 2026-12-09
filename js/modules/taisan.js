@@ -181,14 +181,14 @@ export async function render(container, profile, isStale = () => false) {
     const rows = Object.entries(byProj).sort((a, b) => b[1].value - a[1].value).map(([pid, v], i) => {
       const detail = v.items.sort((a, b) => b.qty - a.qty).map(it => `${esc(it.c.name)} <b>${fmtNum(it.qty)}</b>`).join(' · ');
       const partnerName = partnerList.find(pt => pt.id === projList.find(p => p.id === pid)?.partner_id)?.name ?? '';
-      return `<tr><td>${i + 1}</td><td>${esc(projName(pid))}<div style="font-size:.78rem; color:var(--ink-soft);">${esc(partnerName)}</div></td><td style="font-size:.82rem;">${detail}</td><td class="num">${fmtVND(v.value)}</td></tr>`;
+      return `<tr><td class="hide-sm">${i + 1}</td><td>${esc(projName(pid))}<div style="font-size:.78rem; color:var(--ink-soft);">${esc(partnerName)}</div></td><td class="hide-sm" style="font-size:.82rem;">${detail}</td><td class="num">${fmtVND(v.value)}</td></tr>`;
     }).join('');
     const khoItems = cats.filter(c => khoQty(c.id) > 0).sort((a, b) => khoQty(b.id) - khoQty(a.id)).map(c => `${esc(c.name)} <b>${fmtNum(khoQty(c.id))}</b>`).join(' · ');
     const bodyHtml = `
       <table>
-        <thead><tr><th style="width:40px;">STT</th><th>Nơi chứa</th><th>Chi tiết chủng loại</th><th class="num">Giá trị</th></tr></thead>
+        <thead><tr><th class="hide-sm" style="width:40px;">STT</th><th>Nơi chứa</th><th class="hide-sm">Chi tiết chủng loại</th><th class="num">Giá trị</th></tr></thead>
         <tbody>
-          <tr style="background:#F0F2F5;"><td></td><td><b>Tại kho</b></td><td style="font-size:.82rem;">${khoItems || '—'}</td><td class="num"><b>${fmtVND(khoValue)}</b></td></tr>
+          <tr style="background:#F0F2F5;"><td class="hide-sm"></td><td><b>Tại kho</b></td><td class="hide-sm" style="font-size:.82rem;">${khoItems || '—'}</td><td class="num"><b>${fmtVND(khoValue)}</b></td></tr>
           ${rows || '<tr><td colspan="4" class="empty-state">Chưa có chủng loại nào của nhóm này ở dự án</td></tr>'}
         </tbody>
       </table>`;
@@ -206,11 +206,11 @@ export async function render(container, profile, isStale = () => false) {
       const proj = projList.find(p => p.id === r.projectId);
       const partnerName = partnerList.find(pt => pt.id === proj?.partner_id)?.name ?? '';
       return `<tr>
-        <td>${i + 1}</td>
+        <td class="hide-sm">${i + 1}</td>
         <td>${esc(proj?.name ?? '(dự án đã xóa)')}</td>
-        <td style="color:var(--ink-soft); font-size:.82rem;">${esc(partnerName)}</td>
+        <td class="hide-sm" style="color:var(--ink-soft); font-size:.82rem;">${esc(partnerName)}</td>
         <td class="num">${fmtNum(r.qty)}</td>
-        <td class="num">${fmtVND(r.qty * (category.ref_value ?? 0))}</td>
+        <td class="num hide-sm">${fmtVND(r.qty * (category.ref_value ?? 0))}</td>
       </tr>`;
     }).join('');
 
@@ -223,7 +223,7 @@ export async function render(container, profile, isStale = () => false) {
       </div>
       <b>Đang nằm tại các dự án:</b>
       <table style="margin-top:6px;">
-        <thead><tr><th style="width:40px;">STT</th><th>Dự án</th><th>Khách hàng</th><th class="num">Số lượng</th><th class="num">Giá trị</th></tr></thead>
+        <thead><tr><th class="hide-sm" style="width:40px;">STT</th><th>Dự án</th><th class="hide-sm">Khách hàng</th><th class="num">Số lượng</th><th class="num hide-sm">Giá trị</th></tr></thead>
         <tbody>${projectRows || '<tr><td colspan="5" class="empty-state">Hiện không có ở dự án nào — toàn bộ đang tại kho</td></tr>'}</tbody>
       </table>
     `;
