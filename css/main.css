@@ -259,3 +259,14 @@ tfoot tr + tr td { border-top: 1px solid var(--line); }
 .tab-badge { display:none; }
 .tab-badge.on { display:inline-flex; position:absolute; top:2px; right:2px; min-width:19px; height:19px; padding:0 5px; border-radius:10px; background:#E5252A; color:#fff; font-size:.7rem; font-weight:700; line-height:1; align-items:center; justify-content:center; box-shadow:0 0 0 2px var(--bg, #fff); }
 body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tài sản là việc của Kho */
+
+/* Dòng bảng gọn hơn trên màn hình lớn (điện thoại giữ cao để dễ bấm) */
+@media (min-width: 900px) {
+  th { padding: 7px 12px; }
+  td { padding: 6px 12px; font-size: .9rem; }
+}
+.todo-bar { display:flex; justify-content:space-between; align-items:center; padding:8px 16px; cursor:pointer; font-size:.92rem; user-select:none; }
+.todo-bar:hover { background:#F7F8FA; }
+.todo-count { display:inline-block; min-width:20px; padding:0 7px; margin-left:6px; border-radius:10px; background:#C0392B; color:#fff; font-size:.78rem; font-weight:700; text-align:center; }
+.todo-hint { font-size:.8rem; color:var(--ink-soft); }
+.cell-clip { max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

@@ -22,7 +22,7 @@ const LV = {
   green: ['An toàn', '#1E8449', '#E4F3E9'],
   none: ['Chưa cấp hàng', '#6B7280', '#F2F3F4'],
 };
-const chip = (lv, text) => `<span style="display:inline-block;padding:2px 9px;border-radius:10px;font-size:.74rem;font-weight:600;color:${LV[lv][1]};background:${LV[lv][2]};">${text ?? LV[lv][0]}</span>`;
+const chip = (lv, text) => `<span style="display:inline-block;white-space:nowrap;padding:2px 9px;border-radius:10px;font-size:.74rem;font-weight:600;color:${LV[lv][1]};background:${LV[lv][2]};">${text ?? LV[lv][0]}</span>`;
 const strip = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
 function params() {
@@ -117,13 +117,26 @@ export async function render(container, profile, isStale = () => false) {
     return;
   }
   const { byId, info, todo } = ov;
-  container.querySelector('#todo').innerHTML = todo.length ? `
-    <div class="panel" style="margin-bottom:16px;"><div class="panel-head"><h3>Cần xử lý (${todo.length})</h3></div>
-      <div class="panel-body" style="padding:0;">
-        ${todo.slice(0, 12).map(t => `<div data-go="${t.id}" data-tab="${t.tab}" style="cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);box-shadow:inset 4px 0 0 ${t.c[1]};">
-          <span style="font-size:.9rem;">${t.text}</span></div>`).join('')}
-        ${todo.length > 12 ? `<div style="padding:8px 16px;font-size:.82rem;color:var(--ink-soft);border-top:1px solid var(--line);">… và ${todo.length - 12} việc khác — xem trong từng dự án</div>` : ''}
-      </div></div>` : `<div class="note-box" style="border-left-color:#1E8449;background:#E4F3E9;">Không có việc nào cần xử lý gấp.</div>`;
+  const todoEl = container.querySelector('#todo');
+  if (todo.length) {
+    todoEl.innerHTML = `
+      <div class="panel todo-panel" style="margin-bottom:12px;">
+        <div class="todo-bar" id="todoBar" role="button" tabindex="0">
+          <span><b>Cần xử lý</b> <span class="todo-count">${todo.length}</span></span>
+          <span class="todo-hint" id="todoHint">Bấm để xem ▾</span>
+        </div>
+        <div class="panel-body" id="todoList" style="padding:0;display:none;">
+          ${todo.slice(0, 12).map(t => `<div data-go="${t.id}" data-tab="${t.tab}" style="cursor:pointer;display:flex;gap:10px;align-items:center;padding:7px 16px;border-top:1px solid var(--line);box-shadow:inset 4px 0 0 ${t.c[1]};">
+            <span style="font-size:.88rem;">${t.text}</span></div>`).join('')}
+          ${todo.length > 12 ? `<div style="padding:6px 16px;font-size:.82rem;color:var(--ink-soft);border-top:1px solid var(--line);">… và ${todo.length - 12} việc khác — xem trong từng dự án</div>` : ''}
+        </div></div>`;
+    const bar = todoEl.querySelector('#todoBar'), list = todoEl.querySelector('#todoList'), hint = todoEl.querySelector('#todoHint');
+    const toggle = () => { const open = list.style.display === 'none'; list.style.display = open ? '' : 'none'; hint.textContent = open ? 'Thu gọn ▴' : 'Bấm để xem ▾'; };
+    bar.addEventListener('click', toggle);
+    bar.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  } else {
+    todoEl.innerHTML = `<div class="note-box" style="border-left-color:#1E8449;background:#E4F3E9;padding:6px 12px;margin-bottom:12px;">Không có việc nào cần xử lý gấp.</div>`;
+  }
 
   // ---- Danh sách dự án ----
   const rows = [...info].map(([id, i]) => ({ pj: byId.get(id), ...i }))
@@ -133,7 +146,7 @@ export async function render(container, profile, isStale = () => false) {
     const shown = rows.filter(r => tokens.every(t => strip(r.pj.name + ' ' + (r.pj.code ?? '') + ' ' + (r.pj.partners?.name ?? '')).includes(t)));
     container.querySelector('#pbody').innerHTML = shown.map(r => `<tr data-go="${r.pj.id}" style="cursor:pointer;">
       <td style="box-shadow:inset 4px 0 0 ${r.lv === 'none' ? '#D5D9DF' : LV[r.lv][1]};"><b class="cell-link">${esc(r.pj.name)}</b></td>
-      <td class="hide-sm">${esc(r.pj.partners?.name ?? '—')}</td>
+      <td class="hide-sm cell-clip" title="${esc(r.pj.partners?.name ?? '')}">${esc(r.pj.partners?.name ?? '—')}</td>
       <td>${chip(r.lv)}</td>
       <td class="num">${r.cho ? `<b style="color:#B7791F;">${r.cho}</b>` : '—'}</td>
       <td class="num hide-sm">${r.hh ? `${r.hh}${r.hhLate ? ` <span style="color:#C0392B;">(${r.hhLate} quá hạn)</span>` : ''}` : '—'}</td></tr>`).join('')

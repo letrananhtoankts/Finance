@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Trang Dự án gọn hơn
+
+- "Cần xử lý" thu gọn thành một thanh có số đỏ, bấm để mở; vào tab Dự án là thấy danh sách dự án ngay.
+- Dòng bảng trên máy tính thấp hơn (điện thoại giữ nguyên để dễ bấm); tên khách hàng dài được cắt gọn thay vì xuống dòng.
+
 ## [Chưa phát hành] — Đổi tên "Bảng kê" thành "Bill"
 
 - Mọi nơi trong app (menu, tab dự án, tiêu đề, thông báo) gọi là "Bill". Dữ liệu và đường dẫn cũ không đổi.
