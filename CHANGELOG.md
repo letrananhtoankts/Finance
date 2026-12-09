@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Bỏ mục Đơn hàng ở menu
+
+- Đơn hàng chỉ còn trong tab Đơn hàng của từng dự án. Trang Dự án đã có sẵn cột tình trạng đơn hàng và mục Cần xử lý.
+
 ## [Chưa phát hành] — Ô chọn chủng loại đủ rộng
 
 - Form Thêm/Sửa đơn hàng và Lập đợt hao hụt: ô chọn chủng loại rộng, đọc được đầy đủ tên (trước đây chỉ hiện chữ "Chống"). Điện thoại: nút Xóa không còn bị cắt.
