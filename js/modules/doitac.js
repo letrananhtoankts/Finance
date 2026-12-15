@@ -9,7 +9,7 @@ import { fmtDate, fmtVND, todayStr, esc, normPartnerName, normProjectName, autoN
 import { openModal, closeModal } from '../core/modal.js';
 import { norm, tokenMatches } from '../core/searchSelect.js';
 
-const EDIT_PRICE_ROLES = ['admin', 'ke_toan'];   // sửa giá (khớp policy DB trong sql/2026-12-08_gia-admin-ke-toan.sql)
+const EDIT_PRICE_ROLES = ['admin', 'ke_toan', 'sale'];   // sửa giá & thông tin khách/dự án (khớp policy DB trong sql/2026-12-15_gia-sale.sql; Sale chỉ trong phạm vi khách/dự án được gắn)
 
 function params() {
   const sp = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
@@ -302,7 +302,7 @@ export async function render(container, profile, isStale = () => false) {
           <div class="field"><label>Số hợp đồng nguyên tắc <span style="font-weight:400;color:var(--ink-soft);">(nếu có)</span></label><input type="text" id="iHd" value="${esc(partner.hop_dong_so ?? '')}" ${ro}></div>
           <div class="field"><label>Ngày ký hợp đồng</label><input type="date" id="iNgay" value="${partner.hop_dong_ngay ?? ''}" ${ro}></div>
         </div>
-        ${canEditInfo ? '<button class="btn" id="iSave">Lưu thay đổi</button> <span id="iMsg" style="font-size:.84rem;margin-left:8px;"></span>' : '<div class="muted" style="font-size:.84rem;">Chỉ Admin/Kế toán sửa được thông tin khách hàng.</div>'}
+        ${canEditInfo ? '<button class="btn" id="iSave">Lưu thay đổi</button> <span id="iMsg" style="font-size:.84rem;margin-left:8px;"></span>' : '<div class="muted" style="font-size:.84rem;">Chỉ Admin/Kế toán/Sale sửa được thông tin khách hàng.</div>'}
       </div></div>`;
     if (!canEditInfo) return;
     autoNormalize(body.querySelector('#iName'), normPartnerName);

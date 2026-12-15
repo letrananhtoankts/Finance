@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sale nhập giá và sửa thông tin khách/dự án
+
+- Vai Sale thấy và dùng được: nhập hàng loạt giá mặc định, bấm ô sửa giá mặc định, sửa giá riêng từng dự án, sửa thông tin khách hàng và dự án (chỉ trong khách hàng/dự án được gắn cho Sale đó).
+- Quyền ghi giá ở DB của hệ thống đang chạy đã cho Sale từ trước; file `sql/2026-12-15_gia-sale.sql` chỉ để đồng bộ lại (không bắt buộc chạy).
+
 ## [Chưa phát hành] — Lưu trữ file scan: hợp đồng & đơn hàng
 
 - Tab **Hồ sơ** trong dự án: hợp đồng dự án, hợp đồng nguyên tắc của khách hàng, và scan từng đơn hàng.
