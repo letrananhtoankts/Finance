@@ -390,14 +390,30 @@ export async function render(container, profile, isStale = () => false) {
     const catName = (id) => categories.find(c => c.id === id)?.name ?? '—';
     const pjName = (id) => projs.find(p => p.id === id)?.name ?? '—';
     const act = { insert: 'Thêm', update: 'Sửa', delete: 'Xóa' };
-    const rows = (data ?? []).map(h => `<tr>
-        <td>${fmtDate(h.changed_at.slice(0, 10))} <span style="font-size:.74rem;color:var(--ink-soft);">${new Date(h.changed_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span><div style="font-size:.76rem;color:var(--ink-soft);">${esc(h.changed_by_name ?? '—')}</div></td>
-        <td>${esc(catName(h.category_id))}<div style="font-size:.76rem;color:var(--ink-soft);">${h.scope === 'project' ? esc(pjName(h.project_id)) : '<b>Giá mặc định</b>'} · ${act[h.action] ?? ''}${h.effective_from ? ' · từ ' + fmtDate(h.effective_from) : ''}</div></td>
-        <td class="num" style="white-space:nowrap;">${h.old_rate != null ? fmtVND(h.old_rate) : '—'}<br>→ ${h.new_rate != null ? '<b>' + fmtVND(h.new_rate) + '</b>' : 'xóa'}</td></tr>`).join('');
+    // Mỗi lần bấm Lưu = 1 đợt (cùng thời điểm, người sửa, phạm vi) -> gom thành 1 dòng
+    const batches = new Map();
+    for (const h of data ?? []) {
+      const k = `${h.changed_at}|${h.changed_by}|${h.scope}|${h.project_id ?? ''}`;
+      if (!batches.has(k)) batches.set(k, { h, items: [] });
+      batches.get(k).items.push(h);
+    }
+    const timeStr = (iso) => `${fmtDate(iso.slice(0, 10))} ${new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+    const rows = [...batches.values()].map(({ h, items }) => {
+      const inner = items.map(i => `<tr>
+          <td>${esc(catName(i.category_id))}</td>
+          <td class="num" style="white-space:nowrap;">${i.old_rate != null ? fmtVND(i.old_rate) : '—'} → ${i.new_rate != null ? '<b>' + fmtVND(i.new_rate) + '</b>' : 'xóa'}</td></tr>`).join('');
+      const eff = items.find(i => i.effective_from)?.effective_from;
+      return `<details style="border-bottom:1px solid var(--line,#e5e7eb);padding:.55rem 0;">
+        <summary style="cursor:pointer;">
+          <b>${h.scope === 'project' ? 'Giá riêng: ' + esc(pjName(h.project_id)) : 'Báo giá mặc định'}</b> · ${items.length} chủng loại
+          <div style="font-size:.78rem;color:var(--ink-soft);">${timeStr(h.changed_at)} · ${esc(h.changed_by_name ?? '—')}${eff ? ' · áp dụng từ ' + fmtDate(eff) : ''}</div>
+        </summary>
+        <div style="overflow-x:auto;margin-top:.4rem;"><table><thead><tr><th>Chủng loại</th><th class="num">Giá cũ → mới</th></tr></thead><tbody>${inner}</tbody></table></div>
+      </details>`;
+    }).join('');
     const bodyHtml = error
       ? `<div class="error-box">Chưa xem được lịch sử: ${esc(error.message)}<br>(Cần chạy file SQL lich-su-gia.)</div>`
-      : `<div style="overflow-x:auto;"><table><thead><tr><th>Thời gian</th><th>Nội dung</th><th class="num">Giá cũ → mới</th></tr></thead>
-         <tbody>${rows || '<tr><td colspan="3" class="empty-state">Chưa có thay đổi giá nào được ghi lại.</td></tr>'}</tbody></table></div>`;
+      : (rows || '<div class="empty-state">Chưa có thay đổi giá nào được ghi lại.</div>');
     openModal({ title: `Lịch sử giá — ${partner.name}`, bodyHtml, footerHtml: '<button class="btn secondary" id="hClose">Đóng</button>', wide: true,
       onMount: (dlg) => dlg.querySelector('#hClose').addEventListener('click', closeModal) });
   }

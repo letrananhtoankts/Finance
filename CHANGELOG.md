@@ -3,7 +3,7 @@
 ## [Chưa phát hành] — Giá mặc định chỉ nhập hàng loạt + lịch sử giá
 
 - Cột Giá mặc định trong bảng giá không còn bấm ô để sửa; chỉ đổi qua nút "Nhập hàng loạt giá mặc định" rồi bấm Lưu.
-- Nút **Lịch sử giá** liệt kê mọi lần thêm/sửa/xóa giá (mặc định và giá riêng dự án): ngày giờ, người sửa, chủng loại, giá cũ → giá mới.
+- Nút **Lịch sử giá** gom theo đợt: mỗi lần bấm Lưu là một dòng (ngày giờ, người sửa, số chủng loại), bấm vào để xem giá cũ → giá mới từng chủng loại.
 - Lịch sử do trigger trong DB ghi tự động, không sửa/xóa được từ giao diện. Cần chạy `sql/2026-12-15_lich-su-gia.sql` (nút Lịch sử sẽ báo thiếu nếu chưa chạy).
 
 ## [Chưa phát hành] — Bảng giá: cột dự án hiện số thay vì "= mặc định"
