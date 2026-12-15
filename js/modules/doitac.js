@@ -211,7 +211,7 @@ export async function render(container, profile, isStale = () => false) {
         const base = baseMap[c.id];
         const edit = canEditPrice ? ' data-editable="1"' : '';
         rows += `<tr><td>${esc(c.name)}</td><td>${esc(c.unit)}</td>
-          <td class="num price-cell"${edit} data-kind="base" data-cat="${c.id}" data-val="${base ?? ''}"><b>${base != null ? money(base) : '<span style="color:var(--ink-soft);font-weight:400;">— chưa có —</span>'}</b></td>
+          <td class="num price-cell" data-kind="base" data-cat="${c.id}" data-val="${base ?? ''}"><b>${base != null ? money(base) : '<span style="color:var(--ink-soft);font-weight:400;">— chưa có —</span>'}</b></td>
           ${cols.map(p => { const o = ovrMap[p.id]?.[c.id];
             return o != null
               ? `<td class="num price-cell"${edit} data-kind="ovr" data-proj="${p.id}" data-cat="${c.id}" data-val="${o}" style="color:var(--red-dark);font-weight:700;background:#FDF1F0;">${money(o)}</td>`
@@ -220,7 +220,7 @@ export async function render(container, profile, isStale = () => false) {
       const addable = projs.filter(p => !shown.has(p.id));
       body.querySelector('#pgTable').innerHTML = `
         <thead><tr><th style="min-width:200px;">Chủng loại</th><th>ĐVT</th>
-          <th class="num">Giá mặc định${canEditPrice ? '<div style="font-weight:400;font-size:.7rem;">bấm ô để sửa</div>' : ''}</th>
+          <th class="num">Giá mặc định</th>
           ${cols.map(p => `<th class="num">${esc(p.name)} <a href="#" data-hide="${p.id}" title="Ẩn cột" style="font-weight:400;">✕</a></th>`).join('')}</tr></thead>
         <tbody>${rows || `<tr><td colspan="${3 + cols.length}" class="empty-state">Không có chủng loại nào khớp</td></tr>`}</tbody>`;
       const sel = body.querySelector('#pgAdd');
@@ -233,13 +233,15 @@ export async function render(container, profile, isStale = () => false) {
       <div class="toolbar" style="gap:10px;flex-wrap:wrap;">
         <input type="text" id="pgFilter" placeholder="Lọc chủng loại: vd 1m, nêm…" style="max-width:300px;width:100%;">
         <select id="pgAdd" style="max-width:260px;"></select>
-        ${canEditPrice ? '<button class="btn secondary small" id="pgBulk" style="margin-left:auto;">Nhập hàng loạt giá mặc định</button>' : ''}
+        <button class="btn secondary small" id="pgHist" style="margin-left:auto;">Lịch sử giá</button>
+        ${canEditPrice ? '<button class="btn secondary small" id="pgBulk">Nhập hàng loạt giá mặc định</button>' : ''}
       </div>
       <div class="panel"><div class="panel-body" style="padding:0;overflow-x:auto;"><table id="pgTable"></table></div></div>`;
     draw();
     body.querySelector('#pgFilter').addEventListener('input', (e) => { filter = e.target.value; draw(); });
     body.querySelector('#pgAdd').addEventListener('change', (e) => { if (e.target.value) { shown.add(e.target.value); draw(); } });
     body.querySelector('#pgBulk')?.addEventListener('click', () => openRateModal(partner));
+    body.querySelector('#pgHist').addEventListener('click', () => openHistoryModal(partner, projs));
 
     // Sửa trực tiếp trong ô (Admin / Kế toán)
     body.querySelector('#pgTable').addEventListener('click', (e) => {
@@ -381,6 +383,40 @@ export async function render(container, profile, isStale = () => false) {
     });
   }
   const openNewProjectModal = (partner) => openProjectModal(partner, null);
+
+  async function openHistoryModal(partner, projs) {
+    const { data, error } = await supabase.from('rate_history').select('*').eq('partner_id', partner.id)
+      .order('changed_at', { ascending: false }).limit(500);
+    const catName = (id) => categories.find(c => c.id === id)?.name ?? '—';
+    const pjName = (id) => projs.find(p => p.id === id)?.name ?? '—';
+    const act = { insert: 'Thêm', update: 'Sửa', delete: 'Xóa' };
+    // Mỗi lần bấm Lưu = 1 đợt (cùng thời điểm, người sửa, phạm vi) -> gom thành 1 dòng
+    const batches = new Map();
+    for (const h of data ?? []) {
+      const k = `${h.changed_at}|${h.changed_by}|${h.scope}|${h.project_id ?? ''}`;
+      if (!batches.has(k)) batches.set(k, { h, items: [] });
+      batches.get(k).items.push(h);
+    }
+    const timeStr = (iso) => `${fmtDate(iso.slice(0, 10))} ${new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+    const rows = [...batches.values()].map(({ h, items }) => {
+      const inner = items.map(i => `<tr>
+          <td>${esc(catName(i.category_id))}</td>
+          <td class="num" style="white-space:nowrap;">${i.old_rate != null ? fmtVND(i.old_rate) : '—'} → ${i.new_rate != null ? '<b>' + fmtVND(i.new_rate) + '</b>' : 'xóa'}</td></tr>`).join('');
+      const eff = items.find(i => i.effective_from)?.effective_from;
+      return `<details style="border-bottom:1px solid var(--line,#e5e7eb);padding:.55rem 0;">
+        <summary style="cursor:pointer;">
+          <b>${h.scope === 'project' ? 'Giá riêng: ' + esc(pjName(h.project_id)) : 'Báo giá mặc định'}</b> · ${items.length} chủng loại
+          <div style="font-size:.78rem;color:var(--ink-soft);">${timeStr(h.changed_at)} · ${esc(h.changed_by_name ?? '—')}${eff ? ' · áp dụng từ ' + fmtDate(eff) : ''}</div>
+        </summary>
+        <div style="overflow-x:auto;margin-top:.4rem;"><table><thead><tr><th>Chủng loại</th><th class="num">Giá cũ → mới</th></tr></thead><tbody>${inner}</tbody></table></div>
+      </details>`;
+    }).join('');
+    const bodyHtml = error
+      ? `<div class="error-box">Chưa xem được lịch sử: ${esc(error.message)}<br>(Cần chạy file SQL lich-su-gia.)</div>`
+      : (rows || '<div class="empty-state">Chưa có thay đổi giá nào được ghi lại.</div>');
+    openModal({ title: `Lịch sử giá — ${partner.name}`, bodyHtml, footerHtml: '<button class="btn secondary" id="hClose">Đóng</button>', wide: true,
+      onMount: (dlg) => dlg.querySelector('#hClose').addEventListener('click', closeModal) });
+  }
 
   async function openRateModal(partner, project = null) {
     const isProjectRate = !!project;
