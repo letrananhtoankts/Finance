@@ -8,6 +8,12 @@
 - Tải PDF/ảnh (tối đa 30 MB, nhiều file); Admin/Kế toán/Sale tải lên, các vai khác chỉ xem. Xóa: Admin/Kế toán hoặc Sale là người tải.
 - Cần chạy `sql/2026-12-11_luu-tru-ho-so.sql` trước (tạo bảng documents + phân quyền).
 
+## [Chưa phát hành] — Khách không có HĐ nguyên tắc & chốt bill cuối tháng
+
+- Số hợp đồng nguyên tắc ghi rõ là không bắt buộc; khách mỗi công trình một hợp đồng thì để trống và nhập số hợp đồng ở từng dự án.
+- Bảng kê xuất Excel: khách có HĐ nguyên tắc ghi HĐNT; không có thì ghi số hợp đồng của dự án; không có cả hai thì bỏ trống dòng (trước đây in "số: , ký ngày ").
+- Kỳ chốt bill nhận 1–31; từ 29 trở lên hiển thị "cuối tháng" (trước đây chặn ở 28).
+
 ## [Chưa phát hành] — Giao nhận: chọn Chưa ký / Đã ký nhận
 
 - Trong cửa sổ phiếu, mục "Người nhận" có ô chọn **Chưa ký / Đã ký nhận** (Admin, Kho, Kế toán), chọn xong tự lưu; khi chọn Đã ký nhận có thể gõ tên người nhận. Ghi lại người bấm và thời điểm.
