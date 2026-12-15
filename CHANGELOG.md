@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Màn hình Người dùng gọn hơn
+
+- Tên không bị xuống dòng; ID đăng nhập và vai trò nằm dưới tên, nút Sửa dưới đó.
+- Phụ trách hiển thị dạng thẻ, tách "Khách hàng (số lượng)" và "Dự án riêng (số lượng)".
+
 ## [Chưa phát hành] — Sale chỉ thấy khách hàng của mình
 
 - Sale chỉ thấy/sửa khách hàng do mình lập hoặc được gắn (hoặc có dự án được gắn thuộc khách đó). Vai trò khác không đổi. Cần chạy `sql/2026-12-15_sale-chi-thay-khach-cua-minh.sql`. Không đổi code giao diện.

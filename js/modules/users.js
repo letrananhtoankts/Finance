@@ -42,8 +42,11 @@ export async function render(container, profile, isStale = () => false) {
     if (u.role !== 'sale') return '—';
     const pn = (partnerAssign[u.id] ?? []).map(id => partnerList.find(p => p.id === id)?.name).filter(Boolean);
     const jn = (projectAssign[u.id] ?? []).map(id => projectList.find(p => p.id === id)?.name).filter(Boolean);
-    if (!pn.length && !jn.length) return '— chưa gán —';
-    return [pn.length ? `<b>Khách:</b> ${pn.map(esc).join(', ')}` : '', jn.length ? `<b>Dự án riêng:</b> ${jn.map(esc).join(', ')}` : ''].filter(Boolean).join('<br>');
+    if (!pn.length && !jn.length) return '<span style="color:var(--ink-soft);">— chưa gán —</span>';
+    const chips = (arr, bg) => arr.map(n => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:10px;background:${bg};font-size:.78rem;line-height:1.35;color:var(--ink);">${esc(n)}</span>`).join('');
+    const block = (title, arr, bg) => arr.length
+      ? `<div style="margin:2px 0 6px;"><div style="font-size:.74rem;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.03em;">${title} (${arr.length})</div>${chips(arr, bg)}</div>` : '';
+    return block('Khách hàng', pn, 'rgba(180,30,40,.10)') + block('Dự án riêng', jn, 'rgba(100,116,139,.15)');
   }
 
   async function loadUsers() {
@@ -60,15 +63,14 @@ export async function render(container, profile, isStale = () => false) {
     if (error) { table.innerHTML = `<tr><td class="error-box">${error.message}</td></tr>`; return; }
 
     const rows = (data ?? []).map(u => `<tr>
-      <td><b>${esc(u.full_name ?? '(chưa đặt tên)')}</b></td>
-      <td>${esc(loginId(u.email))}</td>
-      <td>${esc(roleLabel(u.role))}</td>
-      <td style="font-size:.82rem;">${assignSummary(u)}</td>
-      <td><button class="btn secondary small" data-edit-user="${u.id}">Sửa</button></td>
+      <td style="white-space:nowrap;vertical-align:top;"><b>${esc(u.full_name ?? '(chưa đặt tên)')}</b>
+        <div style="font-size:.78rem;color:var(--ink-soft);">${esc(loginId(u.email))} · ${esc(roleLabel(u.role))}</div>
+        <button class="btn secondary small" style="margin-top:6px;" data-edit-user="${u.id}">Sửa</button></td>
+      <td style="width:100%;vertical-align:top;">${assignSummary(u)}</td>
     </tr>`).join('');
 
-    table.innerHTML = `<thead><tr><th>Họ tên</th><th>ID đăng nhập</th><th>Vai trò</th><th>Phụ trách</th><th></th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="5" class="empty-state">Chưa có người dùng nào</td></tr>'}</tbody>`;
+    table.innerHTML = `<thead><tr><th>Họ tên</th><th>Phụ trách</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="2" class="empty-state">Chưa có người dùng nào</td></tr>'}</tbody>`;
 
     table.querySelectorAll('[data-edit-user]').forEach(btn =>
       btn.addEventListener('click', () => openUserModal((data ?? []).find(u => u.id === btn.dataset.editUser))));
