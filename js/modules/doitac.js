@@ -53,39 +53,41 @@ export async function render(container, profile, isStale = () => false) {
         <div><h1>Khách hàng &amp; dự án</h1><div class="sub">Chọn khách hàng để xem dự án, Sale phụ trách và bảng giá</div></div>
         <button class="btn" id="btnNewPartner">+ Tạo khách hàng mới</button>
       </div>
-      <div class="toolbar"><input type="text" id="pSearch" placeholder="Gõ tên công ty hoặc MST để tìm…" style="max-width:420px;width:100%;"></div>
+      <div class="toolbar"><input type="text" id="pSearch" placeholder="Gõ tên công ty, MST hoặc tên Sale để tìm…" style="max-width:420px;width:100%;"></div>
       <div id="partnerList" class="loading">Đang tải...</div>`;
     container.querySelector('#btnNewPartner').addEventListener('click', openNewPartnerModal);
 
     // Admin: đếm Sale phụ trách mỗi khách hàng (theo khách hàng + theo từng dự án)
-    let saleCount = {};
+    let saleNames = {};
     if (isAdmin) {
-      const [{ data: spa }, { data: spra }] = await Promise.all([
+      const [{ data: spa }, { data: spra }, { data: sp }] = await Promise.all([
         supabase.from('sale_partner_assignments').select('user_id, partner_id'),
         supabase.from('sale_project_assignments').select('user_id, project_id'),
+        supabase.from('profiles').select('id, full_name').eq('role', 'sale'),
       ]);
+      const nm = Object.fromEntries((sp ?? []).map(u => [u.id, u.full_name ?? '']));
       if (isStale()) return;
       const sets = {};
       (spa ?? []).forEach(a => { (sets[a.partner_id] ??= new Set()).add(a.user_id); });
       (spra ?? []).forEach(a => { const pr = projects.find(x => x.id === a.project_id); if (pr) (sets[pr.partner_id] ??= new Set()).add(a.user_id); });
-      Object.keys(sets).forEach(k => { saleCount[k] = sets[k].size; });
+      Object.keys(sets).forEach(k => { saleNames[k] = [...sets[k]].map(id => nm[id]).filter(Boolean).sort((a, b) => a.localeCompare(b, 'vi')); });
     }
 
     const draw = (text) => {
       const tokens = norm(text).split(/\s+/).filter(Boolean);
-      const shown = partners.filter(p => { const tn = norm(p.name + ' ' + (p.mst ?? '')); return tokens.every(t => tokenMatches(t, tn)); });
+      const shown = partners.filter(p => { const tn = norm(p.name + ' ' + (p.mst ?? '') + ' ' + (saleNames[p.id] ?? []).join(' ')); return tokens.every(t => tokenMatches(t, tn)); });
       const rows = shown.map(p => {
         const nProj = projects.filter(pr => pr.partner_id === p.id).length;
         return `<tr data-open-partner="${p.id}" style="cursor:pointer;">
           <td><b class="cell-link">${esc(p.name)}</b></td>
           <td class="hide-sm">${esc(p.mst ?? '—')}</td>
           <td class="num">${nProj}</td>
-          ${isAdmin ? `<td class="num hide-sm">${saleCount[p.id] ?? '—'}</td>` : ''}
+          ${isAdmin ? `<td class="hide-sm" style="font-size:.84rem;">${(saleNames[p.id] ?? []).map(esc).join(', ') || '<span style="color:var(--ink-soft);">—</span>'}</td>` : ''}
           <td class="hide-sm">${cutoffText(p.billing_cutoff_day)}</td></tr>`;
       }).join('');
       container.querySelector('#partnerList').innerHTML = `
         <div class="panel"><div class="panel-body" style="padding:0"><table>
-          <thead><tr><th>Tên công ty</th><th class="hide-sm">MST</th><th class="num">Số dự án</th>${isAdmin ? '<th class="num hide-sm">Sale phụ trách</th>' : ''}<th class="hide-sm">Chốt bill</th></tr></thead>
+          <thead><tr><th>Tên công ty</th><th class="hide-sm">MST</th><th class="num">Số dự án</th>${isAdmin ? '<th class="hide-sm">Sale phụ trách</th>' : ''}<th class="hide-sm">Chốt bill</th></tr></thead>
           <tbody>${rows || `<tr><td colspan="${isAdmin ? 5 : 4}" class="empty-state">${partners.length ? 'Không có khách hàng nào khớp' : 'Chưa có khách hàng nào — bấm "Tạo khách hàng mới" ở trên.'}</td></tr>`}</tbody>
         </table></div></div>`;
       container.querySelector('#partnerList').className = '';
