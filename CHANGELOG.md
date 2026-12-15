@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Danh sách khách hàng hiện tên Sale
+
+- Cột "Sale phụ trách" hiện tên các Sale (thay vì số lượng); ô tìm kiếm tìm được cả theo tên Sale.
+
 ## [Chưa phát hành] — Màn hình Người dùng gọn hơn
 
 - Tên không bị xuống dòng; ID đăng nhập và vai trò nằm dưới tên, nút Sửa dưới đó.
