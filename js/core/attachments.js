@@ -9,6 +9,28 @@ import { supabase } from './config.js';
 
 const WORKER_URL = 'https://ttequip-files.mute-mode-18d8.workers.dev';
 
+// Dùng chung cho mọi loại file (phiếu giao nhận, hồ sơ/hợp đồng...): tải lên R2 qua Worker.
+export async function putToWorker(key, file) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Phiên đăng nhập đã hết, tải lại trang và đăng nhập lại.');
+  const res = await fetch(`${WORKER_URL}/${key}`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': file.type || 'application/octet-stream' },
+    body: file,
+  });
+  if (!res.ok) throw new Error('Upload thất bại (' + res.status + '): ' + (await res.text()));
+}
+
+// Xóa file khỏi R2 (cố gắng hết sức; nếu Worker chưa cho xóa thì chỉ mất dòng danh mục, file mồ côi vô hại).
+export async function deleteFromWorker(key) {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return false;
+    const res = await fetch(`${WORKER_URL}/${key}`, { method: 'DELETE', headers: { Authorization: `Bearer ${session.access_token}` } });
+    return res.ok;
+  } catch { return false; }
+}
+
 export async function uploadAttachment(transferNoteId, file, uploaderId) {
   const safeName = file.name.replace(/[^\w.\-]/g, '_');
   const key = `transfer-notes/${transferNoteId}/${Date.now()}-${safeName}`;
@@ -83,7 +105,7 @@ function loadThumbs(container) {
 // Xem file — KHÔNG dùng link <a href> thường vì trình duyệt không gửi kèm thông
 // tin đăng nhập khi mở link trực tiếp. Phải tự tải file kèm token rồi mới mở ra,
 // để Worker xác nhận đúng người trong công ty mới xem được.
-async function viewAttachment(key) {
+export async function viewAttachment(key) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) { alert('Phiên đăng nhập đã hết, tải lại trang và đăng nhập lại.'); return; }
 

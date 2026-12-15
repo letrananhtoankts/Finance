@@ -12,6 +12,7 @@ const TABS = [
   { key: 'giaonhan', label: 'Giao nhận' },
   { key: 'bangke', label: 'Bill', roles: ['admin', 'ke_toan', 'sale', 'bgd', 'dieu_phoi', 'kho'] },
   { key: 'haohut', label: 'Hao hụt' },
+  { key: 'hoso', label: 'Hồ sơ' },
 ];
 
 const LV = {

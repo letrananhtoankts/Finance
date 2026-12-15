@@ -5,6 +5,7 @@
 // Màn 2 (bấm vào dự án): bảng theo dõi đơn hàng (Tổng cần | ĐH1..n | Tổng đặt | ĐÃ CẤP VỀ | Còn lại) + các đơn sổ dọc.
 // "Đã cấp về" = tổng SL XUẤT của mọi phiếu giao nhận NHẬP VÀO dự án (không trừ hàng trả đi — khác tồn kho).
 // Không gắn xe/phiếu nào vào đơn nào; chỉ so tổng cấp với tổng các đơn đã đặt.
+import { mountDocs } from '../core/documents.js';
 import { supabase } from '../core/config.js';
 import { fmtVND, fmtDate, esc, todayStr } from '../core/utils.js';
 import { openModal, closeModal } from '../core/modal.js';
@@ -287,6 +288,7 @@ export async function render(container, profile, isStale = () => false, opts = {
           <div style="font-size:.74rem; color:var(--ink-soft); margin-bottom:8px;">Đã cấp ${fmtTon(used)} / ${fmtTon(t)} tấn (lượng cấp chung của dự án, tính lần lượt từ đơn 1)</div>`}
           <table><thead><tr><th>Chủng loại</th><th class="num">Số lượng</th><th class="num">Tấn</th></tr></thead><tbody>${lines || '<tr><td colspan="3" class="empty-state">Chưa có dòng nào</td></tr>'}</tbody></table>
           ${o.note ? `<div class="note-box">${esc(o.note)}</div>` : ''}
+          <div data-doc-order="${o.id}" style="margin-top:12px;"></div>
           ${canEdit ? `<div style="margin-top:10px;"><button class="btn secondary small" data-edit-order="${o.id}">Sửa</button> <button class="btn secondary small" data-del-order="${o.id}">Xóa</button></div>` : ''}
         </div></details>`;
     }).join('');
@@ -297,6 +299,12 @@ export async function render(container, profile, isStale = () => false, opts = {
       ${cards || '<div class="empty-state">Chưa có đơn hàng nào cho dự án này</div>'}`;
 
     const bd = body();
+    // Danh sách file chỉ tải khi mở thẻ đơn hàng (đỡ tốn lượt gọi khi dự án có nhiều đơn)
+    bd.querySelectorAll('[data-doc-order]').forEach(slot => {
+      const det = slot.closest('details');
+      const mount = () => mountDocs(slot, { title: 'Scan đơn hàng', loai: 'don_hang', scope: { project_id: state.pid, order_id: slot.dataset.docOrder }, profile, hint: 'Chưa có scan — bấm "+ Tải file lên" để lưu đơn hàng đã ký.' });
+      if (det?.open) mount(); else det?.addEventListener('toggle', () => { if (det.open && !slot.dataset.mounted) { slot.dataset.mounted = '1'; mount(); } });
+    });
     bd.querySelector('#btnEditTotal')?.addEventListener('click', openTotalModal);
     bd.querySelector('#btnNewOrder')?.addEventListener('click', () => openOrderModal(null));
     bd.querySelectorAll('[data-edit-order]').forEach(b => b.addEventListener('click', () => openOrderModal(state.orders.find(o => o.id === b.dataset.editOrder))));
