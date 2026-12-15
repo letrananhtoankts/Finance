@@ -17,6 +17,8 @@ function params() {
 }
 const goto = (c, tab, show) => { window.location.hash = '#/doitac' + (c ? `?c=${c}&tab=${tab || 'duan'}${show ? '&show=' + show : ''}` : ''); };
 
+const cutoffText = (d) => (d >= 29 ? 'cuối tháng' : 'ngày ' + d);
+
 export async function render(container, profile, isStale = () => false) {
   const { c: partnerId, tab: tabKey, show: showProject } = params();
   const isAdmin = profile.role === 'admin';
@@ -79,7 +81,7 @@ export async function render(container, profile, isStale = () => false) {
           <td class="hide-sm">${esc(p.mst ?? '—')}</td>
           <td class="num">${nProj}</td>
           ${isAdmin ? `<td class="num hide-sm">${saleCount[p.id] ?? '—'}</td>` : ''}
-          <td class="hide-sm">Ngày ${p.billing_cutoff_day}</td></tr>`;
+          <td class="hide-sm">${cutoffText(p.billing_cutoff_day)}</td></tr>`;
       }).join('');
       container.querySelector('#partnerList').innerHTML = `
         <div class="panel"><div class="panel-body" style="padding:0"><table>
@@ -109,7 +111,7 @@ export async function render(container, profile, isStale = () => false) {
         <h1 style="margin:0;font-size:1.3rem;">${esc(partner.name)}</h1>
       </div>
       <div style="color:var(--ink-soft);font-size:.86rem;margin:6px 0 12px 2px;">
-        ${[partner.mst ? 'MST ' + esc(partner.mst) : '', partner.hop_dong_so ? 'HĐ ' + esc(partner.hop_dong_so) + (partner.hop_dong_ngay ? ' (' + fmtDate(partner.hop_dong_ngay) + ')' : '') : '', 'Chốt bill ngày ' + partner.billing_cutoff_day, partner.address ? esc(partner.address) : ''].filter(Boolean).join(' · ')}
+        ${[partner.mst ? 'MST ' + esc(partner.mst) : '', partner.hop_dong_so ? 'HĐ ' + esc(partner.hop_dong_so) + (partner.hop_dong_ngay ? ' (' + fmtDate(partner.hop_dong_ngay) + ')' : '') : '', 'Chốt bill ' + cutoffText(partner.billing_cutoff_day), partner.address ? esc(partner.address) : ''].filter(Boolean).join(' · ')}
       </div>
       <div class="ws-tabs">${tabs.map(t => `<a href="#/doitac?c=${partner.id}&tab=${t[0]}" class="${t[0] === active ? 'active' : ''}">${t[1]}</a>`).join('')}</div>
       <div id="pgBody"><div class="loading">Đang tải...</div></div>`;
@@ -294,10 +296,10 @@ export async function render(container, profile, isStale = () => false) {
         <div class="field"><label>Địa chỉ</label><input type="text" id="iAddr" value="${esc(partner.address ?? '')}" ${ro}></div>
         <div class="field-row">
           <div class="field"><label>Mã số thuế</label><input type="text" id="iMst" value="${esc(partner.mst ?? '')}" ${ro}></div>
-          <div class="field"><label>Kỳ chốt bill (ngày trong tháng)</label><input type="number" id="iCut" min="1" max="28" value="${partner.billing_cutoff_day ?? 15}" ${ro}></div>
+          <div class="field"><label>Kỳ chốt bill (ngày trong tháng; 31 = cuối tháng)</label><input type="number" id="iCut" min="1" max="31" value="${partner.billing_cutoff_day ?? 15}" ${ro}></div>
         </div>
         <div class="field-row">
-          <div class="field"><label>Số hợp đồng nguyên tắc</label><input type="text" id="iHd" value="${esc(partner.hop_dong_so ?? '')}" ${ro}></div>
+          <div class="field"><label>Số hợp đồng nguyên tắc <span style="font-weight:400;color:var(--ink-soft);">(nếu có)</span></label><input type="text" id="iHd" value="${esc(partner.hop_dong_so ?? '')}" ${ro}></div>
           <div class="field"><label>Ngày ký hợp đồng</label><input type="date" id="iNgay" value="${partner.hop_dong_ngay ?? ''}" ${ro}></div>
         </div>
         ${canEditInfo ? '<button class="btn" id="iSave">Lưu thay đổi</button> <span id="iMsg" style="font-size:.84rem;margin-left:8px;"></span>' : '<div class="muted" style="font-size:.84rem;">Chỉ Admin/Kế toán sửa được thông tin khách hàng.</div>'}
@@ -309,7 +311,7 @@ export async function render(container, profile, isStale = () => false) {
       if (!name) { alert('Nhập tên công ty.'); return; }
       const patch = {
         name, address: body.querySelector('#iAddr').value || null, mst: body.querySelector('#iMst').value || null,
-        billing_cutoff_day: parseInt(body.querySelector('#iCut').value) || 15,
+        billing_cutoff_day: Math.min(31, Math.max(1, parseInt(body.querySelector('#iCut').value) || 15)),
         hop_dong_so: body.querySelector('#iHd').value || null, hop_dong_ngay: body.querySelector('#iNgay').value || null,
       };
       const { error } = await supabase.from('partners').update(patch).eq('id', partner.id);
@@ -455,10 +457,10 @@ export async function render(container, profile, isStale = () => false) {
       <div class="field"><label>Địa chỉ</label><input type="text" id="pAddress"></div>
       <div class="field-row">
         <div class="field"><label>Mã số thuế</label><input type="text" id="pMst"></div>
-        <div class="field"><label>Kỳ chốt bill (ngày trong tháng)</label><input type="number" id="pCutoff" value="15" min="1" max="28"></div>
+        <div class="field"><label>Kỳ chốt bill (ngày trong tháng; 31 = cuối tháng)</label><input type="number" id="pCutoff" value="15" min="1" max="31"></div>
       </div>
       <div class="field-row">
-        <div class="field"><label>Số hợp đồng nguyên tắc</label><input type="text" id="pHopDong"></div>
+        <div class="field"><label>Số hợp đồng nguyên tắc <span style="font-weight:400;color:var(--ink-soft);">(nếu có; để trống nếu mỗi công trình một hợp đồng)</span></label><input type="text" id="pHopDong"></div>
         <div class="field"><label>Ngày ký hợp đồng</label><input type="date" id="pNgayKy"></div>
       </div>
     `;
@@ -474,7 +476,7 @@ export async function render(container, profile, isStale = () => false) {
         name,
         address: dialog.querySelector('#pAddress').value || null,
         mst: dialog.querySelector('#pMst').value || null,
-        billing_cutoff_day: parseInt(dialog.querySelector('#pCutoff').value) || 15,
+        billing_cutoff_day: Math.min(31, Math.max(1, parseInt(dialog.querySelector('#pCutoff').value) || 15)),
         hop_dong_so: dialog.querySelector('#pHopDong').value || null,
         hop_dong_ngay: dialog.querySelector('#pNgayKy').value || null,
       });
