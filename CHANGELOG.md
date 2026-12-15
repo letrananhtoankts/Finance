@@ -11,7 +11,7 @@
 ## [Chưa phát hành] — Khách không có HĐ nguyên tắc & chốt bill cuối tháng
 
 - Số hợp đồng nguyên tắc ghi rõ là không bắt buộc; khách mỗi công trình một hợp đồng thì để trống và nhập số hợp đồng ở từng dự án.
-- Bảng kê xuất Excel: khách có HĐ nguyên tắc ghi HĐNT; không có thì ghi số hợp đồng của dự án; không có cả hai thì bỏ trống dòng (trước đây in "số: , ký ngày ").
+- Bảng kê xuất Excel: ưu tiên số hợp đồng của dự án; dự án không có thì ghi HĐ nguyên tắc của khách; không có cả hai thì bỏ trống dòng (trước đây luôn in HĐNT, khách không có thì in "số: , ký ngày ").
 - Kỳ chốt bill nhận 1–31; từ 29 trở lên hiển thị "cuối tháng" (trước đây chặn ở 28).
 
 ## [Chưa phát hành] — Giao nhận: chọn Chưa ký / Đã ký nhận

@@ -241,10 +241,12 @@ export async function render(container, profile, isStale = () => false, opts = {
     pushRow([`Công trình: ${project.name}`, '', '', '', '', '', '', '', '', '']);
     styleCell(7, 0, { font: { bold: true }, alignment: { horizontal: 'center' } });
     // Dòng hợp đồng nằm ngay dưới tên công trình
-    // Khách có HĐ nguyên tắc -> ghi HĐNT; không có -> ghi số hợp đồng của công trình (nếu có); không có gì -> bỏ dòng.
-    const hdLine = partner.hop_dong_so
-      ? `Hợp đồng nguyên tắc thuê thiết bị xây dựng số: ${partner.hop_dong_so}${partner.hop_dong_ngay ? ', ký ngày ' + fmtDate(partner.hop_dong_ngay) : ''}`
-      : (project.hop_dong_so ? `Hợp đồng thuê thiết bị xây dựng số: ${project.hop_dong_so}` : '');
+    // Ưu tiên số hợp đồng của dự án; dự án không có thì dùng HĐ nguyên tắc của khách; không có gì -> để trống dòng.
+    const hdLine = project.hop_dong_so
+      ? `Hợp đồng thuê thiết bị xây dựng số: ${project.hop_dong_so}`
+      : (partner.hop_dong_so
+        ? `Hợp đồng nguyên tắc thuê thiết bị xây dựng số: ${partner.hop_dong_so}${partner.hop_dong_ngay ? ', ký ngày ' + fmtDate(partner.hop_dong_ngay) : ''}`
+        : '');
     pushRow([hdLine, '', '', '', '', '', '', '', '', '']);
     styleCell(8, 0, { alignment: { horizontal: 'center' } });
     pushRow([`Từ ngày: ${fmtDate(from)}      Đến ngày: ${fmtDate(to)}`, '', '', '', '', '', '', '', '', '']);
