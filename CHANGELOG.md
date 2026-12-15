@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sale chỉ thấy khách hàng của mình
+
+- Sale chỉ thấy/sửa khách hàng do mình lập hoặc được gắn (hoặc có dự án được gắn thuộc khách đó). Vai trò khác không đổi. Cần chạy `sql/2026-12-15_sale-chi-thay-khach-cua-minh.sql`. Không đổi code giao diện.
+
 ## [Chưa phát hành] — Giá mặc định chỉ nhập hàng loạt + lịch sử giá
 
 - Cột Giá mặc định trong bảng giá không còn bấm ô để sửa; chỉ đổi qua nút "Nhập hàng loạt giá mặc định" rồi bấm Lưu.
