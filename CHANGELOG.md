@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Mã dự án không trùng theo từng khách hàng
+
+- Mã dự án chỉ cần khác nhau trong cùng một khách hàng; khách hàng khác nhau được dùng lại cùng mã (trước đây trùng toàn hệ thống là bị chặn). Không phân biệt hoa/thường, bỏ khoảng trắng đầu cuối.
+- Form tạo/sửa dự án báo lỗi rõ khi mã đã có trong khách hàng.
+- Cần chạy `sql/2026-12-15_ma-du-an-theo-khach.sql` trước.
+
 ## [Chưa phát hành] — Lưu trữ file scan: hợp đồng & đơn hàng
 
 - Tab **Hồ sơ** trong dự án: hợp đồng dự án, hợp đồng nguyên tắc của khách hàng, và scan từng đơn hàng.

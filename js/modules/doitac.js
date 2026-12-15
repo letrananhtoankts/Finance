@@ -364,6 +364,10 @@ export async function render(container, profile, isStale = () => false) {
       const name = normProjectName(dialog.querySelector('#jName').value);
       const code = dialog.querySelector('#jCode').value.trim();
       if (!name || !code) { alert('Nhập đủ tên dự án và mã dự án.'); return; }
+      const pid = pr ? pr.partner_id : partner.id;
+      if (projects.some(x => x.partner_id === pid && x.id !== pr?.id && (x.code ?? '').trim().toLowerCase() === code.toLowerCase())) {
+        alert(`Mã dự án "${code}" đã có trong khách hàng này. Nhập mã khác.`); return;
+      }
       const hd = dialog.querySelector('#jHd').value.trim(), viTri = dialog.querySelector('#jViTri').value.trim();
       const cn = dialog.querySelector('#jCongNo').value;
       const extra = { vi_tri: viTri || null, hop_dong_so: hd || null, cong_no_ngay: cn === '' ? null : parseInt(cn) };
@@ -372,6 +376,7 @@ export async function render(container, profile, isStale = () => false) {
         ? { name, code, ...extra }
         : { partner_id: partner.id, name, code, status: 'active', ...Object.fromEntries(Object.entries(extra).filter(([, x]) => x !== null)) };
       const { error } = pr ? await supabase.from('projects').update(send).eq('id', pr.id) : await supabase.from('projects').insert(send);
+      if (error?.code === '23505') { alert(`Mã dự án "${code}" đã có trong khách hàng này (hoặc hệ thống chưa chạy file SQL ma-du-an-theo-khach nên mã đang bị trùng toàn hệ thống). Nhập mã khác.`); return; }
       if (error) { alert((pr ? 'Lỗi lưu dự án: ' : 'Lỗi tạo dự án: ') + error.message + (/column/i.test(error.message) ? '\n(Cần chạy file SQL thong-tin-du-an trước.)' : '')); return; }
 
       const { data: proj } = await supabase.from('projects').select('*').order('name');
