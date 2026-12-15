@@ -4,6 +4,7 @@
 // Trên di động: sidebar ẩn sau nút 3 gạch (☰), cộng thêm 1 thanh 4 tab quan trọng
 // nhất cố định ở đáy màn hình để bấm nhanh — giống app VELA Hồ Sơ TC.
 
+import { initFitScroll } from './fitscroll.js';
 import { roleLabel, signOut, changeOwnPassword, MIN_PASSWORD_LENGTH } from './auth.js';
 import { openModal, closeModal } from './modal.js';
 
@@ -210,6 +211,7 @@ export function initShell(profile) {
   currentRole = profile.role;
   document.body.dataset.role = profile.role;   // CSS ẩn nút ghi cho vai chỉ xem (Điều phối)
   ensureSidebarBackdrop();
+  initFitScroll();
   renderTopbar(profile);
   renderSidebar(profile, currentRouteKey());
   renderBottomNav(currentRouteKey());

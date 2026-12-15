@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Bảng dài gọn trong một màn hình
+
+- Mọi bảng có hơn 10 dòng tự có khung cao vừa màn hình, cuộn bên trong bảng; tiêu đề cột luôn dính phía trên. Trang không còn kéo dài vô tận. Áp dụng cho cả máy tính và điện thoại, không đổi dữ liệu.
+
 ## [Chưa phát hành] — Danh sách khách hàng hiện tên Sale
 
 - Cột "Sale phụ trách" hiện tên các Sale (thay vì số lượng); ô tìm kiếm tìm được cả theo tên Sale.
