@@ -215,7 +215,7 @@ export async function render(container, profile, isStale = () => false) {
           ${cols.map(p => { const o = ovrMap[p.id]?.[c.id];
             return o != null
               ? `<td class="num price-cell"${edit} data-kind="ovr" data-proj="${p.id}" data-cat="${c.id}" data-val="${o}" style="color:var(--red-dark);font-weight:700;background:#FDF1F0;">${money(o)}</td>`
-              : `<td class="num price-cell"${edit} data-kind="ovr" data-proj="${p.id}" data-cat="${c.id}" data-val="" style="color:#B5BAC2;">= mặc định</td>`; }).join('')}</tr>`;
+              : `<td class="num price-cell"${edit} data-kind="ovr" data-proj="${p.id}" data-cat="${c.id}" data-val="" style="color:var(--ink);font-weight:400;">${base != null ? money(base) : '<span style="color:#B5BAC2;">—</span>'}</td>`; }).join('')}</tr>`;
       });
       const addable = projs.filter(p => !shown.has(p.id));
       body.querySelector('#pgTable').innerHTML = `
