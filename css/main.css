@@ -319,3 +319,8 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
 .gn-ky-ten{ font-size:.82rem; padding:3px 8px; width:200px; max-width:100%; }
 .gn-ky-yes{ color:var(--green); } .gn-ky-no{ color:var(--red-dark); }
 .gn-ky-msg{ font-size:.76rem; color:var(--ink-soft); }
+
+/* ---------- bảng dài: cuộn bên trong, tiêu đề dính (js/core/fitscroll.js) ---------- */
+.fit-scroll{ overflow:auto; overscroll-behavior:contain; }
+.fit-scroll > table > thead > tr > th{ position:sticky; top:0; z-index:3; background:var(--gray-tint); box-shadow:0 1px 0 var(--line); }
+.fit-scroll > table > thead > tr > th.kh-name{ z-index:4; }
