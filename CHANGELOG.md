@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Bảng giá: cột dự án hiện số thay vì "= mặc định"
+
+- Ô dự án chưa có giá riêng hiển thị luôn số giá mặc định (chữ thường); giá riêng khác mặc định vẫn in đậm đỏ nền hồng như cũ. Chưa có giá mặc định thì hiện "—".
+
 ## [Chưa phát hành] — Sale nhập giá và sửa thông tin khách/dự án
 
 - Vai Sale thấy và dùng được: nhập hàng loạt giá mặc định, bấm ô sửa giá mặc định, sửa giá riêng từng dự án, sửa thông tin khách hàng và dự án (chỉ trong khách hàng/dự án được gắn cho Sale đó).
