@@ -24,7 +24,7 @@ const LV = {
   green: ['An toàn', '#1E8449', '#E4F3E9'],
   none: ['Chưa cấp hàng', '#6B7280', '#F2F3F4'],
 };
-const chip = (lv, text) => `<span style="display:inline-block;white-space:nowrap;padding:2px 9px;border-radius:10px;font-size:.74rem;font-weight:600;color:${LV[lv][1]};background:${LV[lv][2]};">${text ?? LV[lv][0]}</span>`;
+export const chip = (lv, text) => `<span style="display:inline-block;white-space:nowrap;padding:2px 9px;border-radius:10px;font-size:.74rem;font-weight:600;color:${LV[lv][1]};background:${LV[lv][2]};">${text ?? LV[lv][0]}</span>`;
 const strip = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
 function params() {
@@ -34,7 +34,7 @@ function params() {
 }
 const goto = (p, tab) => { window.location.hash = '#/duan' + (p ? `?p=${p}${tab ? '&tab=' + tab : ''}` : ''); };
 
-const sev = { red: 0, orange: 1, amber: 2, noorder: 3 };
+export const sev = { red: 0, orange: 1, amber: 2, noorder: 3 };
 let cache = { t: 0, val: null };
 
 // Tính toàn bộ số liệu "Cần xử lý" (có nhớ tạm 60 giây để menu/tab không phải tính lại mỗi lần chuyển trang).
@@ -96,30 +96,7 @@ async function computeOverview() {
   return (cache = { t: Date.now(), val: { projects, byId, info, todo } }).val;
 }
 
-export async function render(container, profile, isStale = () => false) {
-  const { p: pid, tab } = params();
-  if (pid) {
-    const { data: pr } = await supabase.from('projects').select('*, partners(name)').eq('id', pid).limit(1);
-    if (isStale()) return;
-    return renderProject(container, profile, isStale, pr?.[0], tab);
-  }
-
-  container.innerHTML = `
-    <div class="page-head"><div><h1>${profile.role === 'sale' ? 'Dự án của tôi' : 'Dự án'}</h1>
-      <div class="sub">Chọn một dự án để làm việc: đơn hàng, giao nhận, bill, hao hụt</div></div></div>
-    <div id="todo"></div>
-    <div id="plist" class="loading">Đang tải...</div>`;
-
-  const ov = await getOverview(true);
-  if (isStale()) return;
-  const { projects } = ov;
-  if (projects.length === 0) {
-    container.querySelector('#plist').className = '';
-    container.querySelector('#plist').innerHTML = `<div class="note-box"><b>Bạn chưa được gán dự án hoặc khách hàng nào.</b> Liên hệ quản lý (Admin) để được gán, hoặc tự tạo dự án mới ở mục “Khách hàng &amp; dự án”.</div>`;
-    return;
-  }
-  const { byId, info, todo } = ov;
-  const todoEl = container.querySelector('#todo');
+export function mountTodo(todoEl, todo) {
   if (todo.length) {
     todoEl.innerHTML = `
       <div class="panel todo-panel" style="margin-bottom:12px;">
@@ -136,49 +113,30 @@ export async function render(container, profile, isStale = () => false) {
     const toggle = () => { const open = list.style.display === 'none'; list.style.display = open ? '' : 'none'; hint.textContent = open ? 'Thu gọn ▴' : 'Bấm để xem ▾'; };
     bar.addEventListener('click', toggle);
     bar.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    todoEl.querySelectorAll('[data-go]').forEach(el => { el.onclick = () => goto(el.dataset.go, el.dataset.tab); });
   } else {
     todoEl.innerHTML = `<div class="note-box" style="border-left-color:#1E8449;background:#E4F3E9;padding:6px 12px;margin-bottom:12px;">Không có việc nào cần xử lý gấp.</div>`;
   }
+}
 
-  // ---- Danh sách dự án ----
-  const rows = [...info].map(([id, i]) => ({ pj: byId.get(id), ...i }))
-    .sort((a, b) => (sev[a.lv] ?? 9) - (sev[b.lv] ?? 9) || (b.cho - a.cho) || a.pj.name.localeCompare(b.pj.name, 'vi'));
-  const draw = (text) => {
-    const tokens = strip(text).split(/\s+/).filter(Boolean);
-    const shown = rows.filter(r => tokens.every(t => strip(r.pj.name + ' ' + (r.pj.code ?? '') + ' ' + (r.pj.partners?.name ?? '')).includes(t)));
-    container.querySelector('#pbody').innerHTML = shown.map(r => `<tr data-go="${r.pj.id}" style="cursor:pointer;">
-      <td style="box-shadow:inset 4px 0 0 ${r.lv === 'none' ? '#D5D9DF' : LV[r.lv][1]};"><b class="cell-link">${esc(r.pj.name)}</b></td>
-      <td class="hide-sm cell-clip" title="${esc(r.pj.partners?.name ?? '')}">${esc(r.pj.partners?.name ?? '—')}</td>
-      <td>${chip(r.lv)}</td>
-      <td class="num">${r.cho ? `<b style="color:#B7791F;">${r.cho}</b>` : '—'}</td>
-      <td class="num hide-sm">${r.hh ? `${r.hh}${r.hhLate ? ` <span style="color:#C0392B;">(${r.hhLate} quá hạn)</span>` : ''}` : '—'}</td></tr>`).join('')
-      || '<tr><td colspan="5" class="empty-state">Không có dự án nào khớp</td></tr>';
-    bindGo();
-  };
-  const bindGo = () => container.querySelectorAll('[data-go]').forEach(el => { el.onclick = () => goto(el.dataset.go, el.dataset.tab); });
-  const pl = container.querySelector('#plist');
-  pl.className = '';
-  pl.innerHTML = `
-    <div class="toolbar"><input type="text" id="psearch" placeholder="Gõ tên dự án hoặc khách hàng để tìm…" style="max-width:420px;width:100%;"></div>
-    <div class="panel"><div class="panel-body" style="padding:0"><table>
-      <thead><tr><th>Dự án</th><th class="hide-sm">Khách hàng</th><th>Đơn hàng</th><th class="num">Phiếu chờ</th><th class="num hide-sm">Hao hụt chờ KH</th></tr></thead>
-      <tbody id="pbody"></tbody></table></div></div>`;
-  draw('');
-  container.querySelector('#psearch').addEventListener('input', (e) => draw(e.target.value));
-  bindGo();
+export async function render(container, profile, isStale = () => false) {
+  const { p: pid, tab } = params();
+  if (!pid) { window.location.hash = '#/doitac'; return; }   // danh sách dự án đã gộp vào "Khách hàng & dự án"
+  const { data: pr } = await supabase.from('projects').select('*, partners(name)').eq('id', pid).limit(1);
+  if (isStale()) return;
+  return renderProject(container, profile, isStale, pr?.[0], tab);
 }
 
 async function renderProject(container, profile, isStale, pj, tab) {
   if (!pj) {
-    container.innerHTML = `<div class="error-box">Không tìm thấy dự án (hoặc bạn không được gán dự án này). <a href="#/duan">← Về danh sách</a></div>`;
+    container.innerHTML = `<div class="error-box">Không tìm thấy dự án (hoặc bạn không được gán dự án này). <a href="#/doitac">← Về danh sách</a></div>`;
     return;
   }
   const tabs = TABS.filter(t => !t.roles || t.roles.includes(profile.role));
   const active = tabs.some(t => t.key === tab) ? tab : 'donhang';
   container.innerHTML = `
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
-      <a href="#/duan" class="btn secondary small" style="text-decoration:none;">← Dự án</a>
-      ${pj.partner_id ? `<a href="#/doitac?c=${pj.partner_id}&tab=duan" class="btn secondary small" style="text-decoration:none;">Khách hàng: ${esc(pj.partners?.name ?? '')}</a>` : ''}
+      <a href="${pj.partner_id ? `#/doitac?c=${pj.partner_id}&tab=duan` : '#/doitac'}" class="btn secondary small" style="text-decoration:none;">← ${pj.partner_id ? esc(pj.partners?.name ?? 'Khách hàng') : 'Khách hàng'}</a>
       <h1 style="margin:0;font-size:1.3rem;">${esc(pj.name)}</h1>
     </div>
     <div style="color:var(--ink-soft);font-size:.86rem;margin:0 0 12px 2px;">${[pj.vi_tri ? esc(pj.vi_tri) : '', pj.hop_dong_so ? 'HĐ ' + esc(pj.hop_dong_so) : '', pj.cong_no_ngay != null ? 'Công nợ ' + pj.cong_no_ngay + ' ngày' : ''].filter(Boolean).join(' · ')}</div>

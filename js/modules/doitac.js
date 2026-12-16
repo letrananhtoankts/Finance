@@ -1,6 +1,6 @@
 // js/modules/doitac.js
 // Khách hàng & dự án.
-//   #/doitac                      -> danh sách khách hàng (tìm kiếm)
+//   #/doitac                      -> "Cần xử lý" + danh sách khách hàng (tìm theo khách hàng / dự án / Sale)
 //   #/doitac?c=<id>&tab=duan|hoso|bill|gia|chung  -> CẤP KHÁCH HÀNG: Dự án | Hồ sơ (cả các dự án) | Bill (cả các dự án) | Bảng giá | Thông tin chung
 //   Bấm 1 dự án -> sang CẤP DỰ ÁN (#/duan?p=<id>): Đơn hàng | Giao nhận | Bill | Hao hụt | Hồ sơ | Giá — chỉ nội dung của dự án đó.
 // Bảng giá = 1 bảng: cột Giá mặc định + cột các dự án có giá riêng; bấm ô để sửa (Admin/Kế toán).
@@ -9,6 +9,7 @@ import { supabase } from '../core/config.js';
 import { fmtDate, fmtVND, todayStr, esc, normPartnerName, normProjectName, autoNormalize } from '../core/utils.js';
 import { openModal, closeModal } from '../core/modal.js';
 import { norm, tokenMatches } from '../core/searchSelect.js';
+import { getOverview, mountTodo, chip, sev } from './duan.js';
 
 const EDIT_PRICE_ROLES = ['admin', 'ke_toan', 'sale'];   // sửa giá & thông tin khách/dự án (khớp policy DB trong sql/2026-12-15_gia-sale.sql; Sale chỉ trong phạm vi khách/dự án được gắn)
 
@@ -26,7 +27,7 @@ export async function render(container, profile, isStale = () => false) {
   const canEditPrice = EDIT_PRICE_ROLES.includes(profile.role);
   const canEditInfo = EDIT_PRICE_ROLES.includes(profile.role);
 
-  let categories = [], projects = [], partners = [];
+  let categories = [], projects = [], partners = [], ovInfo = null;
 
   async function loadAll() {
     const { data: p, error } = await supabase.from('partners').select('*').order('name');
@@ -51,10 +52,11 @@ export async function render(container, profile, isStale = () => false) {
   async function renderList() {
     container.innerHTML = `
       <div class="page-head">
-        <div><h1>Khách hàng &amp; dự án</h1><div class="sub">Chọn khách hàng để xem dự án, Sale phụ trách và bảng giá</div></div>
+        <div><h1>Khách hàng &amp; dự án</h1><div class="sub">Chọn khách hàng để xem dự án, hồ sơ, bill, bảng giá — rồi chọn dự án để làm đơn hàng, giao nhận, bill, hao hụt</div></div>
         <button class="btn" id="btnNewPartner">+ Tạo khách hàng mới</button>
       </div>
-      <div class="toolbar"><input type="text" id="pSearch" placeholder="Gõ tên công ty, MST hoặc tên Sale để tìm…" style="max-width:420px;width:100%;"></div>
+      <div id="todo"></div>
+      <div class="toolbar"><input type="text" id="pSearch" placeholder="Gõ tên khách hàng, dự án, MST hoặc tên Sale để tìm…" style="max-width:420px;width:100%;"></div>
       <div id="partnerList" class="loading">Đang tải...</div>`;
     container.querySelector('#btnNewPartner').addEventListener('click', openNewPartnerModal);
 
@@ -74,22 +76,46 @@ export async function render(container, profile, isStale = () => false) {
       Object.keys(sets).forEach(k => { saleNames[k] = [...sets[k]].map(id => nm[id]).filter(Boolean).sort((a, b) => a.localeCompare(b, 'vi')); });
     }
 
+    // "Cần xử lý" + trạng thái từng dự án (đơn hàng / phiếu chờ / hao hụt chờ KH)
+    let ov = null;
+    try { ov = await getOverview(true); } catch (e) { /* bỏ qua: danh sách vẫn dùng được */ }
+    if (isStale()) return;
+    if (ov) mountTodo(container.querySelector('#todo'), ov.todo);
+    const stat = (partnerId) => {
+      const o = { lv: 'none', cho: 0, hh: 0, hhLate: 0 };
+      projects.filter(pr => pr.partner_id === partnerId).forEach(pr => {
+        const i = ov?.info.get(pr.id); if (!i) return;
+        o.cho += i.cho; o.hh += i.hh; o.hhLate += i.hhLate;
+        if ((sev[i.lv] ?? 9) < (sev[o.lv] ?? 9) || (o.lv === 'none' && i.lv !== 'none')) o.lv = i.lv;
+      });
+      return o;
+    };
+    const stats = Object.fromEntries(partners.map(p => [p.id, stat(p.id)]));
+    const ordered = [...partners].sort((a, b) => (sev[stats[a.id].lv] ?? 9) - (sev[stats[b.id].lv] ?? 9) || stats[b.id].cho - stats[a.id].cho || a.name.localeCompare(b.name, 'vi'));
+
     const draw = (text) => {
       const tokens = norm(text).split(/\s+/).filter(Boolean);
-      const shown = partners.filter(p => { const tn = norm(p.name + ' ' + (p.mst ?? '') + ' ' + (saleNames[p.id] ?? []).join(' ')); return tokens.every(t => tokenMatches(t, tn)); });
+      const shown = ordered.filter(p => {
+        const pj = projects.filter(pr => pr.partner_id === p.id).map(pr => pr.name + ' ' + (pr.code ?? '')).join(' ');
+        const tn = norm(p.name + ' ' + (p.mst ?? '') + ' ' + (saleNames[p.id] ?? []).join(' ') + ' ' + pj); return tokens.every(t => tokenMatches(t, tn)); });
       const rows = shown.map(p => {
         const nProj = projects.filter(pr => pr.partner_id === p.id).length;
+        const st = stats[p.id];
+        const hit = tokens.length ? projects.filter(pr => pr.partner_id === p.id && tokens.every(t => tokenMatches(t, norm(pr.name + ' ' + (pr.code ?? ''))))).slice(0, 2) : [];
         return `<tr data-open-partner="${p.id}" style="cursor:pointer;">
-          <td><b class="cell-link">${esc(p.name)}</b></td>
+          <td><b class="cell-link">${esc(p.name)}</b>${hit.length ? `<div style="font-size:.74rem;color:var(--ink-soft);">Dự án: ${hit.map(h => esc(h.name)).join(', ')}</div>` : ''}</td>
+          <td class="num hide-sm">${nProj}</td>
+          <td>${nProj ? chip(st.lv) : '—'}</td>
+          <td class="num">${st.cho ? `<b style="color:#B7791F;">${st.cho}</b>` : '—'}</td>
+          <td class="num hide-sm">${st.hh ? `${st.hh}${st.hhLate ? ` <span style="color:#C0392B;">(${st.hhLate} quá hạn)</span>` : ''}` : '—'}</td>
           <td class="hide-sm">${esc(p.mst ?? '—')}</td>
-          <td class="num">${nProj}</td>
           ${isAdmin ? `<td class="hide-sm" style="font-size:.84rem;">${(saleNames[p.id] ?? []).map(esc).join(', ') || '<span style="color:var(--ink-soft);">—</span>'}</td>` : ''}
           <td class="hide-sm">${cutoffText(p.billing_cutoff_day)}</td></tr>`;
       }).join('');
       container.querySelector('#partnerList').innerHTML = `
         <div class="panel"><div class="panel-body" style="padding:0"><table>
-          <thead><tr><th>Tên công ty</th><th class="hide-sm">MST</th><th class="num">Số dự án</th>${isAdmin ? '<th class="hide-sm">Sale phụ trách</th>' : ''}<th class="hide-sm">Chốt bill</th></tr></thead>
-          <tbody>${rows || `<tr><td colspan="${isAdmin ? 5 : 4}" class="empty-state">${partners.length ? 'Không có khách hàng nào khớp' : 'Chưa có khách hàng nào — bấm "Tạo khách hàng mới" ở trên.'}</td></tr>`}</tbody>
+          <thead><tr><th>Khách hàng</th><th class="num hide-sm">Dự án</th><th>Đơn hàng</th><th class="num">Phiếu chờ</th><th class="num hide-sm">Hao hụt chờ KH</th><th class="hide-sm">MST</th>${isAdmin ? '<th class="hide-sm">Sale phụ trách</th>' : ''}<th class="hide-sm">Chốt bill</th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="${isAdmin ? 8 : 7}" class="empty-state">${partners.length ? 'Không có khách hàng nào khớp' : 'Chưa có khách hàng nào — bấm "Tạo khách hàng mới" ở trên.'}</td></tr>`}</tbody>
         </table></div></div>`;
       container.querySelector('#partnerList').className = '';
       container.querySelectorAll('[data-open-partner]').forEach(tr => tr.addEventListener('click', () => goto(tr.dataset.openPartner, 'duan')));
@@ -134,6 +160,7 @@ export async function render(container, profile, isStale = () => false) {
       : Promise.resolve({ sales: [], assigns: [], partnerSales: [] });
     const [rates, sale] = await Promise.all([loadRateData(partner, projs), salesPromise]);
     if (isStale()) return;
+    if (active !== 'gia') { try { ovInfo = (await getOverview()).info; } catch (e) { ovInfo = null; } if (isStale()) return; }
     if (active === 'gia') drawPrices(body, partner, projs, rates); else drawProjects(body, partner, projs, rates, sale);
   }
 
@@ -198,18 +225,23 @@ export async function render(container, profile, isStale = () => false) {
     const nameOf = (id) => { const u = sales.find(x => x.id === id); return u ? (u.full_name || u.email) : '?'; };
     const draw = (text) => {
       const tokens = norm(text).split(/\s+/).filter(Boolean);
-      const shown = projs.filter(p => { const tn = norm(p.name + ' ' + (p.code ?? '')); return tokens.every(t => tokenMatches(t, tn)); });
+      const shown = projs.filter(p => { const tn = norm(p.name + ' ' + (p.code ?? '')); return tokens.every(t => tokenMatches(t, tn)); })
+        .sort((a, b) => (sev[ovInfo?.get(a.id)?.lv] ?? 9) - (sev[ovInfo?.get(b.id)?.lv] ?? 9) || a.name.localeCompare(b.name, 'vi'));
       body.querySelector('#pjBody').innerHTML = shown.map(pr => {
         const own = assigns.filter(a => a.project_id === pr.id).map(a => nameOf(a.user_id));
         const nOvr = Object.keys(ovrMap[pr.id] ?? {}).length;
+        const oi = ovInfo?.get(pr.id) ?? { lv: 'none', cho: 0, hh: 0, hhLate: 0 };
         return `<tr>
           <td><a href="#/duan?p=${pr.id}" class="cell-link"><b>${esc(pr.name)}</b></a> ${canEditInfo ? `<a href="#" data-edit-pj="${pr.id}" style="font-size:.78rem;">sửa</a>` : ''}<div style="font-size:.74rem;color:var(--ink-soft);">${esc([pr.code, pr.vi_tri].filter(Boolean).join(' · '))}</div></td>
+          <td>${chip(oi.lv)}</td>
+          <td class="num">${oi.cho ? `<b style="color:#B7791F;">${oi.cho}</b>` : '—'}</td>
+          <td class="num hide-sm">${oi.hh ? `${oi.hh}${oi.hhLate ? ` <span style="color:#C0392B;">(${oi.hhLate} quá hạn)</span>` : ''}` : '—'}</td>
           <td class="hide-sm">${pr.hop_dong_so ? esc(pr.hop_dong_so) : '<span style="color:var(--ink-soft);">—</span>'}${pr.cong_no_ngay != null ? `<div style="font-size:.74rem;color:var(--ink-soft);">Công nợ ${pr.cong_no_ngay} ngày</div>` : ''}</td>
           <td class="hide-sm">${isAdmin ? `${own.length ? esc(own.join(', ')) : '<span style="color:var(--ink-soft);">—</span>'} <a href="#" data-edit-sale="${pr.id}" style="font-size:.8rem;">đổi</a>` : '<span style="color:var(--ink-soft);">—</span>'}</td>
-          <td style="white-space:nowrap;">${nOvr ? `<b style="color:var(--red-dark);">${nOvr} giá riêng</b>` : '<span style="color:var(--ink-soft);">Theo giá mặc định</span>'}</td>
+          <td class="hide-sm" style="white-space:nowrap;">${nOvr ? `<b style="color:var(--red-dark);">${nOvr} giá riêng</b>` : '<span style="color:var(--ink-soft);">Theo giá mặc định</span>'}</td>
           <td class="hide-sm" style="white-space:nowrap;">${pr.status === 'active' ? 'Đang hoạt động' : esc(pr.status ?? '')}</td>
-          <td style="text-align:right;white-space:nowrap;"><a href="#/duan?p=${pr.id}">Mở dự án →</a></td></tr>`;
-      }).join('') || '<tr><td colspan="6" class="empty-state">Không có dự án nào khớp</td></tr>';
+          <td class="hide-sm" style="text-align:right;white-space:nowrap;"><a href="#/duan?p=${pr.id}">Mở dự án →</a></td></tr>`;
+      }).join('') || '<tr><td colspan="9" class="empty-state">Không có dự án nào khớp</td></tr>';
       body.querySelectorAll('[data-edit-pj]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openProjectModal(partner, projs.find(p => p.id === a.dataset.editPj)); }));
       body.querySelectorAll('[data-edit-sale]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openSaleModal(partner, projs.find(p => p.id === a.dataset.editSale), { sales, assigns }); }));
     };
@@ -219,7 +251,7 @@ export async function render(container, profile, isStale = () => false) {
         <button class="btn" id="btnNewProject">+ Tạo dự án mới</button></div>
       ${isAdmin && partnerSales.length ? `<div class="muted" style="font-size:.84rem;margin-bottom:8px;">Sale phụ trách cả khách hàng (khai ở mục Người dùng): <b>${esc(partnerSales.map(nameOf).join(', '))}</b></div>` : ''}
       <div class="panel"><div class="panel-body" style="padding:0"><table>
-        <thead><tr><th>Dự án</th><th class="hide-sm">Hợp đồng · Công nợ</th><th class="hide-sm">Sale phụ trách riêng</th><th>Giá</th><th class="hide-sm">Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>Dự án</th><th>Đơn hàng</th><th class="num">Phiếu chờ</th><th class="num hide-sm">Hao hụt chờ KH</th><th class="hide-sm">Hợp đồng · Công nợ</th><th class="hide-sm">Sale phụ trách riêng</th><th class="hide-sm">Giá</th><th class="hide-sm">Trạng thái</th><th class="hide-sm"></th></tr></thead>
         <tbody id="pjBody"></tbody></table></div></div>`;
     draw('');
     body.querySelector('#pjSearch').addEventListener('input', (e) => draw(e.target.value));

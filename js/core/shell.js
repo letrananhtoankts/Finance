@@ -34,8 +34,8 @@ const ROUTE_GROUPS = [
   {
     label: 'Dự án',
     routes: [
-      { key: 'duan', module: 'duan', label: 'Dự án', labelSale: 'Dự án của tôi', icon: ICONS.duan, quick: true },
-      { key: 'doitac', module: 'doitac', label: 'Khách hàng & dự án', icon: ICONS.doitac },
+      { key: 'doitac', module: 'doitac', label: 'Khách hàng & dự án', icon: ICONS.doitac, quick: true },
+      { key: 'duan', module: 'duan', label: 'Dự án', icon: ICONS.duan, noNav: true }, // trang 1 dự án, vào từ Khách hàng & dự án
       { key: 'donhang', module: 'donhang', label: 'Đơn hàng', icon: ICONS.donhang, hideForRoles: ['sale'], noNav: true }, // chỉ vào qua tab Đơn hàng trong từng dự án
       { key: 'giaonhan', module: 'giaonhan', label: 'Giao nhận', icon: ICONS.giaonhan, quick: true },
       { key: 'bangke', module: 'bangke', label: 'Bill', icon: ICONS.bangke, noNav: true }, // chỉ vào qua tab Bill trong từng dự án
@@ -71,7 +71,7 @@ function allRoutes() {
 
 // Trang mở đầu của từng vai trò: Sale vào thẳng Giao nhận, các vai trò khác vào Tổng quan.
 function homeKey() {
-  return currentRole === 'sale' ? 'duan' : '';
+  return currentRole === 'sale' ? 'doitac' : '';
 }
 
 // Bỏ phần tham số sau dấu "?" (nếu có, VD "giaonhan?note=xxx") trước khi so khớp route —
@@ -192,8 +192,8 @@ async function loadRoute(profile) {
   const content = document.getElementById('content');
   content.innerHTML = '<div class="loading">Đang tải...</div>';
 
-  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.route === key));
-  document.querySelectorAll('#bottomNav a').forEach(a => a.classList.toggle('active', a.dataset.route === key));
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.route === (key === 'duan' ? 'doitac' : key)));
+  document.querySelectorAll('#bottomNav a').forEach(a => a.classList.toggle('active', a.dataset.route === (key === 'duan' ? 'doitac' : key)));
   closeSidebar();
 
   try {
@@ -232,10 +232,10 @@ export function initShell(profile) {
 // Số việc "Cần xử lý" hiện trên mục Dự án (thanh bên + thanh dưới điện thoại). Lỗi thì bỏ qua, không ảnh hưởng trang.
 async function refreshBadge() {
   try {
-    if (!allRoutes().some(r => r.key === 'duan')) return;
+    if (!allRoutes().some(r => r.key === 'doitac')) return;
     const { getOverview } = await import('../modules/duan.js');
     const { todo } = await getOverview();
-    document.querySelectorAll('[data-route="duan"]').forEach(a => {
+    document.querySelectorAll('[data-route="doitac"]').forEach(a => {
       let b = a.querySelector('.nav-badge');
       if (!todo.length) { b?.remove(); return; }
       if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; (a.querySelector('.ico') ?? a).appendChild(b); }
