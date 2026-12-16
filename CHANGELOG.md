@@ -4,6 +4,10 @@
 
 - Bỏ ô "Chưa đặt so với đơn tổng" ở đầu tab Đơn hàng để các ô tóm tắt không tràn xuống dòng thứ hai trên điện thoại. Không cần SQL.
 
+## [Chưa phát hành] — Tab Tồn kho trong dự án
+
+- Trang dự án có thêm tab **Tồn kho** (sau Đơn hàng): STT, chủng loại, ĐVT, số lượng tồn (nhận vào − trả ra theo phiếu chính thức). Chọn **ngày** để xem tồn đến hết ngày đó; có tùy chọn hiện cả chủng loại tồn 0; số âm (trả dư) tô đỏ. Không cần SQL.
+
 ## [Chưa phát hành] — Xe Trường Thịnh và xe thuê ngoài dùng chung cách khai báo
 
 - Phiếu giao nhận: chọn nguồn xe (Trường Thịnh / thuê ngoài). **Số xe**: xe Trường Thịnh chọn trong danh sách 4 biển số, xe thuê ngoài tự gõ. **Loại xe / tải trọng** (hoặc "Khác — khai báo riêng") chọn tự do cho cả hai, vì cùng một xe có thể chở 11 tấn hoặc 6 tấn tùy chuyến. Phí vận chuyển vẫn tự nhập theo dự án.
