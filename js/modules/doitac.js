@@ -232,16 +232,15 @@ export async function render(container, profile, isStale = () => false) {
         const nOvr = Object.keys(ovrMap[pr.id] ?? {}).length;
         const oi = ovInfo?.get(pr.id) ?? { lv: 'none', cho: 0, hh: 0, hhLate: 0 };
         return `<tr>
-          <td><a href="#/duan?p=${pr.id}" class="cell-link"><b>${esc(pr.name)}</b></a> ${canEditInfo ? `<a href="#" data-edit-pj="${pr.id}" style="font-size:.78rem;">sửa</a>` : ''}<div style="font-size:.74rem;color:var(--ink-soft);">${esc([pr.code, pr.vi_tri].filter(Boolean).join(' · '))}</div></td>
+          <td style="min-width:190px;"><a href="#/duan?p=${pr.id}" class="cell-link"><b>${esc(pr.name)}</b></a> ${canEditInfo ? `<a href="#" data-edit-pj="${pr.id}" style="font-size:.78rem;">sửa</a>` : ''}<div style="font-size:.74rem;color:var(--ink-soft);">${esc([pr.code, pr.vi_tri].filter(Boolean).join(' · '))}</div></td>
           <td>${chip(oi.lv)}</td>
           <td class="num">${oi.cho ? `<b style="color:#B7791F;">${oi.cho}</b>` : '—'}</td>
           <td class="num hide-sm">${oi.hh ? `${oi.hh}${oi.hhLate ? ` <span style="color:#C0392B;">(${oi.hhLate} quá hạn)</span>` : ''}` : '—'}</td>
           <td class="hide-sm">${pr.hop_dong_so ? esc(pr.hop_dong_so) : '<span style="color:var(--ink-soft);">—</span>'}${pr.cong_no_ngay != null ? `<div style="font-size:.74rem;color:var(--ink-soft);">Công nợ ${pr.cong_no_ngay} ngày</div>` : ''}</td>
           <td class="hide-sm">${isAdmin ? `${own.length ? esc(own.join(', ')) : '<span style="color:var(--ink-soft);">—</span>'} <a href="#" data-edit-sale="${pr.id}" style="font-size:.8rem;">đổi</a>` : '<span style="color:var(--ink-soft);">—</span>'}</td>
           <td class="hide-sm" style="white-space:nowrap;">${nOvr ? `<b style="color:var(--red-dark);">${nOvr} giá riêng</b>` : '<span style="color:var(--ink-soft);">Theo giá mặc định</span>'}</td>
-          <td class="hide-sm" style="white-space:nowrap;">${pr.status === 'active' ? 'Đang hoạt động' : esc(pr.status ?? '')}</td>
-          <td class="hide-sm" style="text-align:right;white-space:nowrap;"><a href="#/duan?p=${pr.id}">Mở dự án →</a></td></tr>`;
-      }).join('') || '<tr><td colspan="9" class="empty-state">Không có dự án nào khớp</td></tr>';
+</tr>`;
+      }).join('') || '<tr><td colspan="7" class="empty-state">Không có dự án nào khớp</td></tr>';
       body.querySelectorAll('[data-edit-pj]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openProjectModal(partner, projs.find(p => p.id === a.dataset.editPj)); }));
       body.querySelectorAll('[data-edit-sale]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openSaleModal(partner, projs.find(p => p.id === a.dataset.editSale), { sales, assigns }); }));
     };
@@ -251,7 +250,7 @@ export async function render(container, profile, isStale = () => false) {
         <button class="btn" id="btnNewProject">+ Tạo dự án mới</button></div>
       ${isAdmin && partnerSales.length ? `<div class="muted" style="font-size:.84rem;margin-bottom:8px;">Sale phụ trách cả khách hàng (khai ở mục Người dùng): <b>${esc(partnerSales.map(nameOf).join(', '))}</b></div>` : ''}
       <div class="panel"><div class="panel-body" style="padding:0"><table>
-        <thead><tr><th>Dự án</th><th>Đơn hàng</th><th class="num">Phiếu chờ</th><th class="num hide-sm">Hao hụt chờ KH</th><th class="hide-sm">Hợp đồng · Công nợ</th><th class="hide-sm">Sale phụ trách riêng</th><th class="hide-sm">Giá</th><th class="hide-sm">Trạng thái</th><th class="hide-sm"></th></tr></thead>
+        <thead><tr><th>Dự án</th><th>Đơn hàng</th><th class="num">Phiếu chờ</th><th class="num hide-sm">Hao hụt chờ KH</th><th class="hide-sm">Hợp đồng · Công nợ</th><th class="hide-sm">Sale phụ trách riêng</th><th class="hide-sm">Giá</th></tr></thead>
         <tbody id="pjBody"></tbody></table></div></div>`;
     draw('');
     body.querySelector('#pjSearch').addEventListener('input', (e) => draw(e.target.value));
