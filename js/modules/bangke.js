@@ -106,8 +106,9 @@ export async function render(container, profile, isStale = () => false, opts = {
 
   const catById = (id) => categories.find(c => c.id === id);
   const catName = (id) => catById(id)?.name ?? '(?)';
-  const vehicleLabel = (id) => {
-    const v = companyVehicles.find(x => x.id === id);
+  const vehicleLabel = (t) => {
+    if (t?.label) return t.label;   // nhãn "số xe — loại xe" đã lưu cùng bill
+    const v = companyVehicles.find(x => x.id === t?.company_vehicle_id);
     return v ? `${v.bien_so} — ${v.vehicle_types?.name ?? 'chưa rõ loại'}` : '(xe đã xóa)';
   };
 
@@ -170,7 +171,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     transportItems.forEach(t => {
       grandTotal += t.thanhTien;
       rows += `<tr style="font-weight:600; color:var(--red-dark);">
-        <td>${esc(vehicleLabel(t.company_vehicle_id))}</td>
+        <td>${esc(vehicleLabel(t))}</td>
         <td class="num">${fmtNum(t.soChuyen)}</td><td></td>
         <td class="num">${fmtVND(t.thanhTien)}</td><td></td>
       </tr>`;
@@ -184,7 +185,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     });
 
     return `
-      <div style="font-weight:700; margin-top:16px; background:var(--gray-tint); padding:8px 12px;">NHÓM F — VẬN CHUYỂN (xe công ty)</div>
+      <div style="font-weight:700; margin-top:16px; background:var(--gray-tint); padding:8px 12px;">NHÓM F — VẬN CHUYỂN</div>
       <table style="margin-top:0;">
         <thead><tr><th>Xe / Diễn giải</th><th class="num">Số chuyến</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th>Phiếu GN</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -288,11 +289,11 @@ export async function render(container, profile, isStale = () => false, opts = {
     if (computed.transportItems && computed.transportItems.length > 0) {
       pushRow(['', '', '', '', '', '', '', '', '', '']);
       const tHeaderIdx = r;
-      pushRow(['NHÓM F — VẬN CHUYỂN (xe công ty)', '', '', '', '', '', '', '', '', '']);
+      pushRow(['NHÓM F — VẬN CHUYỂN', '', '', '', '', '', '', '', '', '']);
       styleCell(tHeaderIdx, 0, grayFill);
       computed.transportItems.forEach(t => {
         const summaryRowIdx = r;
-        pushRow(['', '', vehicleLabel(t.company_vehicle_id), '', '', t.soChuyen, '', t.thanhTien, '', '']);
+        pushRow(['', '', vehicleLabel(t), '', '', t.soChuyen, '', t.thanhTien, '', '']);
         for (let col = 0; col < 10; col++) styleCell(summaryRowIdx, col, boldRed);
         (t.trips ?? []).forEach(trip => {
           pushRow(['', fmtDate(trip.ngay), 'Chuyến vận chuyển', '', '', 1, trip.fee, trip.fee, trip.code, '']);
