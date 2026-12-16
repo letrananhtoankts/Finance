@@ -29,7 +29,7 @@ export async function render(container, profile, isStale = () => false) {
     </div>
 
     <div class="panel" style="margin-bottom:18px;">
-      <div class="panel-head"><h3>Đơn vị vận chuyển (nhà xe ngoài)</h3><button class="btn small" id="btnNewCarrier">+ Thêm đơn vị vận chuyển</button></div>
+      <div class="panel-head"><h3>Đơn vị vận chuyển (nhà xe thuê ngoài — tùy chọn)</h3><button class="btn small" id="btnNewCarrier">+ Thêm đơn vị vận chuyển</button></div>
       <div class="panel-body" style="padding:0"><table id="carrierTable"><tbody><tr><td class="loading">Đang tải...</td></tr></tbody></table></div>
     </div>
 
@@ -255,7 +255,7 @@ export async function render(container, profile, isStale = () => false) {
       <div class="field"><label>Ghi chú</label><input type="text" id="cvGhiChu" placeholder="Không bắt buộc"></div>
     `;
     const footerHtml = `<button class="btn secondary" id="cvCancel">Hủy</button><button class="btn" id="cvSubmit">Thêm xe</button>`;
-    const dialog = openModal({ title: 'Thêm xe công ty', bodyHtml, footerHtml });
+    const dialog = openModal({ title: 'Thêm xe Trường Thịnh', bodyHtml, footerHtml });
 
     dialog.querySelector('#cvCancel').addEventListener('click', closeModal);
     dialog.querySelector('#cvSubmit').addEventListener('click', async () => {

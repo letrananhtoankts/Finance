@@ -18,7 +18,7 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
 
   const { data: arrivals, error: arrErr } = await supabase
     .from('transfer_notes')
-    .select('id, ngay_ky, code, transport_fee, company_vehicle_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
+    .select('id, ngay_ky, code, transport_fee, company_vehicle_id, bien_so, loai_xe_id, loai_xe_khac, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
     .eq('to_location_type', 'du_an').eq('to_location_id', projectId)
     .eq('status', 'chinh_thuc').lte('ngay_ky', periodEnd);
   if (arrErr) throw arrErr;
@@ -92,15 +92,24 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
     }
   }
 
-  // Vận chuyển — CHỈ tính phiếu dùng xe công ty (có company_vehicle_id), gộp theo
-  // TỪNG XE (biển số cụ thể): số chuyến + tổng phí mỗi xe, GIỮ LẠI chi tiết từng
-  // chuyến (ngày, mã PGN, đơn giá) để in ra chứng minh được với khách hàng.
+  // Vận chuyển — mọi phiếu có phí vận chuyển (xe Trường Thịnh hoặc xe thuê ngoài), gộp theo
+  // TỪNG XE (số xe + loại xe): số chuyến + tổng phí mỗi xe, GIỮ LẠI chi tiết từng chuyến
+  // (ngày, mã PGN, phí) và NHÃN "số xe — loại xe" để in ra chứng minh được với khách hàng.
+  const [{ data: vtypes }, { data: cvs }] = await Promise.all([
+    supabase.from('vehicle_types').select('id, name'),
+    supabase.from('company_vehicles').select('id, bien_so, vehicle_types(name)'),
+  ]);
+  const vtName = Object.fromEntries((vtypes ?? []).map(v => [v.id, v.name]));
+  const cvById = Object.fromEntries((cvs ?? []).map(v => [v.id, v]));
   const transportByVehicle = {};
   (arrivals ?? [])
-    .filter(n => n.transport_fee && n.company_vehicle_id && n.ngay_ky >= periodStart && n.ngay_ky <= periodEnd)
+    .filter(n => n.transport_fee && n.ngay_ky >= periodStart && n.ngay_ky <= periodEnd)
     .forEach(n => {
-      const key = n.company_vehicle_id;
-      if (!transportByVehicle[key]) transportByVehicle[key] = { company_vehicle_id: n.company_vehicle_id, soChuyen: 0, thanhTien: 0, trips: [] };
+      const cv = n.company_vehicle_id ? cvById[n.company_vehicle_id] : null;
+      const plate = cv?.bien_so ?? n.bien_so ?? 'chưa rõ số xe';
+      const type = cv?.vehicle_types?.name ?? n.loai_xe_khac ?? vtName[n.loai_xe_id] ?? 'chưa rõ loại';
+      const key = n.company_vehicle_id ?? `${plate}|${type}`;
+      if (!transportByVehicle[key]) transportByVehicle[key] = { company_vehicle_id: n.company_vehicle_id ?? null, label: `${type} — ${plate}`, soChuyen: 0, thanhTien: 0, trips: [] };
       transportByVehicle[key].soChuyen += 1;
       transportByVehicle[key].thanhTien += Number(n.transport_fee);
       transportByVehicle[key].trips.push({ ngay: n.ngay_ky, code: n.code, fee: Number(n.transport_fee) });
