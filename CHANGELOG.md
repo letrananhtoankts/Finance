@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Xe Trường Thịnh và xe thuê ngoài dùng chung cách khai báo
+
+- Phiếu giao nhận: chọn nguồn xe (Trường Thịnh / thuê ngoài). **Số xe**: xe Trường Thịnh chọn trong danh sách 4 biển số, xe thuê ngoài tự gõ. **Loại xe / tải trọng** (hoặc "Khác — khai báo riêng") chọn tự do cho cả hai, vì cùng một xe có thể chở 11 tấn hoặc 6 tấn tùy chuyến. Phí vận chuyển vẫn tự nhập theo dự án.
+- Bill: mỗi dòng "Loại xe — Số xe" theo đúng loại chọn trên phiếu.
+- **Cần chạy SQL** `sql/2026-12-16_xe-loai-tai-trong.sql` (bỏ loại xe cố định của 4 xe, thêm Xe cẩu 11 tấn / 6 tấn).
+
 ## [Chưa phát hành] — Xe Trường Thịnh và xe thuê ngoài trên phiếu giao nhận
 
 - Phiếu giao nhận: mục "Xe vận chuyển" mặc định là **Xe Trường Thịnh** (chọn 1 trong 4 xe: 50H-906.54, 50H-907.80, 50H-768.42 cẩu 11T+6T; 50H-916.67 thùng 6m 1T8). Nếu thuê ngoài: chọn **Loại xe** (hoặc "Khác — khai báo riêng" rồi ghi rõ) và nhập **Số xe**; đơn vị vận chuyển là tùy chọn.

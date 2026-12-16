@@ -107,8 +107,8 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
     .forEach(n => {
       const cv = n.company_vehicle_id ? cvById[n.company_vehicle_id] : null;
       const plate = cv?.bien_so ?? n.bien_so ?? 'chưa rõ số xe';
-      const type = cv?.vehicle_types?.name ?? n.loai_xe_khac ?? vtName[n.loai_xe_id] ?? 'chưa rõ loại';
-      const key = n.company_vehicle_id ?? `${plate}|${type}`;
+      const type = n.loai_xe_khac ?? vtName[n.loai_xe_id] ?? cv?.vehicle_types?.name ?? 'chưa rõ loại';
+      const key = `${plate}|${type}`;
       if (!transportByVehicle[key]) transportByVehicle[key] = { company_vehicle_id: n.company_vehicle_id ?? null, label: `${type} — ${plate}`, soChuyen: 0, thanhTien: 0, trips: [] };
       transportByVehicle[key].soChuyen += 1;
       transportByVehicle[key].thanhTien += Number(n.transport_fee);
