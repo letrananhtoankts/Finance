@@ -7,6 +7,7 @@
 import { initFitScroll } from './fitscroll.js';
 import { roleLabel, signOut, changeOwnPassword, MIN_PASSWORD_LENGTH } from './auth.js';
 import { openModal, closeModal } from './modal.js';
+import { supabase } from './config.js';
 
 // Biểu tượng nét mảnh, mỗi mục một hình riêng để nhận ra ngay (SVG, đổi màu theo chữ).
 const ICON = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -129,6 +130,7 @@ function openChangePasswordModal() {
         msg.innerHTML = '';
         try {
           await changeOwnPassword(cur, n1);
+          try { await supabase.rpc('clear_must_change_pw'); } catch (e) { /* bỏ qua */ }
           msg.innerHTML = '<div class="info-box">Đã đổi mật khẩu thành công.</div>';
           saveBtn.style.display = 'none';
           dlg.querySelector('#pwCancel').textContent = 'Đóng';
@@ -234,6 +236,7 @@ export function initShell(profile) {
     refreshBadge();
   });
   loadRoute(profile);
+  if (profile.must_change_pw) openChangePasswordModal();   // vừa được admin đặt lại mật khẩu tạm
   rememberHash();
   refreshBadge();
 }

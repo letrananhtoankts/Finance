@@ -116,7 +116,7 @@ export async function render(container, profile, isStale = () => false) {
       </div>
       <div id="uError" class="error-box" style="display:none;"></div>
     `;
-    const footerHtml = `<button class="btn secondary" id="uCancel">Hủy</button><button class="btn" id="uSubmit">${isNew ? 'Tạo tài khoản' : 'Lưu thay đổi'}</button>`;
+    const footerHtml = `${isNew ? '' : '<button class="btn secondary" id="uResetPw" style="margin-right:auto;">Đặt lại mật khẩu</button>'}<button class="btn secondary" id="uCancel">Hủy</button><button class="btn" id="uSubmit">${isNew ? 'Tạo tài khoản' : 'Lưu thay đổi'}</button>`;
     const dialog = openModal({ title: isNew ? 'Thêm người dùng' : `Sửa — ${existing.full_name ?? existing.email}`, bodyHtml, footerHtml });
 
     // Ô gõ lọc cho danh sách tick khách hàng / dự án (danh sách dài, khỏi kéo lên xuống)
@@ -134,6 +134,28 @@ export async function render(container, profile, isStale = () => false) {
     });
 
     dialog.querySelector('#uCancel').addEventListener('click', closeModal);
+    dialog.querySelector('#uResetPw')?.addEventListener('click', async () => {
+      const who = existing.full_name ?? loginId(existing.email);
+      if (!confirm(`Đặt lại mật khẩu cho ${who}? Mật khẩu cũ sẽ mất hiệu lực, người này phải đăng nhập bằng mật khẩu tạm rồi tự đổi.`)) return;
+      // Mật khẩu tạm 10 ký tự, bỏ các ký tự dễ nhầm (0/O, 1/l/I)
+      const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const buf = crypto.getRandomValues(new Uint32Array(10));
+      const temp = Array.from(buf, n => chars[n % chars.length]).join('');
+      const { error } = await supabase.rpc('admin_reset_password', { p_user: existing.id, p_password: temp });
+      if (error) { alert('Lỗi đặt lại mật khẩu: ' + error.message); return; }
+      closeModal();
+      openModal({
+        title: 'Đã đặt lại mật khẩu',
+        bodyHtml: `<div class="field"><label>Gửi cho <b>${esc(who)}</b> (ID: <b>${esc(loginId(existing.email))}</b>) — mật khẩu tạm, chỉ hiện một lần:</label>
+          <input type="text" id="tmpPw" value="${temp}" readonly style="font-size:1.2rem;font-weight:700;letter-spacing:1px;"></div>
+          <div class="note-box">Người này đăng nhập bằng mật khẩu tạm; app sẽ tự yêu cầu đổi sang mật khẩu riêng.</div>`,
+        footerHtml: `<button class="btn secondary" id="tmpCopy">Sao chép</button><button class="btn" id="tmpClose">Xong</button>`,
+        onMount: (d) => {
+          d.querySelector('#tmpClose').addEventListener('click', closeModal);
+          d.querySelector('#tmpCopy').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(temp); e.target.textContent = 'Đã chép ✓'; } catch { d.querySelector('#tmpPw').select(); } });
+        },
+      });
+    });
     dialog.querySelector('#uSubmit').addEventListener('click', async () => {
       const full_name = dialog.querySelector('#uFullName').value.trim();
       const role = dialog.querySelector('#uRole').value;
