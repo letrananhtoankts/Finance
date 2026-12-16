@@ -18,14 +18,14 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
 
   const { data: arrivals, error: arrErr } = await supabase
     .from('transfer_notes')
-    .select('id, ngay_ky, code, transport_fee, company_vehicle_id, bien_so, loai_xe_id, loai_xe_khac, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
+    .select('id, ngay_ky, code, transport_fee, company_vehicle_id, bien_so, loai_xe_id, loai_xe_khac, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai)')
     .eq('to_location_type', 'du_an').eq('to_location_id', projectId)
     .eq('status', 'chinh_thuc').lte('ngay_ky', periodEnd);
   if (arrErr) throw arrErr;
 
   const { data: departures, error: depErr } = await supabase
     .from('transfer_notes')
-    .select('id, ngay_ky, code, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
+    .select('id, ngay_ky, code, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai)')
     .eq('from_location_type', 'du_an').eq('from_location_id', projectId)
     .eq('status', 'chinh_thuc').lte('ngay_ky', periodEnd);
   if (depErr) throw depErr;
@@ -40,7 +40,8 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
   }
   for (const note of departures ?? []) {
     for (const item of note.transfer_note_items) {
-      const qty = item.sl_thuc_nhan ?? item.sl_xuat;
+      // Hàng "không phải của Trường Thịnh" trả về kho chưa từng được tính là hàng TT tại dự án → không trừ tồn.
+      const qty = (item.sl_thuc_nhan ?? item.sl_xuat) - (Number(item.qty_tra_lai) || 0);
       if (!qty) continue;
       (events[item.category_id] ??= []).push({ ngay: note.ngay_ky, delta: -qty, code: note.code });
     }

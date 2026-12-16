@@ -46,7 +46,8 @@ const ROUTE_GROUPS = [
   },
   {
     label: 'Kho',
-    routes: [{ key: 'taisan', module: 'taisan', label: 'Tài sản', icon: ICONS.taisan, quick: true }],
+    routes: [{ key: 'taisan', module: 'taisan', label: 'Tài sản', icon: ICONS.taisan, quick: true },
+      { key: 'khotam', module: 'khotam', label: 'Kho tạm', icon: ICONS.taisan, noNav: true }],
   },
   {
     label: 'Quản trị',
