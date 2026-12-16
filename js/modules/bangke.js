@@ -8,6 +8,7 @@ import { computeStatement, saveStatement, findClosedStatement, getPendingAdjustm
 function sourceTypeLabel(type) {
   if (type === 'ton_dau_ky') return 'TỒN ĐẦU KỲ';
   if (type === 'giam_trong_ky') return 'Phát sinh giảm';
+  if (type === 'tra_du') return 'Trả dư — không hoàn tiền';
   return 'Phát sinh tăng';
 }
 

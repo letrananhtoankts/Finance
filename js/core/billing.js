@@ -11,6 +11,7 @@
 
 import { supabase } from './config.js';
 import { daysBetween } from './utils.js';
+import { clampedRentalDays } from './rentalMath.js';
 
 export async function computeStatement(projectId, periodStart, periodEnd) {
   const periodDays = daysBetween(periodStart, periodEnd) + 1;
@@ -77,6 +78,17 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
         note_code: e.code,
       });
       rentalSubtotal += amount;
+    }
+
+    // Dự án trả dư (tồn âm): không hoàn tiền thuê. Tiền thuê thật = đơn giá × Σ max(tồn,0) × ngày.
+    // Phần chênh so với tổng các dòng ở trên được ghi thành 1 dòng riêng để bill vẫn đối chiếu được.
+    const linear = lines.filter(l => l.category_id === categoryId).reduce((s, l) => s + l.thanh_tien, 0);
+    const real = dailyRate * clampedRentalDays(inPeriod, tonDauKy, periodStart, periodEnd);
+    const diff = real - linear;
+    if (Math.abs(diff) > 0.5) {
+      lines.push({ category_id: categoryId, source_type: 'tra_du', ngay: periodEnd,
+        so_ngay: 0, so_luong: 0, don_gia: dailyRate, thanh_tien: diff, note_code: null });
+      rentalSubtotal += diff;
     }
   }
 

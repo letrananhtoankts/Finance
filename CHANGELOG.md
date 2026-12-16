@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Dự án trả dư (tồn âm) không bị trừ tiền bill
+
+- Khi một chủng loại của dự án có tồn âm (trả về nhiều hơn đã nhận), bill tính tiền thuê chủng loại đó bằng 0 cho phần âm, KHÔNG trừ/hoàn tiền cho khách. Tiền thuê = đơn giá × Σ (tồn dương × số ngày).
+- Các dòng phát sinh vẫn hiện đủ để đối chiếu; phần chênh được ghi thành 1 dòng "Trả dư — không hoàn tiền". Bill đã chốt trước đây không đổi.
+- Không cần chạy SQL.
+
 ## [Chưa phát hành] — Bảng dài gọn trong một màn hình
 
 - Mọi bảng có hơn 10 dòng tự có khung cao vừa màn hình, cuộn bên trong bảng; tiêu đề cột luôn dính phía trên. Trang không còn kéo dài vô tận. Áp dụng cho cả máy tính và điện thoại, không đổi dữ liệu.
