@@ -217,9 +217,8 @@ export async function render(container, profile, isStale = () => false, opts = {
           loai_xe_khac = dialog.querySelector('#mLoaiKhac').value.trim() || null;
           if (!loai_xe_khac) { alert('Nhập loại xe khác (ghi rõ).'); return; }
         } else loai_xe_id = lx || null;
-        if (!bien_so) { alert('Nhập số xe.'); return; }
+        if (loai_xe_id && !bien_so) { alert('Nhập số xe.'); return; }
       }
-      if (isCongTy && !company_vehicle_id) { alert('Chọn xe Trường Thịnh.'); return; }
 
       const submitBtn = dialog.querySelector('#mSubmit');
       submitBtn.disabled = true; submitBtn.textContent = 'Đang tạo...';
