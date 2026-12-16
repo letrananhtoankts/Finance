@@ -8,7 +8,7 @@ const fmtQty = (n) => Number(n).toLocaleString('vi-VN');
 export async function render(container, profile, isStale = () => false, opts = {}) {
   const pid = opts.projectId;
   container.innerHTML = '<div class="loading">Đang tải...</div>';
-  const sel = 'ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)';
+  const sel = 'ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai)';
   const [{ data: cats }, { data: arr, error: e1 }, { data: dep, error: e2 }] = await Promise.all([
     supabase.from('categories').select('id, name, unit, group_id, sort_order').order('sort_order', { ascending: true, nullsFirst: false }).order('name'),
     supabase.from('transfer_notes').select(sel).eq('to_location_type', 'du_an').eq('to_location_id', pid).eq('status', 'chinh_thuc'),
@@ -19,7 +19,7 @@ export async function render(container, profile, isStale = () => false, opts = {
 
   const events = [];   // { ngay, cat, delta }
   const push = (notes, sign) => (notes ?? []).forEach(n => (n.transfer_note_items ?? []).forEach(it => {
-    const q = it.sl_thuc_nhan ?? it.sl_xuat;
+    const q = (it.sl_thuc_nhan ?? it.sl_xuat) - (sign < 0 ? (Number(it.qty_tra_lai) || 0) : 0);
     if (q) events.push({ ngay: n.ngay_ky, cat: it.category_id, delta: sign * q });
   }));
   push(arr, 1); push(dep, -1);

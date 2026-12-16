@@ -64,7 +64,7 @@ export function renderApprovalCard(note) {
       ${badge}
     </div>
     <div style="overflow-x:auto;"><table class="approval-table">
-      <thead><tr><th>Tên hàng</th><th>ĐVT</th><th class="num">SL xuất</th><th class="num">SL thực nhận</th><th class="num">Hàng gửi thanh lý</th><th class="num">Hàng gửi trả lại</th><th class="cond">Tình trạng</th></tr></thead>
+      <thead><tr><th>Tên hàng</th><th>ĐVT</th><th class="num">SL xuất</th><th class="num">SL thực nhận</th><th class="num">Hàng hư hỏng</th><th class="num">Không phải của TT</th><th class="cond">Tình trạng</th></tr></thead>
       <tbody>${itemRows}</tbody>
     </table></div>
     ${extraRowSection}

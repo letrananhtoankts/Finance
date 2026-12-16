@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Hàng gửi (kho tạm)
+
+- Phiếu dự án → kho: hai cột đổi tên thành **Hàng hư hỏng** và **Không phải của TT**. Hàng không phải của TT không bị trừ khỏi tồn / tiền thuê của dự án (vì chưa từng là hàng Trường Thịnh ở đó).
+- Tab mới **Hàng gửi** trong từng dự án: 2 bảng Hàng hư hỏng / Không phải của Trường Thịnh (Đã gửi · Đã xử lý · Còn). Admin và Sale bấm **Thanh lý** / **Trả chủ**: nhập số lượng, ngày, ghi chú và **đính kèm ảnh/PDF** (lưu R2 như phiếu giao nhận); có lịch sử xử lý, xóa được nếu nhập nhầm.
+- **Tài sản → Kho tạm** (chỉ xem): tổng hợp theo dự án và theo chủng loại để kho đối chiếu.
+- **Cần chạy SQL** `sql/2026-12-17_hang-gui.sql` (2 bảng mới + phân quyền: Admin/Sale ghi, các vai trò khác chỉ xem).
+
 ## [Chưa phát hành] — Admin đặt lại mật khẩu
 
 - Mục Người dùng → Sửa → nút **Đặt lại mật khẩu**: tạo mật khẩu tạm ngẫu nhiên (hiện một lần, có nút sao chép). Người đó đăng nhập bằng mật khẩu tạm, app tự bật khung **Đổi mật khẩu** bắt họ đặt mật khẩu riêng.

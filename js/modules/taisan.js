@@ -20,6 +20,7 @@ export async function render(container, profile, isStale = () => false) {
           <button class="btn small" id="btnQuyDoi">✂ Quy đổi</button>
           <button class="btn secondary small" id="btnDieuChinh">± Điều chỉnh</button>
         </span>
+        <a class="btn secondary small" href="#/khotam" style="text-decoration:none;">Kho tạm</a>
         <button class="btn secondary small" id="btnLichSu">Lịch sử</button>
       </div>
     </div>

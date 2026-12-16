@@ -11,6 +11,7 @@ const TABS = [
   { key: 'donhang', label: 'Đơn hàng' },
   { key: 'tonkho', label: 'Tồn kho' },
   { key: 'giaonhan', label: 'Giao nhận' },
+  { key: 'hanggui', label: 'Hàng gửi' },
   { key: 'bangke', label: 'Bill', roles: ['admin', 'ke_toan', 'sale', 'bgd', 'dieu_phoi', 'kho'] },
   { key: 'haohut', label: 'Hao hụt' },
   { key: 'hoso', label: 'Hồ sơ' },
