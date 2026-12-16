@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Hai cấp xem: Khách hàng và Dự án
+
+- **Cấp Khách hàng** (`#/doitac?c=…`): tab Dự án | Hồ sơ | Bill | Bảng giá | Thông tin chung. Hồ sơ gom hợp đồng nguyên tắc + hồ sơ từng dự án (bấm mở từng dự án); Bill gom mọi bill của các dự án thuộc khách hàng.
+- **Cấp Dự án** (`#/duan?p=…`): bấm tên dự án mở thẳng trang riêng của dự án — Đơn hàng | Giao nhận | Bill | Hao hụt | Hồ sơ (chỉ hồ sơ dự án) | Giá (chỉ xem giá áp dụng). Nút "Khách hàng: …" quay về cấp khách hàng.
+- Không cần chạy SQL.
+
 ## [Chưa phát hành] — Dự án trả dư (tồn âm) không bị trừ tiền bill
 
 - Khi một chủng loại của dự án có tồn âm (trả về nhiều hơn đã nhận), bill tính tiền thuê chủng loại đó bằng 0 cho phần âm, KHÔNG trừ/hoàn tiền cho khách. Tiền thuê = đơn giá × Σ (tồn dương × số ngày).

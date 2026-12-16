@@ -13,6 +13,7 @@ const TABS = [
   { key: 'bangke', label: 'Bill', roles: ['admin', 'ke_toan', 'sale', 'bgd', 'dieu_phoi', 'kho'] },
   { key: 'haohut', label: 'Hao hụt' },
   { key: 'hoso', label: 'Hồ sơ' },
+  { key: 'giaduan', label: 'Giá' },
 ];
 
 const LV = {
@@ -177,9 +178,10 @@ async function renderProject(container, profile, isStale, pj, tab) {
   container.innerHTML = `
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
       <a href="#/duan" class="btn secondary small" style="text-decoration:none;">← Dự án</a>
+      ${pj.partner_id ? `<a href="#/doitac?c=${pj.partner_id}&tab=duan" class="btn secondary small" style="text-decoration:none;">Khách hàng: ${esc(pj.partners?.name ?? '')}</a>` : ''}
       <h1 style="margin:0;font-size:1.3rem;">${esc(pj.name)}</h1>
     </div>
-    <div style="color:var(--ink-soft);font-size:.86rem;margin:0 0 12px 2px;">${[esc(pj.partners?.name ?? ''), pj.vi_tri ? esc(pj.vi_tri) : '', pj.hop_dong_so ? 'HĐ ' + esc(pj.hop_dong_so) : '', pj.cong_no_ngay != null ? 'Công nợ ' + pj.cong_no_ngay + ' ngày' : ''].filter(Boolean).join(' · ')}</div>
+    <div style="color:var(--ink-soft);font-size:.86rem;margin:0 0 12px 2px;">${[pj.vi_tri ? esc(pj.vi_tri) : '', pj.hop_dong_so ? 'HĐ ' + esc(pj.hop_dong_so) : '', pj.cong_no_ngay != null ? 'Công nợ ' + pj.cong_no_ngay + ' ngày' : ''].filter(Boolean).join(' · ')}</div>
     <div class="ws-tabs">${tabs.map(t => `<a href="#/duan?p=${pj.id}&tab=${t.key}" data-tab="${t.key}" class="${t.key === active ? 'active' : ''}">${t.label}<span class="tab-badge"></span></a>`).join('')}</div>
     <div id="wsBody" class="embedded"><div class="loading">Đang tải...</div></div>`;
   getOverview().then(ov => {
