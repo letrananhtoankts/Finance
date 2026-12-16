@@ -109,7 +109,7 @@ export async function render(container, profile, isStale = () => false, opts = {
   const vehicleLabel = (t) => {
     if (t?.label) return t.label;   // nhãn "số xe — loại xe" đã lưu cùng bill
     const v = companyVehicles.find(x => x.id === t?.company_vehicle_id);
-    return v ? `${v.bien_so} — ${v.vehicle_types?.name ?? 'chưa rõ loại'}` : '(xe đã xóa)';
+    return v ? `${v.vehicle_types?.name ?? 'chưa rõ loại'} — ${v.bien_so}` : '(xe đã xóa)';
   };
 
   function renderHierarchicalRentalRows(lines) {

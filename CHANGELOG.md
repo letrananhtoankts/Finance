@@ -3,7 +3,7 @@
 ## [Chưa phát hành] — Xe Trường Thịnh và xe thuê ngoài trên phiếu giao nhận
 
 - Phiếu giao nhận: mục "Xe vận chuyển" mặc định là **Xe Trường Thịnh** (chọn 1 trong 4 xe: 50H-906.54, 50H-907.80, 50H-768.42 cẩu 11T+6T; 50H-916.67 thùng 6m 1T8). Nếu thuê ngoài: chọn **Loại xe** (hoặc "Khác — khai báo riêng" rồi ghi rõ) và nhập **Số xe**; đơn vị vận chuyển là tùy chọn.
-- Bill: nhóm Vận chuyển liệt kê theo từng xe kèm **số xe — loại xe** và từng chuyến, tính cho cả xe thuê ngoài có ghi phí vận chuyển (trước đây chỉ xe công ty). Bill đã chốt không đổi.
+- Bill: nhóm Vận chuyển liệt kê theo từng xe kèm **loại xe — số xe** và từng chuyến, tính cho cả xe thuê ngoài có ghi phí vận chuyển (trước đây chỉ xe công ty). Bill đã chốt không đổi.
 - **Cần chạy SQL** `sql/2026-12-16_xe-truong-thinh.sql` (thêm cột loại xe khác, 4 xe thật, bỏ xe test chưa dùng).
 
 ## [Chưa phát hành] — Điện thoại / màn hình gập: chữ và khung nhỏ lại ~25%

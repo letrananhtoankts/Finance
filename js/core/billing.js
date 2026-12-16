@@ -109,7 +109,7 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
       const plate = cv?.bien_so ?? n.bien_so ?? 'chưa rõ số xe';
       const type = cv?.vehicle_types?.name ?? n.loai_xe_khac ?? vtName[n.loai_xe_id] ?? 'chưa rõ loại';
       const key = n.company_vehicle_id ?? `${plate}|${type}`;
-      if (!transportByVehicle[key]) transportByVehicle[key] = { company_vehicle_id: n.company_vehicle_id ?? null, label: `${plate} — ${type}`, soChuyen: 0, thanhTien: 0, trips: [] };
+      if (!transportByVehicle[key]) transportByVehicle[key] = { company_vehicle_id: n.company_vehicle_id ?? null, label: `${type} — ${plate}`, soChuyen: 0, thanhTien: 0, trips: [] };
       transportByVehicle[key].soChuyen += 1;
       transportByVehicle[key].thanhTien += Number(n.transport_fee);
       transportByVehicle[key].trips.push({ ngay: n.ngay_ky, code: n.code, fee: Number(n.transport_fee) });
