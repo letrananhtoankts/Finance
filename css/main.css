@@ -324,3 +324,33 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
 .fit-scroll{ overflow:auto; overscroll-behavior:contain; }
 .fit-scroll > table > thead > tr > th{ position:sticky; top:0; z-index:3; background:var(--gray-tint); box-shadow:0 1px 0 var(--line); }
 .fit-scroll > table > thead > tr > th.kh-name{ z-index:4; }
+
+/* ---------- Điện thoại / màn hình gập: chữ và khung nhỏ lại ~25% để một trang chứa nhiều nội dung hơn ---------- */
+@media (max-width:700px){
+  html{ font-size:12px; }
+  body{ font-size:11.5px; line-height:1.4; }
+  input, select, textarea{ font-size:.92rem; padding:6px 9px; }
+  .main{ padding:10px 10px 56px; }
+  .page-head{ margin-bottom:10px; gap:6px; }
+  .page-head h1{ font-size:1.35rem; }
+  .page-head .sub{ font-size:.82rem; margin-top:2px; }
+  h1{ font-size:1.35rem; }
+  td{ padding:7px 8px; font-size:.9rem; }
+  th{ padding:7px 8px; font-size:.78rem; }
+  .panel-body{ padding:9px 10px; }
+  .btn{ padding:7px 14px; min-height:32px; font-size:.9rem; border-radius:7px; }
+  .btn.small{ padding:5px 10px; min-height:28px; font-size:.84rem; }
+  .toolbar{ margin-bottom:8px; gap:8px; }
+  .note-box, .error-box, .info-box{ padding:7px 11px; margin:8px 0; font-size:.88rem; }
+  .empty-state, .loading:not(:has(*)){ padding:20px; }
+  .ws-tabs{ margin-bottom:10px; gap:0; }
+  .ws-tabs a{ padding:7px 12px; font-size:.92rem; }
+  .ws-tabs a{ padding-right:16px; }
+  .todo-bar{ padding:7px 12px; }
+  .stat-card{ padding:10px 12px; }
+  :root{ --topbar-h:46px; }
+  #bottomNav{ height:48px; }
+  #bottomNav a{ font-size:.7rem; gap:1px; }
+  #bottomNav a .ico, #bottomNav a .ico svg{ width:20px; height:20px; }
+  .nav a{ padding:8px 12px; }
+}
