@@ -215,6 +215,14 @@ export function initShell(profile) {
   renderTopbar(profile);
   renderSidebar(profile, currentRouteKey());
   renderBottomNav(currentRouteKey());
+  // Nhớ trang đang xem: mở lại app / đăng nhập lại / link không có phần #... thì quay đúng trang cũ
+  // (F5 thì trình duyệt tự giữ nguyên địa chỉ, mọi trang đều có địa chỉ riêng dạng #/duan?p=…&tab=…).
+  try {
+    const saved = localStorage.getItem('tt_last_hash');
+    if (!window.location.hash.replace('#', '').replace('/', '') && saved && saved.startsWith('#/')) window.location.hash = saved;
+  } catch (e) { /* trình duyệt chặn lưu trữ: bỏ qua */ }
+  const rememberHash = () => { try { if (window.location.hash.startsWith('#/')) localStorage.setItem('tt_last_hash', window.location.hash); } catch (e) { /* bỏ qua */ } };
+  window.addEventListener('hashchange', rememberHash);
   // Link cũ trỏ vào trang đã ẩn (VD #/ với Sale) -> đưa về trang mở đầu.
   const rawHash = window.location.hash.replace(/^#\/?/, '').split('?')[0];
   if (rawHash !== currentRouteKey() && !(rawHash === '' && currentRouteKey() === '')) {
@@ -226,6 +234,7 @@ export function initShell(profile) {
     refreshBadge();
   });
   loadRoute(profile);
+  rememberHash();
   refreshBadge();
 }
 
