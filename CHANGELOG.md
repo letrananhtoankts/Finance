@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Gọn tab Đơn hàng
+
+- Bỏ ô "Chưa đặt so với đơn tổng" ở đầu tab Đơn hàng để các ô tóm tắt không tràn xuống dòng thứ hai trên điện thoại. Không cần SQL.
+
 ## [Chưa phát hành] — Xe Trường Thịnh và xe thuê ngoài dùng chung cách khai báo
 
 - Phiếu giao nhận: chọn nguồn xe (Trường Thịnh / thuê ngoài). **Số xe**: xe Trường Thịnh chọn trong danh sách 4 biển số, xe thuê ngoài tự gõ. **Loại xe / tải trọng** (hoặc "Khác — khai báo riêng") chọn tự do cho cả hai, vì cùng một xe có thể chở 11 tấn hoặc 6 tấn tùy chuyến. Phí vận chuyển vẫn tự nhập theo dự án.

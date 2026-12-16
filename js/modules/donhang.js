@@ -213,7 +213,6 @@ export async function render(container, profile, isStale = () => false, opts = {
           ${stat('Đã cấp về', fmtTon(deliveredTon) + ' tấn', `color:${bar};`)}
           ${stat('Còn lại trong đơn đã đặt', orderedTon > 0 ? fmtTon(orderedTon - inOrderTon) + ' tấn' : '—', orderedTon > 0 && orderedTon - inOrderTon < 0 ? 'color:var(--red);' : '')}
           ${orderedTon > 0 && outOrderTon > 0 ? stat('Cấp ngoài đơn', fmtTon(outOrderTon) + ' tấn', 'color:#6C3483;') : ''}
-          ${stat('Chưa đặt so với đơn tổng', fmtTon(Math.max(0, totalNeed - orderedTon)) + ' tấn')}
         </div>
         <div style="height:10px; background:var(--gray-tint); border-radius:5px; overflow:hidden;"><div style="height:100%; width:${Math.min(100, usedPct)}%; background:${bar};"></div></div>
         <div style="font-size:.76rem; color:var(--ink-soft); margin-top:4px;">${orderedTon > 0 ? `Hàng thuộc đơn đã cấp ${usedPct.toFixed(0)}% so với tổng đơn đã đặt ` : ''}${chip(lv)}</div>
