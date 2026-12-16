@@ -1,7 +1,8 @@
 // js/modules/doitac.js
 // Khách hàng & dự án.
 //   #/doitac                      -> danh sách khách hàng (tìm kiếm)
-//   #/doitac?c=<id>&tab=duan|gia|chung  -> trang 1 khách hàng: tab Dự án | Bảng giá | Thông tin chung
+//   #/doitac?c=<id>&tab=duan|hoso|bill|gia|chung  -> CẤP KHÁCH HÀNG: Dự án | Hồ sơ (cả các dự án) | Bill (cả các dự án) | Bảng giá | Thông tin chung
+//   Bấm 1 dự án -> sang CẤP DỰ ÁN (#/duan?p=<id>): Đơn hàng | Giao nhận | Bill | Hao hụt | Hồ sơ | Giá — chỉ nội dung của dự án đó.
 // Bảng giá = 1 bảng: cột Giá mặc định + cột các dự án có giá riêng; bấm ô để sửa (Admin/Kế toán).
 import { mountDocs } from '../core/documents.js';
 import { supabase } from '../core/config.js';
@@ -105,7 +106,7 @@ export async function render(container, profile, isStale = () => false) {
       return;
     }
     const projs = projects.filter(pr => pr.partner_id === partner.id);
-    const tabs = [['duan', `Dự án (${projs.length})`], ['gia', 'Bảng giá'], ['hoso', 'Hồ sơ'], ['chung', 'Thông tin chung']];
+    const tabs = [['duan', `Dự án (${projs.length})`], ['hoso', 'Hồ sơ'], ['bill', 'Bill'], ['gia', 'Bảng giá'], ['chung', 'Thông tin chung']];
     const active = tabs.some(t => t[0] === tab) ? tab : 'duan';
     container.innerHTML = `
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
@@ -120,10 +121,8 @@ export async function render(container, profile, isStale = () => false) {
     const body = container.querySelector('#pgBody');
 
     if (active === 'chung') { drawInfo(body, partner); return; }
-    if (active === 'hoso') {
-      mountDocs(body, { title: 'Hợp đồng nguyên tắc' + (partner.hop_dong_so ? ' — số ' + partner.hop_dong_so : ''), loai: 'hop_dong_nguyen_tac', scope: { partner_id: partner.id }, profile, hint: 'Chưa có hợp đồng nguyên tắc nào được tải lên cho khách hàng này.' });
-      return;
-    }
+    if (active === 'hoso') { await drawAllDocs(body, partner, projs); return; }
+    if (active === 'bill') { await drawBills(body, partner, projs); return; }
 
     // Giá + Sale cần dữ liệu giá / phân công
     const salesPromise = isAdmin
@@ -138,6 +137,62 @@ export async function render(container, profile, isStale = () => false) {
     if (active === 'gia') drawPrices(body, partner, projs, rates); else drawProjects(body, partner, projs, rates, sale);
   }
 
+  // ---- Tab Hồ sơ của KHÁCH HÀNG: hợp đồng nguyên tắc + hồ sơ của TẤT CẢ dự án ----
+  async function drawAllDocs(body, partner, projs) {
+    body.innerHTML = `<div id="dcNt"></div>
+      <h3 style="margin:18px 0 6px;">Hồ sơ theo dự án <span style="font-weight:400;color:var(--ink-soft);font-size:.85rem;">(${projs.length} dự án — bấm để mở)</span></h3>
+      <div id="dcPj">${projs.length ? '<div class="loading">Đang tải...</div>' : '<div class="empty-state">Khách hàng chưa có dự án nào.</div>'}</div>`;
+    mountDocs(body.querySelector('#dcNt'), { title: 'Hợp đồng nguyên tắc' + (partner.hop_dong_so ? ' — số ' + partner.hop_dong_so : ''), loai: 'hop_dong_nguyen_tac', scope: { partner_id: partner.id }, profile, hint: 'Chưa có hợp đồng nguyên tắc nào được tải lên cho khách hàng này.' });
+    if (!projs.length) return;
+    const ids = projs.map(p => p.id);
+    const [{ data: docs }, { data: orders }] = await Promise.all([
+      supabase.from('documents').select('project_id').in('project_id', ids),
+      supabase.from('project_orders').select('id, project_id, order_no, ngay_dat').in('project_id', ids).order('order_no'),
+    ]);
+    if (isStale()) return;
+    const cnt = {}; (docs ?? []).forEach(d => { cnt[d.project_id] = (cnt[d.project_id] ?? 0) + 1; });
+    const host = body.querySelector('#dcPj');
+    host.innerHTML = projs.map(pr => `<details data-pj="${pr.id}" style="border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-bottom:8px;padding:10px 14px;">
+        <summary style="cursor:pointer;"><b>${esc(pr.name)}</b> <span style="color:var(--ink-soft);font-size:.82rem;">· ${cnt[pr.id] ? cnt[pr.id] + ' file' : 'chưa có file'}</span></summary>
+        <div class="pj-docs" style="margin-top:10px;"></div></details>`).join('');
+    host.querySelectorAll('details').forEach(d => d.addEventListener('toggle', async () => {
+      if (!d.open || d.dataset.done) return; d.dataset.done = '1';
+      const pr = projs.find(x => x.id === d.dataset.pj);
+      const box = d.querySelector('.pj-docs');
+      box.innerHTML = '<div data-hd></div>' + (orders ?? []).filter(o => o.project_id === pr.id).map(o => `<div data-ord="${o.id}"></div>`).join('');
+      await mountDocs(box.querySelector('[data-hd]'), { title: `Hợp đồng dự án${pr.hop_dong_so ? ' — số ' + pr.hop_dong_so : ''}`, loai: 'hop_dong_du_an', scope: { project_id: pr.id }, profile, hint: 'Chưa có hợp đồng dự án.' });
+      for (const o of (orders ?? []).filter(x => x.project_id === pr.id)) {
+        await mountDocs(box.querySelector(`[data-ord="${o.id}"]`), { title: `Đơn số ${o.order_no}${o.ngay_dat ? ' · ' + fmtDate(o.ngay_dat) : ''}`, loai: 'don_hang', scope: { project_id: pr.id, order_id: o.id }, profile, hint: 'Chưa có scan đơn hàng.' });
+      }
+    }));
+  }
+
+  // ---- Tab Bill của KHÁCH HÀNG: bill của tất cả dự án ----
+  async function drawBills(body, partner, projs) {
+    if (!projs.length) { body.innerHTML = '<div class="empty-state">Khách hàng chưa có dự án nào.</div>'; return; }
+    const { data, error } = await supabase.from('billing_statements')
+      .select('id, project_id, tong_phat_sinh, vat_amount, total, status, cong_no_status, paid_at, created_at, billing_periods(period_start, period_end)')
+      .in('project_id', projs.map(p => p.id)).order('created_at', { ascending: false });
+    if (isStale()) return;
+    if (error) { body.innerHTML = `<div class="error-box">${esc(error.message)}</div>`; return; }
+    const nameOf = (id) => projs.find(p => p.id === id)?.name ?? '—';
+    const rows = (data ?? []).map(b => {
+      const per = b.billing_periods;
+      const st = b.status !== 'closed' ? 'Nháp' : b.cong_no_status === 'da_thu' ? 'Đã thu' : b.cong_no_status === 'qua_han' ? '<span style="color:var(--red-dark);font-weight:600;">Quá hạn</span>' : 'Chờ thu';
+      return `<tr style="cursor:pointer;" data-go="${b.project_id}">
+        <td><a href="#/duan?p=${b.project_id}&tab=bangke" class="cell-link"><b>${esc(nameOf(b.project_id))}</b></a><div style="font-size:.74rem;color:var(--ink-soft);">${per ? fmtDate(per.period_start) + ' → ' + fmtDate(per.period_end) : fmtDate(b.created_at)}</div></td>
+        <td class="num"><b>${fmtVND(b.total)}</b></td><td>${st}</td>
+        <td class="num hide-sm">${fmtVND(b.tong_phat_sinh)}</td><td class="num hide-sm">${fmtVND(b.vat_amount)}</td></tr>`;
+    }).join('');
+    const sum = (data ?? []).filter(b => b.status === 'closed').reduce((t, b) => t + Number(b.total || 0), 0);
+    body.innerHTML = `
+      <div style="margin-bottom:10px;font-size:.9rem;">${(data ?? []).length} bill · tổng đã chốt: <b>${fmtVND(sum)}</b></div>
+      <div class="panel"><div class="panel-body" style="padding:0"><table>
+        <thead><tr><th>Dự án · Kỳ</th><th class="num">Tổng cộng</th><th>Trạng thái</th><th class="num hide-sm">Phát sinh</th><th class="num hide-sm">VAT</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="5" class="empty-state">Chưa có bill nào của khách hàng này. Tạo bill trong từng dự án (tab Bill).</td></tr>'}</tbody></table></div></div>`;
+    body.querySelectorAll('tr[data-go]').forEach(tr => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) window.location.hash = `#/duan?p=${tr.dataset.go}&tab=bangke`; }));
+  }
+
   // ---- Tab Dự án ----
   function drawProjects(body, partner, projs, { ovrMap }, { sales, assigns, partnerSales }) {
     const nameOf = (id) => { const u = sales.find(x => x.id === id); return u ? (u.full_name || u.email) : '?'; };
@@ -148,12 +203,12 @@ export async function render(container, profile, isStale = () => false) {
         const own = assigns.filter(a => a.project_id === pr.id).map(a => nameOf(a.user_id));
         const nOvr = Object.keys(ovrMap[pr.id] ?? {}).length;
         return `<tr>
-          <td><b>${esc(pr.name)}</b> ${canEditInfo ? `<a href="#" data-edit-pj="${pr.id}" style="font-size:.78rem;">sửa</a>` : ''}<div style="font-size:.74rem;color:var(--ink-soft);">${esc([pr.code, pr.vi_tri].filter(Boolean).join(' · '))}</div></td>
+          <td><a href="#/duan?p=${pr.id}" class="cell-link"><b>${esc(pr.name)}</b></a> ${canEditInfo ? `<a href="#" data-edit-pj="${pr.id}" style="font-size:.78rem;">sửa</a>` : ''}<div style="font-size:.74rem;color:var(--ink-soft);">${esc([pr.code, pr.vi_tri].filter(Boolean).join(' · '))}</div></td>
           <td class="hide-sm">${pr.hop_dong_so ? esc(pr.hop_dong_so) : '<span style="color:var(--ink-soft);">—</span>'}${pr.cong_no_ngay != null ? `<div style="font-size:.74rem;color:var(--ink-soft);">Công nợ ${pr.cong_no_ngay} ngày</div>` : ''}</td>
           <td class="hide-sm">${isAdmin ? `${own.length ? esc(own.join(', ')) : '<span style="color:var(--ink-soft);">—</span>'} <a href="#" data-edit-sale="${pr.id}" style="font-size:.8rem;">đổi</a>` : '<span style="color:var(--ink-soft);">—</span>'}</td>
           <td style="white-space:nowrap;">${nOvr ? `<b style="color:var(--red-dark);">${nOvr} giá riêng</b>` : '<span style="color:var(--ink-soft);">Theo giá mặc định</span>'}</td>
           <td class="hide-sm" style="white-space:nowrap;">${pr.status === 'active' ? 'Đang hoạt động' : esc(pr.status ?? '')}</td>
-          <td style="text-align:right;white-space:nowrap;"><a href="#/doitac?c=${partner.id}&tab=gia&show=${pr.id}">Xem giá →</a></td></tr>`;
+          <td style="text-align:right;white-space:nowrap;"><a href="#/duan?p=${pr.id}">Mở dự án →</a></td></tr>`;
       }).join('') || '<tr><td colspan="6" class="empty-state">Không có dự án nào khớp</td></tr>';
       body.querySelectorAll('[data-edit-pj]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openProjectModal(partner, projs.find(p => p.id === a.dataset.editPj)); }));
       body.querySelectorAll('[data-edit-sale]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openSaleModal(partner, projs.find(p => p.id === a.dataset.editSale), { sales, assigns }); }));
