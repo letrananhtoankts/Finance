@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Admin đặt lại mật khẩu
+
+- Mục Người dùng → Sửa → nút **Đặt lại mật khẩu**: tạo mật khẩu tạm ngẫu nhiên (hiện một lần, có nút sao chép). Người đó đăng nhập bằng mật khẩu tạm, app tự bật khung **Đổi mật khẩu** bắt họ đặt mật khẩu riêng.
+- **Cần chạy SQL** `sql/2026-12-16_dat-lai-mat-khau.sql` (thêm cột cờ + 2 hàm; chỉ admin gọi được hàm đặt lại).
+
 ## [Chưa phát hành] — Nhớ trang đang xem
 
 - Mọi trang (khách hàng, từng tab, dự án, từng tab dự án) đều có địa chỉ riêng nên F5 giữ nguyên trang. Thêm: app nhớ trang cuối cùng đã xem — mở lại app, đăng nhập lại hoặc vào link không có phần `#…` thì về đúng trang đó thay vì Tổng quan. Đăng xuất thì xóa. Không cần SQL.
