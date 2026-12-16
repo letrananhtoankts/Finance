@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Gộp tab "Dự án" vào "Khách hàng & dự án"
+
+- Bỏ tab "Dự án" ở menu. Trang "Khách hàng & dự án" nay có luôn khung **Cần xử lý** (phiếu chờ, hao hụt quá hạn, sắp hết đơn…) và các cột **Đơn hàng** (mức hết đơn), **Phiếu chờ**, **Hao hụt chờ KH** cho từng khách hàng; sắp xếp khách/dự án cần xử lý lên đầu.
+- Trong khách hàng, bảng dự án cũng có 3 cột trạng thái đó. Ô tìm kiếm tìm được cả theo tên dự án.
+- Số báo đỏ chuyển sang mục "Khách hàng & dự án"; Sale mở app vào thẳng mục này. Link cũ `#/duan` tự chuyển về đây.
+- Không cần chạy SQL.
+
 ## [Chưa phát hành] — Hai cấp xem: Khách hàng và Dự án
 
 - **Cấp Khách hàng** (`#/doitac?c=…`): tab Dự án | Hồ sơ | Bill | Bảng giá | Thông tin chung. Hồ sơ gom hợp đồng nguyên tắc + hồ sơ từng dự án (bấm mở từng dự án); Bill gom mọi bill của các dự án thuộc khách hàng.
