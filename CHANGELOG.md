@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Điện thoại / màn hình gập: chữ và khung nhỏ lại ~25%
+
+- Chỉ áp dụng khi màn hình ≤ 700px (điện thoại, màn gập); máy tính giữ nguyên. Chữ, ô bảng, nút, thanh tab, thanh trên/dưới đều gọn hơn nên một trang chứa nhiều dòng hơn.
+- Bảng trên điện thoại chỉ cần hơn 5 dòng là tự có khung cuộn riêng theo chiều cao màn hình (trước là 10 dòng), tiêu đề cột vẫn dính.
+- Không cần chạy SQL.
+
 ## [Chưa phát hành] — Gộp tab "Dự án" vào "Khách hàng & dự án"
 
 - Bỏ tab "Dự án" ở menu. Trang "Khách hàng & dự án" nay có luôn khung **Cần xử lý** (phiếu chờ, hao hụt quá hạn, sắp hết đơn…) và các cột **Đơn hàng** (mức hết đơn), **Phiếu chờ**, **Hao hụt chờ KH** cho từng khách hàng; sắp xếp khách/dự án cần xử lý lên đầu.

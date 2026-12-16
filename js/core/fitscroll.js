@@ -22,15 +22,15 @@ function wrapperFor(table) {
 function size(w) {
   const phone = window.innerWidth <= 768;
   const top = w.getBoundingClientRect().top + window.scrollY;
-  const room = window.innerHeight - top - (phone ? 90 : 20);
-  w.style.maxHeight = Math.max(320, room) + 'px';
+  const room = window.innerHeight - top - (phone ? 64 : 20);
+  w.style.maxHeight = Math.max(phone ? 220 : 320, room) + 'px';
 }
 
 function scan(root) {
   root.querySelectorAll('table').forEach(t => {
     if (t.closest('.modal-dialog, .no-fit')) return;
     if (t.parentElement?.classList.contains('fit-scroll')) { size(t.parentElement); return; }
-    if (rowCount(t) <= ROW_MIN) return;
+    if (rowCount(t) <= (window.innerWidth <= 700 ? 5 : ROW_MIN)) return;
     size(wrapperFor(t));
   });
 }
