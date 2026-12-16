@@ -26,6 +26,7 @@ export function requireRole(profile, allowedRoles) {
 }
 
 export async function signOut() {
+  try { localStorage.removeItem('tt_last_hash'); } catch (e) { /* bỏ qua */ }
   await supabase.auth.signOut();
   window.location.href = 'login.html';
 }

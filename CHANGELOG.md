@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Nhớ trang đang xem
+
+- Mọi trang (khách hàng, từng tab, dự án, từng tab dự án) đều có địa chỉ riêng nên F5 giữ nguyên trang. Thêm: app nhớ trang cuối cùng đã xem — mở lại app, đăng nhập lại hoặc vào link không có phần `#…` thì về đúng trang đó thay vì Tổng quan. Đăng xuất thì xóa. Không cần SQL.
+
 ## [Chưa phát hành] — Gọn tab Đơn hàng
 
 - Bỏ ô "Chưa đặt so với đơn tổng" ở đầu tab Đơn hàng để các ô tóm tắt không tràn xuống dòng thứ hai trên điện thoại. Không cần SQL.
