@@ -88,21 +88,18 @@ export async function render(container, profile, isStale = () => false, opts = {
       <div class="field"><label>Xe vận chuyển</label>
         <select id="mVanChuyenType">
           <option value="congty">Xe Trường Thịnh</option>
-          <option value="ngoai">Xe thuê ngoài (tự khai báo loại xe + số xe)</option>
+          <option value="ngoai">Xe thuê ngoài (tự đánh số xe)</option>
         </select>
       </div>
-      <div class="field" id="mCongTyFields">
-        <label>Chọn xe Trường Thịnh</label>
-        <select id="mCompanyVehicle"><option value="">— Chọn —</option>${companyVehicles.map(v => `<option value="${v.id}">${esc(v.bien_so)} — ${esc(v.vehicle_types?.name ?? 'chưa rõ loại')}</option>`).join('')}</select>
-      </div>
-      <div id="mNgoaiFields" style="display:none;">
-        <div class="field-row" style="grid-template-columns:1fr 1fr;">
-          <div class="field"><label>Loại xe</label><select id="mLoaiXe"><option value="">— Chọn —</option>${vehicleTypes.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}<option value="khac">Khác (khai báo riêng)</option></select></div>
-          <div class="field"><label>Số xe</label><input type="text" id="mBienSo" list="mBienSoList" placeholder="50E-123.45"><datalist id="mBienSoList"></datalist></div>
+      <div class="field-row" style="grid-template-columns:1fr 1fr;">
+        <div class="field"><label>Số xe</label>
+          <select id="mCompanyVehicle"><option value="">— Chọn xe —</option>${companyVehicles.map(v => `<option value="${v.id}">${esc(v.bien_so)}</option>`).join('')}</select>
+          <input type="text" id="mBienSo" list="mBienSoList" placeholder="VD: 50E-123.45" style="display:none;"><datalist id="mBienSoList"></datalist>
         </div>
-        <div class="field" id="mLoaiKhacWrap" style="display:none;"><label>Loại xe khác — ghi rõ</label><input type="text" id="mLoaiKhac" placeholder="VD: Xe cẩu 25T"></div>
-        <div class="field"><label>Đơn vị vận chuyển (nếu có)</label><select id="mNhaXe"><option value="">— Không chọn —</option>${carriers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+        <div class="field"><label>Loại xe / tải trọng</label><select id="mLoaiXe"><option value="">— Chọn —</option>${vehicleTypes.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}<option value="khac">Khác (khai báo riêng)</option></select></div>
       </div>
+      <div class="field" id="mLoaiKhacWrap" style="display:none;"><label>Loại xe khác — ghi rõ</label><input type="text" id="mLoaiKhac" placeholder="VD: Xe cẩu 25T"></div>
+      <div class="field" id="mNhaXeWrap" style="display:none;"><label>Đơn vị vận chuyển (nếu có)</label><select id="mNhaXe"><option value="">— Không chọn —</option>${carriers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
       <div class="field"><label>Phí vận chuyển (chỉ tính khi Nơi nhập là dự án — nơi nhận hàng sẽ trả phí này)</label><input type="number" id="mTransportFee" placeholder="VD: 5000000"></div>
 
       </details>
@@ -154,8 +151,9 @@ export async function render(container, profile, isStale = () => false, opts = {
 
     dialog.querySelector('#mVanChuyenType').addEventListener('change', (e) => {
       const isCongTy = e.target.value === 'congty';
-      dialog.querySelector('#mNgoaiFields').style.display = isCongTy ? 'none' : 'block';
-      dialog.querySelector('#mCongTyFields').style.display = isCongTy ? 'block' : 'none';
+      dialog.querySelector('#mCompanyVehicle').style.display = isCongTy ? '' : 'none';
+      dialog.querySelector('#mBienSo').style.display = isCongTy ? 'none' : '';
+      dialog.querySelector('#mNhaXeWrap').style.display = isCongTy ? 'none' : 'block';
     });
     dialog.querySelector('#mLoaiXe').addEventListener('change', (e) => {
       dialog.querySelector('#mLoaiKhacWrap').style.display = e.target.value === 'khac' ? 'block' : 'none';
@@ -204,21 +202,20 @@ export async function render(container, profile, isStale = () => false, opts = {
       // Xe công ty (tự vận chuyển) hoặc nhà xe ngoài — 2 lựa chọn loại trừ nhau
       const isCongTy = dialog.querySelector('#mVanChuyenType').value === 'congty';
       let nha_xe_id = null, bien_so = null, loai_xe_id = null, company_vehicle_id = null, loai_xe_khac = null;
+      // Loại xe / tải trọng: chung cho cả xe Trường Thịnh và xe thuê ngoài
+      const lx = dialog.querySelector('#mLoaiXe').value;
+      if (lx === 'khac') {
+        loai_xe_khac = dialog.querySelector('#mLoaiKhac').value.trim() || null;
+        if (!loai_xe_khac) { alert('Nhập loại xe khác (ghi rõ).'); return; }
+      } else loai_xe_id = lx || null;
       if (isCongTy) {
         company_vehicle_id = dialog.querySelector('#mCompanyVehicle').value || null;
-        const vehicle = companyVehicles.find(v => v.id === company_vehicle_id);
-        bien_so = vehicle?.bien_so ?? null;
-        loai_xe_id = vehicle?.loai_xe_id ?? null;
+        bien_so = companyVehicles.find(v => v.id === company_vehicle_id)?.bien_so ?? null;
       } else {
         nha_xe_id = dialog.querySelector('#mNhaXe').value || null;
-        bien_so = dialog.querySelector('#mBienSo').value || null;
-        const lx = dialog.querySelector('#mLoaiXe').value;
-        if (lx === 'khac') {
-          loai_xe_khac = dialog.querySelector('#mLoaiKhac').value.trim() || null;
-          if (!loai_xe_khac) { alert('Nhập loại xe khác (ghi rõ).'); return; }
-        } else loai_xe_id = lx || null;
-        if (loai_xe_id && !bien_so) { alert('Nhập số xe.'); return; }
+        bien_so = dialog.querySelector('#mBienSo').value.trim() || null;
       }
+      if (loai_xe_id && !bien_so || loai_xe_khac && !bien_so) { alert('Nhập / chọn số xe.'); return; }
 
       const submitBtn = dialog.querySelector('#mSubmit');
       submitBtn.disabled = true; submitBtn.textContent = 'Đang tạo...';
