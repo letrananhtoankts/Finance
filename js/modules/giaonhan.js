@@ -420,8 +420,26 @@ export async function render(container, profile, isStale = () => false, opts = {
                  <span>Vận chuyển: <b>${note.company_vehicle_id ? '🚚 Xe Trường Thịnh' : esc(carriers.find(c => c.id === note.nha_xe_id)?.name ?? note.nha_xe ?? 'Xe thuê ngoài')}</b> · Số xe <b>${esc(note.bien_so ?? '—')}</b> · ${esc(note.loai_xe_khac ?? vehicleTypes.find(v => v.id === note.loai_xe_id)?.name ?? '—')}${note.transport_fee ? ` · Phí: <b>${Number(note.transport_fee).toLocaleString('vi-VN')} đ</b>` : ''}</span>`,
     });
 
-    const footerHtml = `<button class="btn secondary" id="dCopyLink">🔗 Copy link chia sẻ</button>`;
+    const canDel = ['admin', 'kho'].includes(profile.role);
+    const footerHtml = `<button class="btn secondary" id="dCopyLink">🔗 Copy link chia sẻ</button>`
+      + (canDel ? `<button class="btn secondary" id="dDelete" style="color:var(--red-dark); margin-left:auto;">🗑 Xóa phiếu</button>` : '');
     const dialog = openModal({ title: `Phiếu ${note.code}`, bodyHtml: cardHtml, footerHtml, wide: true });
+
+    dialog.querySelector('#dDelete')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      if (!confirm(`Xóa phiếu ${note.code}?\nSố liệu tồn / tiền thuê của dự án sẽ tính lại như chưa có phiếu này. Không hoàn tác được.`)) return;
+      btn.disabled = true; btn.textContent = 'Đang xóa...';
+      const { data, error } = await supabase.rpc('xoa_phieu_giao_nhan', { p_id: note.id });
+      if (error) {
+        btn.disabled = false; btn.textContent = '🗑 Xóa phiếu';
+        alert(`Không xóa được: ${error.message}`);
+        return;
+      }
+      const { deleteFromWorker } = await import('../core/attachments.js');
+      (data?.r2_keys ?? []).forEach(k => deleteFromWorker(k));
+      closeModal();
+      loadPhieu();
+    });
 
     dialog.querySelector('#dCopyLink').addEventListener('click', async () => {
       const url = `${window.location.origin}${window.location.pathname}#/giaonhan?note=${note.id}`;
