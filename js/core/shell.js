@@ -243,7 +243,22 @@ export function initShell(profile) {
 }
 
 // Số việc "Cần xử lý" hiện trên mục Dự án (thanh bên + thanh dưới điện thoại). Lỗi thì bỏ qua, không ảnh hưởng trang.
+async function refreshDelBadge() {
+  try {
+    if (!allRoutes().some(r => r.key === 'giaonhan')) return;
+    const { count } = await supabase.from('transfer_note_deleted_log').select('id', { count: 'exact', head: true }).eq('kho_da_nam', false);
+    document.querySelectorAll('[data-route="giaonhan"]').forEach(a => {
+      let b = a.querySelector('.nav-badge');
+      if (!count) { b?.remove(); return; }
+      if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; (a.querySelector('.ico') ?? a).appendChild(b); }
+      b.textContent = count > 99 ? '99+' : count;
+    });
+  } catch (e) { /* bỏ qua */ }
+}
+window.addEventListener('tt-refresh-badge', () => refreshDelBadge());
+
 async function refreshBadge() {
+  refreshDelBadge();
   try {
     if (!allRoutes().some(r => r.key === 'doitac')) return;
     const { getOverview } = await import('../modules/duan.js');
