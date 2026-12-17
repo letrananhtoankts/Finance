@@ -2,10 +2,11 @@
 
 ## [Chưa phát hành] — Xóa phiếu giao nhận
 
-- Mở phiếu giao nhận → nút **🗑 Xóa phiếu** (Admin, Kho) để xóa phiếu nhập sai; có hỏi xác nhận. Xóa luôn dòng hàng và ảnh đính kèm; tồn / tiền thuê của dự án tự tính lại như chưa có phiếu.
+- Mở phiếu giao nhận → nút **🗑 Xóa phiếu** (Admin, Kho, Sale — Sale chỉ phiếu của khách/dự án mình) để xóa phiếu nhập sai; có hỏi xác nhận. Xóa luôn dòng hàng và ảnh đính kèm; tồn / tiền thuê của dự án tự tính lại như chưa có phiếu. Áp dụng cho cả phiếu Chính thức (đã duyệt 2 bước).
+- **Sale xóa thì Kho/Admin được báo:** hộp đỏ "Sale đã xóa N phiếu giao nhận" (số phiếu, dự án, người xóa, giờ xóa, nội dung phiếu) ở đầu trang Giao nhận + số đỏ trên menu Giao nhận, cho tới khi bấm **Đã nắm tất cả**.
 - Phiếu đã nằm trong bill thuê, biên bản hao hụt, ghi nhận trả dư hoặc quy đổi chủng loại thì **không xóa được** (báo rõ lý do) để không lệch số đã chốt.
-- Mỗi phiếu bị xóa được lưu 1 dòng nhật ký (số phiếu, nội dung, người xóa, giờ xóa), chỉ Admin xem được.
-- **Cần chạy SQL** `sql/2026-12-17_xoa-phieu-giao-nhan.sql`.
+- Mọi phiếu bị xóa đều lưu nhật ký (Admin và Kho xem được).
+- **Cần chạy SQL** `sql/2026-12-17_xoa-phieu-giao-nhan.sql` (chạy lại bản mới nếu đã chạy bản cũ).
 
 ## [Chưa phát hành] — Hàng gửi (kho tạm)
 

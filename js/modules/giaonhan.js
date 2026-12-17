@@ -12,6 +12,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       <div><h1>Giao nhận</h1><div class="sub">Theo dõi theo từng phiếu, xác nhận trong 3 ngày làm việc</div></div>
       <button class="btn" id="btnNewPhieu">+ Tạo phiếu giao nhận mới</button>
     </div>
+    <div id="gnDeleted"></div>
     <div id="gnNav"></div>
     <div class="note-box">Xác nhận thực nhận: mặc định bằng đúng số hàng xuất, sửa dòng nào bị lệch. Nhận thêm chủng loại không có trong phiếu gốc thì khai báo ở "Dòng phát sinh khi nhận".</div>
     <div id="phieuList" class="loading">Đang tải...</div>
@@ -56,6 +57,30 @@ export async function render(container, profile, isStale = () => false, opts = {
     if (note.project_id) return projects.find(p => p.id === note.project_id)?.name ?? '(?)';
     return '(?)';
   }
+
+  // Kho/Admin: hộp "Phiếu đã bị xóa" khi Sale xóa phiếu, cho tới khi bấm "Đã nắm"
+  async function loadDeletedBox() {
+    const box = container.querySelector('#gnDeleted');
+    if (!box || !['admin', 'kho'].includes(profile.role)) return;
+    const { data } = await supabase.from('transfer_note_deleted_log').select('*').eq('kho_da_nam', false).order('deleted_at', { ascending: false }).limit(50);
+    if (isStale()) return;
+    const rows = data ?? [];
+    if (!rows.length) { box.innerHTML = ''; return; }
+    const fmtAt = (t) => new Date(t).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const sum = (r) => (r.items ?? []).map(i => `${esc(catName(i.category_id))}: ${Number(i.sl_thuc_nhan ?? i.sl_xuat)}`).join(' · ');
+    box.innerHTML = `<div class="panel" style="margin-bottom:14px; border-left:4px solid var(--red);">
+      <div class="panel-head"><h3>⚠ Sale đã xóa ${rows.length} phiếu giao nhận</h3><button class="btn small" id="gnNam">Đã nắm tất cả</button></div>
+      <div class="panel-body" style="padding:0"><table><thead><tr><th>Số phiếu</th><th>Dự án</th><th>Người xóa</th><th>Lúc</th><th class="hide-sm">Nội dung phiếu đã xóa</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.du_an_name ?? '—')}</td><td>${esc(r.deleted_by_name ?? '—')}</td><td>${fmtAt(r.deleted_at)}</td><td class="hide-sm">${sum(r)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    box.querySelector('#gnNam').addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      const { error } = await supabase.rpc('kho_da_nam_phieu_xoa', { p_ids: rows.map(r => r.id) });
+      if (error) { alert(`Lỗi: ${error.message}`); e.currentTarget.disabled = false; return; }
+      loadDeletedBox();
+      window.dispatchEvent(new Event('tt-refresh-badge'));
+    });
+  }
+  loadDeletedBox();
 
   container.querySelector('#btnNewPhieu').addEventListener('click', () => openNewPhieuModal());
 
@@ -240,6 +265,7 @@ export async function render(container, profile, isStale = () => false, opts = {
 
       closeModal();
       loadPhieu();
+      loadDeletedBox();
     });
   }
 
@@ -420,14 +446,14 @@ export async function render(container, profile, isStale = () => false, opts = {
                  <span>Vận chuyển: <b>${note.company_vehicle_id ? '🚚 Xe Trường Thịnh' : esc(carriers.find(c => c.id === note.nha_xe_id)?.name ?? note.nha_xe ?? 'Xe thuê ngoài')}</b> · Số xe <b>${esc(note.bien_so ?? '—')}</b> · ${esc(note.loai_xe_khac ?? vehicleTypes.find(v => v.id === note.loai_xe_id)?.name ?? '—')}${note.transport_fee ? ` · Phí: <b>${Number(note.transport_fee).toLocaleString('vi-VN')} đ</b>` : ''}</span>`,
     });
 
-    const canDel = ['admin', 'kho'].includes(profile.role);
+    const canDel = ['admin', 'kho', 'sale'].includes(profile.role);
     const footerHtml = `<button class="btn secondary" id="dCopyLink">🔗 Copy link chia sẻ</button>`
       + (canDel ? `<button class="btn secondary" id="dDelete" style="color:var(--red-dark); margin-left:auto;">🗑 Xóa phiếu</button>` : '');
     const dialog = openModal({ title: `Phiếu ${note.code}`, bodyHtml: cardHtml, footerHtml, wide: true });
 
     dialog.querySelector('#dDelete')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
-      if (!confirm(`Xóa phiếu ${note.code}?\nSố liệu tồn / tiền thuê của dự án sẽ tính lại như chưa có phiếu này. Không hoàn tác được.`)) return;
+      if (!confirm(`Xóa phiếu ${note.code}?\nSố liệu tồn / tiền thuê của dự án sẽ tính lại như chưa có phiếu này. Không hoàn tác được.${profile.role === 'sale' ? '\nKho sẽ nhận thông báo về việc xóa này.' : ''}`)) return;
       btn.disabled = true; btn.textContent = 'Đang xóa...';
       const { data, error } = await supabase.rpc('xoa_phieu_giao_nhan', { p_id: note.id });
       if (error) {
