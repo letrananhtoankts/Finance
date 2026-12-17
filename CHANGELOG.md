@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Xóa phiếu giao nhận
+
+- Mở phiếu giao nhận → nút **🗑 Xóa phiếu** (Admin, Kho) để xóa phiếu nhập sai; có hỏi xác nhận. Xóa luôn dòng hàng và ảnh đính kèm; tồn / tiền thuê của dự án tự tính lại như chưa có phiếu.
+- Phiếu đã nằm trong bill thuê, biên bản hao hụt, ghi nhận trả dư hoặc quy đổi chủng loại thì **không xóa được** (báo rõ lý do) để không lệch số đã chốt.
+- Mỗi phiếu bị xóa được lưu 1 dòng nhật ký (số phiếu, nội dung, người xóa, giờ xóa), chỉ Admin xem được.
+- **Cần chạy SQL** `sql/2026-12-17_xoa-phieu-giao-nhan.sql`.
+
 ## [Chưa phát hành] — Hàng gửi (kho tạm)
 
 - Phiếu dự án → kho: hai cột đổi tên thành **Hàng hư hỏng** và **Không phải của TT**. Hàng không phải của TT không bị trừ khỏi tồn / tiền thuê của dự án (vì chưa từng là hàng Trường Thịnh ở đó).
