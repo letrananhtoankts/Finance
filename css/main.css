@@ -216,8 +216,7 @@ td input[type=number]{ width:90px; padding:4px 6px; }
 .ss-empty{ padding:12px; color:var(--ink-soft); }
 .toolbar .ss-wrap{ max-width:420px; }
 
-/* Vai Điều phối: chỉ xem — ẩn các nút ghi (quyền thật do RLS chặn) */
-body[data-role="dieu_phoi"] #btnNewPhieu,
+/* Vai Điều phối: ẩn các nút ghi ngoài phạm vi (quyền thật do RLS chặn). Điều phối được nhập phiếu giao nhận nên các nút Tạo phiếu / Xác nhận / Dòng phát sinh KHÔNG ẩn. */
 body[data-role="bgd"] #btnNewPhieu,
 body[data-role="bgd"] #btnAddAsset,
 body[data-role="bgd"] #btnNewPartner,
@@ -234,13 +233,10 @@ body[data-role="dieu_phoi"] #btnAddAsset,
 body[data-role="dieu_phoi"] #btnNewPartner,
 body[data-role="dieu_phoi"] #btnNewProject,
 body[data-role="dieu_phoi"] [data-edit-sale],
-body[data-role="dieu_phoi"] #btnNew,
 body[data-role="dieu_phoi"] #bkSaveDraft,
 body[data-role="dieu_phoi"] #bkClose,
 body[data-role="dieu_phoi"] #subCapNhat,
-body[data-role="dieu_phoi"] [data-confirm],
-body[data-role="dieu_phoi"] [data-add-extra],
-body[data-role="dieu_phoi"] [data-remove-extra] { display: none !important; }
+body[data-role="dieu_phoi"] #btnNew { display: none !important; }
 tfoot tr + tr td { border-top: 1px solid var(--line); }
 
 /* Trang dự án: thanh tab và nội dung nhúng */

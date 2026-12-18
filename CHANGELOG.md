@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sửa: Điều phối không thấy nút nhập phiếu
+
+- Vai Điều phối trước đây bị ẩn nút **+ Tạo phiếu giao nhận mới**, **Xác nhận toàn bộ** và **+ Dòng phát sinh khi nhận** (giao diện ẩn dù quyền DB đã mở). Nay hiện lại cho Điều phối. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Điều phối nhập phiếu giao nhận
 
 - **Điều phối nhập được phiếu của mọi dự án, mọi kho:** tạo phiếu, xác nhận thực nhận (kể cả dòng phát sinh / quy đổi), ký nhận, đính ảnh, xóa phiếu. Vẫn không sửa được bill, hao hụt, giá, danh mục, khách hàng, dự án.
