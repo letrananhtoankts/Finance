@@ -5,6 +5,7 @@ import { renderApprovalCard, bindApprovalConfirm, bindExtraItemEvents } from '..
 import { enhanceSelect } from '../core/searchSelect.js';
 import { renderAttachmentRow, bindAttachmentEvents, uploadAttachment } from '../core/attachments.js';
 import { openModal, closeModal } from '../core/modal.js';
+import { roleLabel } from '../core/auth.js';
 
 export async function render(container, profile, isStale = () => false, opts = {}) {
   container.innerHTML = `
@@ -13,6 +14,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       <button class="btn" id="btnNewPhieu">+ Tạo phiếu giao nhận mới</button>
     </div>
     <div id="gnDeleted"></div>
+    <div id="gnDpNotice"></div>
     <div id="gnNav"></div>
     <div class="note-box">Xác nhận thực nhận: mặc định bằng đúng số hàng xuất, sửa dòng nào bị lệch. Nhận thêm chủng loại không có trong phiếu gốc thì khai báo ở "Dòng phát sinh khi nhận".</div>
     <div id="phieuList" class="loading">Đang tải...</div>
@@ -69,9 +71,9 @@ export async function render(container, profile, isStale = () => false, opts = {
     const fmtAt = (t) => new Date(t).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const sum = (r) => (r.items ?? []).map(i => `${esc(catName(i.category_id))}: ${Number(i.sl_thuc_nhan ?? i.sl_xuat)}`).join(' · ');
     box.innerHTML = `<div class="panel" style="margin-bottom:14px; border-left:4px solid var(--red);">
-      <div class="panel-head"><h3>⚠ Sale đã xóa ${rows.length} phiếu giao nhận</h3><button class="btn small" id="gnNam">Đã nắm tất cả</button></div>
+      <div class="panel-head"><h3>⚠ ${rows.length} phiếu giao nhận đã bị xóa</h3><button class="btn small" id="gnNam">Đã nắm tất cả</button></div>
       <div class="panel-body" style="padding:0"><table><thead><tr><th>Số phiếu</th><th>Dự án</th><th>Người xóa</th><th>Lúc</th><th class="hide-sm">Nội dung phiếu đã xóa</th></tr></thead>
-      <tbody>${rows.map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.du_an_name ?? '—')}</td><td>${esc(r.deleted_by_name ?? '—')}</td><td>${fmtAt(r.deleted_at)}</td><td class="hide-sm">${sum(r)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      <tbody>${rows.map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.du_an_name ?? '—')}</td><td>${esc(r.deleted_by_name ?? '—')}${r.deleted_by_role ? ` <span style="color:var(--muted)">(${esc(roleLabel(r.deleted_by_role))})</span>` : ''}</td><td>${fmtAt(r.deleted_at)}</td><td class="hide-sm">${sum(r)}</td></tr>`).join('')}</tbody></table></div></div>`;
     box.querySelector('#gnNam').addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       const { error } = await supabase.rpc('kho_da_nam_phieu_xoa', { p_ids: rows.map(r => r.id) });
@@ -81,6 +83,30 @@ export async function render(container, profile, isStale = () => false, opts = {
     });
   }
   loadDeletedBox();
+
+  // Sale: hộp "Điều phối đã thay đổi phiếu của dự án bạn phụ trách", cho tới khi bấm "Đã xem"
+  async function loadDpNotice() {
+    const box = container.querySelector('#gnDpNotice');
+    if (!box || profile.role !== 'sale') return;
+    const { data } = await supabase.from('thong_bao_dieu_phoi').select('*').eq('user_id', profile.id).eq('da_xem', false).order('created_at', { ascending: false }).limit(50);
+    if (isStale()) return;
+    const rows = data ?? [];
+    if (!rows.length) { box.innerHTML = ''; return; }
+    const fmtAt = (t) => new Date(t).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const HD = { tao: 'Tạo phiếu', sua: 'Sửa phiếu', xac_nhan: 'Xác nhận nhận hàng', xoa: 'Xóa phiếu' };
+    box.innerHTML = `<div class="panel" style="margin-bottom:14px; border-left:4px solid var(--red);">
+      <div class="panel-head"><h3>🔔 Điều phối đã thay đổi ${rows.length} phiếu thuộc dự án của bạn</h3><button class="btn small" id="gnDpXem">Đã xem tất cả</button></div>
+      <div class="panel-body" style="padding:0"><table><thead><tr><th>Dự án</th><th>Phiếu</th><th>Thay đổi</th><th>Người làm</th><th>Lúc</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${esc(r.du_an_name ?? '—')}</td><td>${r.hanh_dong === 'xoa' ? `<b>${esc(r.note_code)}</b>` : `<a href="#/giaonhan?note=${r.note_id}"><b>${esc(r.note_code)}</b></a>`}</td><td>${HD[r.hanh_dong] ?? esc(r.hanh_dong)}${r.tom_tat ? `<div style="color:var(--muted); font-size:.8rem;">${esc(r.tom_tat)}</div>` : ''}</td><td>${esc(r.actor_name ?? '—')}</td><td>${fmtAt(r.created_at)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    box.querySelector('#gnDpXem').addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      const { error } = await supabase.rpc('sale_da_xem_thong_bao', { p_ids: rows.map(r => r.id) });
+      if (error) { alert(`Lỗi: ${error.message}`); e.currentTarget.disabled = false; return; }
+      loadDpNotice();
+      window.dispatchEvent(new Event('tt-refresh-badge'));
+    });
+  }
+  loadDpNotice();
 
   container.querySelector('#btnNewPhieu').addEventListener('click', () => openNewPhieuModal());
 
@@ -391,7 +417,7 @@ export async function render(container, profile, isStale = () => false, opts = {
   }
 
   // ================= KÝ NHẬN: chọn "Chưa ký" / "Đã ký nhận" (Admin, Kho, Kế toán) =================
-  const KY_ROLES = ['admin', 'kho', 'ke_toan'];
+  const KY_ROLES = ['admin', 'kho', 'ke_toan', 'dieu_phoi'];
   const canKy = () => KY_ROLES.includes(profile.role);
   function kyNhanHtml(note) {
     const fmtAt = note.ky_nhan_at ? new Date(note.ky_nhan_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
@@ -446,14 +472,14 @@ export async function render(container, profile, isStale = () => false, opts = {
                  <span>Vận chuyển: <b>${note.company_vehicle_id ? '🚚 Xe Trường Thịnh' : esc(carriers.find(c => c.id === note.nha_xe_id)?.name ?? note.nha_xe ?? 'Xe thuê ngoài')}</b> · Số xe <b>${esc(note.bien_so ?? '—')}</b> · ${esc(note.loai_xe_khac ?? vehicleTypes.find(v => v.id === note.loai_xe_id)?.name ?? '—')}${note.transport_fee ? ` · Phí: <b>${Number(note.transport_fee).toLocaleString('vi-VN')} đ</b>` : ''}</span>`,
     });
 
-    const canDel = ['admin', 'kho', 'sale'].includes(profile.role);
+    const canDel = ['admin', 'kho', 'sale', 'dieu_phoi'].includes(profile.role);
     const footerHtml = `<button class="btn secondary" id="dCopyLink">🔗 Copy link chia sẻ</button>`
       + (canDel ? `<button class="btn secondary" id="dDelete" style="color:var(--red-dark); margin-left:auto;">🗑 Xóa phiếu</button>` : '');
     const dialog = openModal({ title: `Phiếu ${note.code}`, bodyHtml: cardHtml, footerHtml, wide: true });
 
     dialog.querySelector('#dDelete')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
-      if (!confirm(`Xóa phiếu ${note.code}?\nSố liệu tồn / tiền thuê của dự án sẽ tính lại như chưa có phiếu này. Không hoàn tác được.${profile.role === 'sale' ? '\nKho sẽ nhận thông báo về việc xóa này.' : ''}`)) return;
+      if (!confirm(`Xóa phiếu ${note.code}?\nSố liệu tồn / tiền thuê của dự án sẽ tính lại như chưa có phiếu này. Không hoàn tác được.${profile.role === 'sale' ? '\nKho sẽ nhận thông báo về việc xóa này.' : profile.role === 'dieu_phoi' ? '\nKho và Sale phụ trách dự án sẽ nhận thông báo về việc xóa này.' : ''}`)) return;
       btn.disabled = true; btn.textContent = 'Đang xóa...';
       const { data, error } = await supabase.rpc('xoa_phieu_giao_nhan', { p_id: note.id });
       if (error) {

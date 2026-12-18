@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Điều phối nhập phiếu giao nhận
+
+- **Điều phối nhập được phiếu của mọi dự án, mọi kho:** tạo phiếu, xác nhận thực nhận (kể cả dòng phát sinh / quy đổi), ký nhận, đính ảnh, xóa phiếu. Vẫn không sửa được bill, hao hụt, giá, danh mục, khách hàng, dự án.
+- **Điều phối đổi phiếu nào thì Sale phụ trách dự án đó được báo:** hộp "🔔 Điều phối đã thay đổi N phiếu thuộc dự án của bạn" ở đầu trang Giao nhận (dự án, phiếu bấm mở được, tạo/sửa/xác nhận/xóa, người làm, giờ) + số đỏ trên menu Giao nhận, tới khi bấm **Đã xem tất cả**. Một lần lưu nhiều thay đổi chỉ báo 1 lần (gộp trong 10 phút).
+- Điều phối xóa phiếu thì Admin/Kho cũng nhận thông báo như khi Sale xóa.
+- **Cần chạy SQL** `sql/2026-12-18_dieu-phoi-nhap-phieu.sql`.
+
 ## [Chưa phát hành] — Xóa phiếu giao nhận
 
 - Mở phiếu giao nhận → nút **🗑 Xóa phiếu** (Admin, Kho, Sale — Sale chỉ phiếu của khách/dự án mình) để xóa phiếu nhập sai; có hỏi xác nhận. Xóa luôn dòng hàng và ảnh đính kèm; tồn / tiền thuê của dự án tự tính lại như chưa có phiếu. Áp dụng cho cả phiếu Chính thức (đã duyệt 2 bước).

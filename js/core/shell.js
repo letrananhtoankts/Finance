@@ -246,12 +246,17 @@ export function initShell(profile) {
 async function refreshDelBadge() {
   try {
     if (!allRoutes().some(r => r.key === 'giaonhan')) return;
-    const { count } = await supabase.from('transfer_note_deleted_log').select('id', { count: 'exact', head: true }).eq('kho_da_nam', false);
-    document.querySelectorAll('[data-route="giaonhan"]').forEach(a => {
-      let b = a.querySelector('.nav-badge');
-      if (!count) { b?.remove(); return; }
-      if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; (a.querySelector('.ico') ?? a).appendChild(b); }
-      b.textContent = count > 99 ? '99+' : count;
+    // Kho/Admin: phiếu bị xóa chưa nắm. Sale: phiếu Điều phối đã đổi chưa xem. (RLS tự giới hạn theo người dùng)
+    const [a, b] = await Promise.all([
+      supabase.from('transfer_note_deleted_log').select('id', { count: 'exact', head: true }).eq('kho_da_nam', false),
+      supabase.from('thong_bao_dieu_phoi').select('id', { count: 'exact', head: true }).eq('da_xem', false),
+    ]);
+    const count = (a.count ?? 0) + (b.count ?? 0);
+    document.querySelectorAll('[data-route="giaonhan"]').forEach(el => {
+      let badge = el.querySelector('.nav-badge');
+      if (!count) { badge?.remove(); return; }
+      if (!badge) { badge = document.createElement('span'); badge.className = 'nav-badge'; (el.querySelector('.ico') ?? el).appendChild(badge); }
+      badge.textContent = count > 99 ? '99+' : count;
     });
   } catch (e) { /* bỏ qua */ }
 }
