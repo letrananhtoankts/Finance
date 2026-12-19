@@ -114,6 +114,8 @@ export async function render(container, profile, isStale = () => false, opts = {
 
   container.querySelector('#btnNewPhieu').addEventListener('click', () => openNewPhieuModal());
   const EDIT_ROLES = ['admin', 'kho', 'dieu_phoi'];
+  // Sale chỉ sửa phiếu Tạm (chưa xác nhận) — vì Sale là người bỏ ảnh/phiếu giao nhận lên
+  const canEditNote = (note) => EDIT_ROLES.includes(profile.role) || (profile.role === 'sale' && note.status === 'tam');
 
   // ================= TẠO PHIẾU MỚI =================
   async function openNewPhieuModal(edit = null) {
@@ -547,8 +549,8 @@ export async function render(container, profile, isStale = () => false, opts = {
 
     const canDel = ['admin', 'kho', 'sale', 'dieu_phoi'].includes(profile.role);
     const footerHtml = `<button class="btn secondary" id="dCopyLink">🔗 Copy link chia sẻ</button>`
-      + (EDIT_ROLES.includes(profile.role) ? `<button class="btn secondary" id="dEdit" style="margin-left:auto;">✏ Sửa phiếu</button>` : '')
-      + (canDel ? `<button class="btn secondary" id="dDelete" style="color:var(--red-dark);${EDIT_ROLES.includes(profile.role) ? '' : ' margin-left:auto;'}">🗑 Xóa phiếu</button>` : '');
+      + (canEditNote(note) ? `<button class="btn secondary" id="dEdit" style="margin-left:auto;">✏ Sửa phiếu</button>` : '')
+      + (canDel ? `<button class="btn secondary" id="dDelete" style="color:var(--red-dark);${canEditNote(note) ? '' : ' margin-left:auto;'}">🗑 Xóa phiếu</button>` : '');
     const dialog = openModal({ title: `Phiếu ${note.code}`, bodyHtml: cardHtml, footerHtml, wide: true });
 
     dialog.querySelector('#dEdit')?.addEventListener('click', async (e) => {
