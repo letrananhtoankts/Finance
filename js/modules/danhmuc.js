@@ -87,7 +87,7 @@ export async function render(container, profile, isStale = () => false) {
     function renderItems() {
       const items = categories.filter(c => c.group_id === group.id).sort((a, b) => a.sort_order - b.sort_order);
       const rows = items.map(c => `<tr>
-        <td>${esc(c.name)}</td><td>${esc(c.unit)}</td>
+        <td class="ma-tb">${esc(c.ma_tb || '—')}</td><td>${esc(c.name)}</td><td>${esc(c.unit)}</td>
         <td class="num">${fmtVND(c.ref_value)}</td>
         <td class="num">${c.weight_kg != null ? Number(c.weight_kg).toLocaleString('vi-VN') : '—'}</td>
         <td>${esc(c.coating || '—')}</td>
@@ -96,8 +96,8 @@ export async function render(container, profile, isStale = () => false) {
       </tr>`).join('');
 
       dialog.querySelector('#catInGroupTable').innerHTML = `
-        <thead><tr><th>Tên thiết bị &amp; quy cách</th><th>ĐVT</th><th class="num">Trị giá TS</th><th class="num">TL (kg)</th><th>Lớp mạ</th><th>Quy đổi</th><th></th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="7" class="empty-state">Chưa có thiết bị nào trong nhóm này</td></tr>'}</tbody>`;
+        <thead><tr><th>Mã TB</th><th>Tên thiết bị &amp; quy cách</th><th>ĐVT</th><th class="num">Trị giá TS</th><th class="num">TL (kg)</th><th>Lớp mạ</th><th>Quy đổi</th><th></th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="8" class="empty-state">Chưa có thiết bị nào trong nhóm này</td></tr>'}</tbody>`;
 
       dialog.querySelectorAll('[data-edit-cat]').forEach(btn =>
         btn.addEventListener('click', () => openCatModal(categories.find(c => c.id === btn.dataset.editCat), group, renderItems)));
@@ -112,10 +112,12 @@ export async function render(container, profile, isStale = () => false) {
   // onSaved: callback vẽ lại danh sách trong modal chi tiết đang mở (nếu có)
   function openCatModal(existing, defaultGroup, onSaved) {
     const isNew = !existing;
+    const hasMa = categories.some(c => 'ma_tb' in c);   // false nếu chưa chạy SQL thêm cột ma_tb
     const bodyHtml = `
       <div class="field"><label>Nhóm hàng</label>
         <select id="cGroup">${groupList.map(g => `<option value="${g.id}" ${(existing?.group_id ?? defaultGroup?.id) === g.id ? 'selected' : ''}>${g.id} — ${g.name}</option>`).join('')}</select>
       </div>
+      ${hasMa ? `<div class="field"><label>Mã TB (mã chuẩn)</label><input type="text" id="cMa" value="${esc(existing?.ma_tb ?? '')}" placeholder="VD: RL1.5, H3, I2.5"></div>` : ''}
       <div class="field"><label>Tên thiết bị &amp; quy cách</label><input type="text" id="cName" value="${existing?.name ?? ''}" placeholder="VD: Chống Nêm D48.3x2.0, L=1500 CĐ"></div>
       <div class="field-row">
         <div class="field"><label>Đơn vị tính</label><input type="text" id="cUnit" value="${existing?.unit ?? ''}" placeholder="Cây / Cái / Thanh..."></div>
@@ -141,6 +143,7 @@ export async function render(container, profile, isStale = () => false) {
         coating: dialog.querySelector('#cCoating').value.trim() || null,
         is_convertible: dialog.querySelector('#cConvertible').checked,
       };
+      if (hasMa) payload.ma_tb = dialog.querySelector('#cMa').value.trim() || null;
       if (!payload.name || !payload.unit) { alert('Nhập đủ tên thiết bị và đơn vị tính.'); return; }
 
       const { error } = isNew

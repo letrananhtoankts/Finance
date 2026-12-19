@@ -23,12 +23,13 @@ export function renderApprovalCard(note) {
       ? '<span class="badge tre">Chính thức — xác nhận trễ</span>'
       : '<span class="badge chinh">Chính thức</span>';
 
+  const hasMa = note.items.some(it => 'ma' in it);
   const itemRows = note.items.map((it, i) => {
     const thucNhanCell = note.status === 'tam'
       ? `<input type="number" data-qty="${note.id}:${it.id}" value="${it.sl_xuat}">`
       : `${it.sl_thuc_nhan}${it.sl_thuc_nhan < it.sl_xuat ? ` <span style="color:var(--red-dark);font-size:.74rem;">(thiếu ${it.sl_xuat - it.sl_thuc_nhan})</span>` : it.sl_thuc_nhan > it.sl_xuat ? ` <span style="color:var(--green);font-size:.74rem;">(dư ${it.sl_thuc_nhan - it.sl_xuat})</span>` : ''}`;
     return `<tr>
-      <td>${esc(it.label)}</td><td>${esc(it.unit)}</td>
+      ${hasMa ? `<td class="ma-tb">${esc(it.ma || '—')}</td>` : ''}<td class="nm">${esc(it.label)}</td><td>${esc(it.unit)}</td>
       <td class="num">${it.sl_xuat}</td><td class="num">${thucNhanCell}</td>
       <td class="num">${note.status === 'tam'
         ? `<input type="number" min="0" data-thanhly="${note.id}:${it.id}" value="0">`
@@ -47,7 +48,7 @@ export function renderApprovalCard(note) {
       <div class="approval-extra-list" id="extra-list-${note.id}"></div>
       <div style="display:flex; gap:8px; padding:8px 16px; align-items:center;">
         <select class="extra-cat" data-extra-cat="${note.id}" style="flex:1;">
-          ${note.categoryOptions.map(c => `<option value="${c.id}" data-unit="${esc(c.unit)}">${esc(c.name)}</option>`).join('')}
+          ${note.categoryOptions.map(c => `<option value="${c.id}" data-unit="${esc(c.unit)}" data-tag="${esc(c.ma || '')}">${esc(c.name)}</option>`).join('')}
         </select>
         <input type="number" class="extra-qty" data-extra-qty="${note.id}" value="1" min="1" style="width:90px;">
         <button class="btn secondary small" type="button" data-add-extra="${note.id}">+ Dòng phát sinh khi nhận</button>
@@ -64,7 +65,7 @@ export function renderApprovalCard(note) {
       ${badge}
     </div>
     <div style="overflow-x:auto;"><table class="approval-table">
-      <thead><tr><th>Tên hàng</th><th>ĐVT</th><th class="num">SL xuất</th><th class="num">SL thực nhận</th><th class="num">Hàng hư hỏng</th><th class="num">Không phải của TT</th><th class="cond">Tình trạng</th></tr></thead>
+      <thead><tr>${hasMa ? '<th>Mã TB</th>' : ''}<th>Tên hàng</th><th>ĐVT</th><th class="num">SL xuất</th><th class="num">SL thực nhận</th><th class="num">Hàng hư hỏng</th><th class="num">Không phải của TT</th><th class="cond">Tình trạng</th></tr></thead>
       <tbody>${itemRows}</tbody>
     </table></div>
     ${extraRowSection}

@@ -44,14 +44,16 @@ export function enhanceSelect(select, { placeholder = 'Gõ số hoặc tên đ�
   function readOptions() {
     items = [];
     [...select.children].forEach(ch => {
-      if (ch.tagName === 'OPTGROUP') [...ch.children].forEach(o => items.push({ value: o.value, text: o.textContent, group: ch.label }));
-      else if (ch.tagName === 'OPTION') items.push({ value: ch.value, text: ch.textContent, group: '' });
+      if (ch.tagName === 'OPTGROUP') [...ch.children].forEach(o => items.push({ value: o.value, text: o.textContent, tag: o.dataset.tag || '', group: ch.label }));
+      else if (ch.tagName === 'OPTION') items.push({ value: ch.value, text: ch.textContent, tag: ch.dataset.tag || '', group: '' });
     });
   }
 
   function paint(query) {
     const tokens = norm(query).split(/\s+/).filter(Boolean);
-    shown = items.filter(it => { const tn = norm(it.text); return tokens.every(t => tokenMatches(t, tn)); });
+    // data-tag (VD Mã TB) vừa hiện cạnh tên vừa được lọc: gõ mã hoặc gõ tên đều ra
+    shown = items.filter(it => { const tn = norm(it.tag + ' ' + it.text); return tokens.every(t => tokenMatches(t, tn)); });
+    if (tokens.length) { const q = norm(query).trim(); shown.sort((a, b) => (norm(b.tag) === q) - (norm(a.tag) === q) || (norm(b.tag).startsWith(q)) - (norm(a.tag).startsWith(q))); }
     let lastGroup = null, html = '';
     shown.forEach((it, i) => {
       if (it.group && it.group !== lastGroup) html += `<div class="ss-group">${it.group}</div>`;
@@ -59,7 +61,11 @@ export function enhanceSelect(select, { placeholder = 'Gõ số hoặc tên đ�
       html += `<div class="ss-item${i === active ? ' active' : ''}${it.value === select.value ? ' current' : ''}" data-i="${i}"></div>`;
     });
     list.innerHTML = html || '<div class="ss-empty">Không có kết quả</div>';
-    list.querySelectorAll('.ss-item').forEach(el => { el.textContent = shown[+el.dataset.i].text; });
+    list.querySelectorAll('.ss-item').forEach(el => {
+      const it = shown[+el.dataset.i];
+      if (it.tag) { const b = document.createElement('b'); b.className = 'ss-tag'; b.textContent = it.tag; el.append(b, ' ' + it.text); }
+      else el.textContent = it.text;
+    });
   }
 
   function place() {
