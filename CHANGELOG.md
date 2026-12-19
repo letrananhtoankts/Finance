@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Nút luôn hiện ở cửa sổ phiếu
+
+- Mọi cửa sổ popup (chi tiết phiếu, sửa phiếu, tạo phiếu, …): tiêu đề và hàng nút ở chân (Sửa phiếu / Xóa phiếu / Lưu / Hủy…) **cố định**, chỉ phần nội dung ở giữa cuộn. Không còn phải kéo xuống cuối mới thấy nút. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Sửa phiếu giao nhận
 
 - Mở phiếu → nút **✏ Sửa phiếu** (Kho, Điều phối, Admin). Sửa được: số phiếu, ngày, nơi xuất/nhập, dòng hàng (số lượng, đổi chủng loại, thêm/bớt dòng; phiếu Chính thức sửa được cả SL thực nhận), thông tin xe & phí vận chuyển, **xóa/thêm file đính kèm** (nút ✕ trên ảnh). Không còn phải xóa cả phiếu để nhập lại.
