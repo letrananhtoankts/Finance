@@ -358,3 +358,5 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
 .dmy-wrap .dmy-pick{ position:absolute; right:4px; top:50%; transform:translateY(-50%); border:0; background:none; padding:2px 5px; cursor:pointer; font-size:1rem; line-height:1; }
 .dmy-wrap .dmy-real{ position:absolute; right:0; bottom:0; width:1px; height:1px; opacity:0; pointer-events:none; padding:0; border:0; }
 .dmy-wrap > input.dmy-bad{ border-color:#C0392B; background:#FDF2F1; }
+
+.gn-khach{ margin-top:5px; font-size:.84rem; color:var(--ink-soft); } .gn-khach b{ color:var(--red); }
