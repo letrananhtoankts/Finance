@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Mã TB chuẩn + khung phiếu rộng
+
+- **Cột Mã TB** (mã thiết bị chuẩn theo file MA_TB.xlsx: RL1.0, H3, I2.5…) — đây chính là cột mã duy nhất, thay mã cũ (RL1000…). Hiện ở: form tạo/sửa phiếu, chi tiết phiếu, Danh mục (có ô sửa Mã TB).
+- **Chọn thiết bị trong phiếu lọc được cả mã lẫn tên**: gõ `rl1.0`, `h3`, `i2` hoặc `xà gồ hộp 3m` đều ra; mã hiện thành thẻ đỏ cạnh tên. Dòng phát sinh khi nhận cũng lọc được như vậy.
+- **Khung phiếu giao nhận rộng hơn** (tới ~1240px trên laptop): tên thiết bị dài không còn xuống dòng.
+- **Cần chạy SQL** `sql/2026-12-19_ma-tb-chuan.sql`: đổi mã sang chuẩn, thêm 3 mã thiếu (Ống tuýp L=1500, Dầm I L=1250, L=2000), cập nhật trọng lượng theo file cho 58 mã, sắp lại thứ tự Dầm I/Ống tuýp. Chạy SQL trước khi merge để mã hiển thị đúng.
+
 ## [Chưa phát hành] — Sale sửa phiếu Tạm
 
 - **Sale** thấy nút **✏ Sửa phiếu** ở phiếu **Tạm** (chưa xác nhận) của dự án mình phụ trách: sửa số phiếu, ngày, nơi xuất/nhập (chỉ trong dự án mình), dòng hàng, xe, và **xóa/thêm ảnh, phiếu scan**. Không cần ghi lý do. Phiếu Chính thức Sale vẫn không sửa được (nhờ Kho/Điều phối).

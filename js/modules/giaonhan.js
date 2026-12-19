@@ -39,6 +39,7 @@ export async function render(container, profile, isStale = () => false, opts = {
   let sortDesc = true;         // true = mới nhất ở trên
 
   const catName = (id) => categories.find(c => c.id === id)?.name ?? '(?)';
+  const catMa = (id) => categories.find(c => c.id === id)?.code ?? '';
   const catUnit = (id) => categories.find(c => c.id === id)?.unit ?? '';
 
   function locationOptions() {
@@ -134,7 +135,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       <div class="field">
         <label>Dòng hàng</label>
         <table style="margin-top:6px;">
-          <thead><tr><th style="width:40px;">STT</th><th>Tên hàng &amp; quy cách</th><th style="width:90px;">ĐVT</th><th class="num" style="width:130px;">SL hàng xuất</th>${isCT ? '<th class="num" style="width:130px;">SL thực nhận</th>' : ''}<th style="width:50px;"></th></tr></thead>
+          <thead><tr><th style="width:40px;">STT</th><th style="width:96px;">Mã TB</th><th>Tên hàng &amp; quy cách</th><th style="width:90px;">ĐVT</th><th class="num" style="width:130px;">SL hàng xuất</th>${isCT ? '<th class="num" style="width:130px;">SL thực nhận</th>' : ''}<th style="width:50px;"></th></tr></thead>
           <tbody id="mItemRows"></tbody>
         </table>
         <button class="btn secondary small" id="mAddRow" type="button" style="margin-top:8px;">+ Thêm dòng</button>
@@ -176,7 +177,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       <button class="btn" id="mSubmit">${isEdit ? 'Lưu thay đổi' : 'Kho ghi nhận tạm'}</button>
     `;
 
-    const dialog = openModal({ title: isEdit ? `Sửa phiếu ${edit.code}` : 'Tạo phiếu giao nhận mới', bodyHtml, footerHtml, wide: true });
+    const dialog = openModal({ title: isEdit ? `Sửa phiếu ${edit.code}` : 'Tạo phiếu giao nhận mới', bodyHtml, footerHtml, wide: 'xl' });
     if (isEdit) {
       // điền sẵn dữ liệu hiện tại
       const addOpt = (sel, type, id) => {   // địa điểm không còn trong danh sách (VD dự án đã đóng) vẫn phải chọn được
@@ -223,10 +224,12 @@ export async function render(container, profile, isStale = () => false, opts = {
       const tbody = dialog.querySelector('#mItemRows');
       const row = document.createElement('tr');
       if (pref?.id) row.dataset.itemId = pref.id;
-      const unit0 = categories.find(c => c.id === pref?.category_id)?.unit ?? categories[0]?.unit ?? '';
+      const cat0 = categories.find(c => c.id === pref?.category_id) ?? categories[0];
+      const unit0 = cat0?.unit ?? '', ma0 = cat0?.code ?? '';
       row.innerHTML = `
         <td class="stt"></td>
-        <td><select class="row-cat">${categories.map(c => `<option value="${c.id}" data-unit="${c.unit}"${c.id === pref?.category_id ? ' selected' : ''}>${c.name}</option>`).join('')}</select></td>
+        <td class="row-ma ma-tb">${ma0 || '—'}</td>
+        <td><select class="row-cat">${categories.map(c => `<option value="${c.id}" data-unit="${c.unit}" data-ma="${esc(c.code ?? '')}" data-tag="${esc(c.code ?? '')}"${c.id === pref?.category_id ? ' selected' : ''}>${c.name}</option>`).join('')}</select></td>
         <td class="row-unit">${unit0}</td>
         <td><input type="number" class="row-qty" value="${pref?.sl_xuat ?? 100}" min="1"></td>
         ${isCT ? `<td><input type="number" class="row-tn" value="${pref?.sl_thuc_nhan ?? pref?.sl_xuat ?? 100}" min="0"></td>` : ''}
@@ -236,8 +239,9 @@ export async function render(container, profile, isStale = () => false, opts = {
 
       row.querySelector('.row-cat').addEventListener('change', (e) => {
         row.querySelector('.row-unit').textContent = e.target.selectedOptions[0].dataset.unit;
+        row.querySelector('.row-ma').textContent = e.target.selectedOptions[0].dataset.ma || '—';
       });
-      enhanceSelect(row.querySelector('.row-cat'), { placeholder: 'Gõ để lọc: vd "ringlock 1m", "nêm 1m"…' });
+      enhanceSelect(row.querySelector('.row-cat'), { placeholder: 'Gõ mã hoặc tên để lọc: "RL1.0", "ringlock 1m", "nêm 1m"…' });
       row.querySelector('.row-remove').addEventListener('click', () => { row.remove(); renumberRows(); });
       renumberRows();
     }
@@ -531,13 +535,13 @@ export async function render(container, profile, isStale = () => false, opts = {
 
   // ================= MODAL CHI TIẾT 1 PHIẾU =================
   function openDetailModal(note) {
-    const categoryOptionsForExtra = categories.map(c => ({ id: c.id, name: c.name, unit: c.unit }));
+    const categoryOptionsForExtra = categories.map(c => ({ id: c.id, name: c.name, unit: c.unit, ma: c.code ?? '' }));
 
     const cardHtml = renderApprovalCard({
       id: note.id, code: note.code, ngay_ky: note.ngay_ky, status: note.status, late_flag: note.late_flag,
       meta: `${esc(resolveFrom(note))} → ${esc(resolveTo(note))}`,
       items: note.transfer_note_items.map(it => ({
-        id: it.id, label: catName(it.category_id), unit: catUnit(it.category_id),
+        id: it.id, ma: catMa(it.category_id), label: catName(it.category_id), unit: catUnit(it.category_id),
         sl_xuat: it.sl_xuat, sl_thuc_nhan: it.sl_thuc_nhan, tinh_trang: it.tinh_trang,
         qty_thanh_ly: it.qty_thanh_ly, qty_tra_lai: it.qty_tra_lai,
       })),
@@ -551,7 +555,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     const footerHtml = `<button class="btn secondary" id="dCopyLink">🔗 Copy link chia sẻ</button>`
       + (canEditNote(note) ? `<button class="btn secondary" id="dEdit" style="margin-left:auto;">✏ Sửa phiếu</button>` : '')
       + (canDel ? `<button class="btn secondary" id="dDelete" style="color:var(--red-dark);${canEditNote(note) ? '' : ' margin-left:auto;'}">🗑 Xóa phiếu</button>` : '');
-    const dialog = openModal({ title: `Phiếu ${note.code}`, bodyHtml: cardHtml, footerHtml, wide: true });
+    const dialog = openModal({ title: `Phiếu ${note.code}`, bodyHtml: cardHtml, footerHtml, wide: 'xl' });
 
     dialog.querySelector('#dEdit')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
@@ -602,6 +606,7 @@ export async function render(container, profile, isStale = () => false, opts = {
 
     if (note.status === 'tam') {
       const extraState = bindExtraItemEvents(dialog, [{ id: note.id }]);
+      dialog.querySelectorAll('[data-extra-cat]').forEach(sel => enhanceSelect(sel, { placeholder: 'Gõ mã hoặc tên thiết bị phát sinh…' }));
       bindApprovalConfirm(dialog, [{ id: note.id, items: note.transfer_note_items }], extraState, async (noteId, updates, extraItems) => {
         const ok = await handleConfirm(note, updates, extraItems);
         if (ok) { closeModal(); loadPhieu(); }

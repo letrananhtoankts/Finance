@@ -106,6 +106,7 @@ input, select, textarea{ border-radius:7px; }
 .modal-overlay{ position:fixed; inset:0; background:rgba(20,18,16,.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; }
 .modal-dialog{ background:#fff; border-radius:10px; width:100%; max-width:520px; max-height:88vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.25); }
 .modal-dialog.wide{ max-width:820px; }
+.modal-dialog.xl{ max-width:min(1240px, 96vw); }
 .modal-head{ flex:0 0 auto; display:flex; justify-content:space-between; align-items:center; padding:18px 22px; border-bottom:1px solid var(--line); }
 .modal-head h3{ font-size:1.15rem; }
 .modal-close{ background:none; border:none; font-size:1.4rem; color:var(--ink-soft); line-height:1; padding:2px 6px; }
@@ -213,6 +214,10 @@ td input[type=number]{ width:90px; padding:4px 6px; }
 .ss-item:hover, .ss-item.active{ background:var(--red-tint); }
 .ss-item.current{ font-weight:600; }
 .ss-group{ padding:6px 12px; font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); background:var(--gray-tint); position:sticky; top:0; }
+.ss-tag{ display:inline-block; min-width:64px; margin-right:8px; padding:1px 6px; border-radius:4px; background:var(--gray-tint); color:var(--red-dark); font-size:.82em; letter-spacing:.02em; }
+.approval-extra .ss-wrap{ flex:1; }
+.ma-tb{ white-space:nowrap; font-weight:600; color:var(--red-dark); font-size:.9em; }
+@media (min-width:901px){ .approval-table td.nm{ white-space:nowrap; } }
 .ss-empty{ padding:12px; color:var(--ink-soft); }
 .toolbar .ss-wrap{ max-width:420px; }
 

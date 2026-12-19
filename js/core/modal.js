@@ -9,7 +9,7 @@ export function openModal({ title, bodyHtml, footerHtml, onMount, wide = false }
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
   overlay.innerHTML = `
-    <div class="modal-dialog ${wide ? 'wide' : ''}">
+    <div class="modal-dialog ${wide ? 'wide' : ''} ${wide === 'xl' ? 'xl' : ''}">
       <div class="modal-head">
         <h3>${title}</h3>
         <button class="modal-close" aria-label="Đóng">&times;</button>
