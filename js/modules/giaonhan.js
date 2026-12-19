@@ -10,9 +10,10 @@ import { roleLabel } from '../core/auth.js';
 export async function render(container, profile, isStale = () => false, opts = {}) {
   container.innerHTML = `
     <div class="page-head">
-      <div><h1>Giao nhận</h1><div class="sub">Theo dõi theo từng phiếu, xác nhận trong 3 ngày làm việc</div></div>
+      <div><h1>Giao nhận</h1><div class="sub">Theo dõi theo từng phiếu, xác nhận trong 3 ngày — quá hạn sẽ báo đỏ cho mọi người</div></div>
       <button class="btn" id="btnNewPhieu">+ Tạo phiếu giao nhận mới</button>
     </div>
+    <div id="gnOverdue"></div>
     <div id="gnDeleted"></div>
     <div id="gnDpNotice"></div>
     <div id="gnNav"></div>
@@ -64,6 +65,23 @@ export async function render(container, profile, isStale = () => false, opts = {
     if (note.project_id) return projects.find(p => p.id === note.project_id)?.name ?? '(?)';
     return '(?)';
   }
+
+  // Mọi vai trò: hộp cảnh báo phiếu nhập tạm quá 3 ngày chưa xác nhận (biến mất khi phiếu được xác nhận; RLS tự giới hạn Sale theo dự án phụ trách)
+  async function loadOverdueBox() {
+    const box = container.querySelector('#gnOverdue');
+    if (!box) return;
+    const lim = new Date(Date.now() + 7 * 3600e3 - 3 * 86400e3).toISOString().slice(0, 10);
+    const { data } = await supabase.from('transfer_notes').select('*').eq('status', 'tam').lt('ngay_ky', lim).order('ngay_ky', { ascending: true }).limit(100);
+    if (isStale()) return;
+    const rows = data ?? [];
+    if (!rows.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="panel" style="margin-bottom:14px; border-left:4px solid var(--red);">
+      <div class="panel-head"><h3>⏰ ${rows.length} phiếu nhập tạm đã quá 3 ngày chưa xác nhận</h3></div>
+      <div class="panel-body" style="padding:0"><table><thead><tr><th>Số phiếu</th><th>Từ → Đến</th><th>Ngày ký</th><th class="num">Trễ</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td><a href="#/giaonhan?note=${r.id}"><b>${esc(r.code)}</b></a></td><td>${esc(resolveFrom(r))} → ${esc(resolveTo(r))}</td><td>${fmtDate(r.ngay_ky)}</td><td class="num" style="color:var(--red-dark);font-weight:600;">${daysBetween(r.ngay_ky, new Date()) - 3} ngày</td></tr>`).join('')}</tbody></table></div>
+    </div>`;
+  }
+  loadOverdueBox();
 
   // Kho/Admin: hộp "Phiếu đã bị xóa" khi Sale xóa phiếu, cho tới khi bấm "Đã nắm"
   async function loadDeletedBox() {
@@ -623,19 +641,8 @@ export async function render(container, profile, isStale = () => false, opts = {
   const isInto = (n, pid) => (n.to_location_type === 'du_an' && n.to_location_id === pid) || (!n.to_location_type && n.project_id === pid && n.direction === 'xuat_du_an');
   const isOutOf = (n, pid) => (n.from_location_type === 'du_an' && n.from_location_id === pid) || (!n.from_location_type && n.project_id === pid && n.direction === 'nhap_kho');
 
-  // Phiếu tạm quá 3 ngày tự xác nhận (như trước)
-  async function autoConfirmLate(notes) {
-    for (const note of notes) {
-      if (note.status === 'tam' && daysBetween(note.ngay_ky, new Date()) > 3) {
-        await Promise.all(note.transfer_note_items.map(it =>
-          supabase.from('transfer_note_items').update({ sl_thuc_nhan: it.sl_xuat, tinh_trang: 'Mới' }).eq('id', it.id)
-        ));
-        await supabase.from('transfer_notes').update({ status: 'chinh_thuc', late_flag: true, confirmed_at: new Date().toISOString() }).eq('id', note.id);
-        note.status = 'chinh_thuc'; note.late_flag = true;
-        note.transfer_note_items = note.transfer_note_items.map(it => ({ ...it, sl_thuc_nhan: it.sl_xuat }));
-      }
-    }
-  }
+  // Phiếu tạm quá 3 ngày: KHÔNG tự xác nhận — chỉ cảnh báo cho mọi người (hộp đỏ đầu trang, huy hiệu menu, nhãn trên phiếu)
+  const isOverdue = (note) => note.status === 'tam' && daysBetween(note.ngay_ky, new Date()) > 3;
 
   function openNoteFromLink(notes) {
     const match = window.location.hash.match(/[?&]note=([^&]+)/);
@@ -740,9 +747,6 @@ export async function render(container, profile, isStale = () => false, opts = {
     if (isStale()) return;
     if (error) { list.innerHTML = `<div class="error-box">${esc(error.message)}</div>`; return; }
 
-    await autoConfirmLate(notes);
-    if (isStale()) return;
-
     const byTime = (a, b) => {
       const k = (n) => `${n.ngay_ky}|${n.created_at ?? ''}`;
       return sortDesc ? k(b).localeCompare(k(a)) : k(a).localeCompare(k(b));
@@ -751,7 +755,8 @@ export async function render(container, profile, isStale = () => false, opts = {
     const out = notes.filter(n => isOutOf(n, pid) && !isInto(n, pid)).sort(byTime);
 
     const rowHtml = (note, side) => {
-      const badge = note.status === 'tam' ? '<span class="badge tam">Chờ xác nhận</span>'
+      const badge = isOverdue(note) ? `<span class="badge tre">Quá hạn xác nhận ${daysBetween(note.ngay_ky, new Date()) - 3} ngày</span>`
+        : note.status === 'tam' ? '<span class="badge tam">Chờ xác nhận</span>'
         : note.late_flag ? '<span class="badge tre">Xác nhận trễ</span>'
         : '<span class="badge chinh">Chính thức</span>';
       const tongXuat = note.transfer_note_items.reduce((s, it) => s + Number(it.sl_xuat), 0);

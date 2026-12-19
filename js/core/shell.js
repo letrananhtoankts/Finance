@@ -249,11 +249,13 @@ async function refreshDelBadge() {
   try {
     if (!allRoutes().some(r => r.key === 'giaonhan')) return;
     // Kho/Admin: phiếu bị xóa chưa nắm. Sale: phiếu Điều phối đã đổi chưa xem. (RLS tự giới hạn theo người dùng)
-    const [a, b] = await Promise.all([
+    const lim = new Date(Date.now() + 7 * 3600e3 - 3 * 86400e3).toISOString().slice(0, 10);
+    const [a, b, c] = await Promise.all([
       supabase.from('transfer_note_deleted_log').select('id', { count: 'exact', head: true }).eq('kho_da_nam', false),
       supabase.from('thong_bao_dieu_phoi').select('id', { count: 'exact', head: true }).eq('da_xem', false),
+      supabase.from('transfer_notes').select('id', { count: 'exact', head: true }).eq('status', 'tam').lt('ngay_ky', lim),   // phiếu tạm quá 3 ngày (mọi vai trò)
     ]);
-    const count = (a.count ?? 0) + (b.count ?? 0);
+    const count = (a.count ?? 0) + (b.count ?? 0) + (c.count ?? 0);
     document.querySelectorAll('[data-route="giaonhan"]').forEach(el => {
       let badge = el.querySelector('.nav-badge');
       if (!count) { badge?.remove(); return; }

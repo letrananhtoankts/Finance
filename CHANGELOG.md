@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Phiếu nhập tạm quá hạn: báo chứ không tự xác nhận
+
+- **Bỏ tính năng tự xác nhận**: phiếu nhập tạm quá 3 ngày không còn tự chuyển thành chính thức với số thực nhận = số xuất.
+- Thay bằng **cảnh báo cho mọi người**: hộp đỏ "⏰ N phiếu nhập tạm đã quá 3 ngày chưa xác nhận" đầu trang Giao nhận (kèm số ngày trễ, bấm vào mở phiếu), nhãn đỏ "Quá hạn xác nhận N ngày" trên phiếu, và số đỏ ở menu Giao nhận. Phiếu được xác nhận thì cảnh báo tự mất. Sale chỉ thấy phiếu thuộc dự án mình phụ trách. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Phiếu dự án → kho: 3 cột nhập riêng
 
 - Khi xác nhận phiếu, **3 cột nhập riêng như phiếu giấy**: SL thực nhận (hàng đúng chất lượng, đúng của TT) + Hàng hư hỏng + Không phải của TT = tổng thực tế đã nhận. VD xuất 470: 331 + 0 + 139 → không còn báo thiếu/quy đổi.
