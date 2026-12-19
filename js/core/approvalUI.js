@@ -27,7 +27,7 @@ export function renderApprovalCard(note) {
   const itemRows = note.items.map((it, i) => {
     const thucNhanCell = note.status === 'tam'
       ? `<input type="number" data-qty="${note.id}:${it.id}" value="${it.sl_xuat}">`
-      : `${it.sl_thuc_nhan}${it.sl_thuc_nhan < it.sl_xuat ? ` <span style="color:var(--red-dark);font-size:.74rem;">(thiếu ${it.sl_xuat - it.sl_thuc_nhan})</span>` : it.sl_thuc_nhan > it.sl_xuat ? ` <span style="color:var(--green);font-size:.74rem;">(dư ${it.sl_thuc_nhan - it.sl_xuat})</span>` : ''}`;
+      : `${it.sl_thuc_nhan - (Number(it.qty_tra_lai) || 0) - (Number(it.qty_thanh_ly) || 0)}${it.sl_thuc_nhan < it.sl_xuat ? ` <span style="color:var(--red-dark);font-size:.74rem;">(thiếu ${it.sl_xuat - it.sl_thuc_nhan})</span>` : it.sl_thuc_nhan > it.sl_xuat ? ` <span style="color:var(--green);font-size:.74rem;">(dư ${it.sl_thuc_nhan - it.sl_xuat})</span>` : ''}`;
     return `<tr>
       ${hasMa ? `<td class="ma-tb">${esc(it.ma || '—')}</td>` : ''}<td class="nm">${esc(it.label)}</td><td>${esc(it.unit)}</td>
       <td class="num">${it.sl_xuat}</td><td class="num">${thucNhanCell}</td>
@@ -65,7 +65,7 @@ export function renderApprovalCard(note) {
       ${badge}
     </div>
     <div style="overflow-x:auto;"><table class="approval-table">
-      <thead><tr>${hasMa ? '<th>Mã TB</th>' : ''}<th>Tên hàng</th><th>ĐVT</th><th class="num">SL xuất</th><th class="num">SL thực nhận</th><th class="num">Hàng hư hỏng</th><th class="num">Không phải của TT</th><th class="cond">Tình trạng</th></tr></thead>
+      <thead><tr>${hasMa ? '<th>Mã TB</th>' : ''}<th>Tên hàng</th><th>ĐVT</th><th class="num">SL xuất</th><th class="num" title="Chỉ hàng đúng chất lượng của Trường Thịnh">SL thực nhận</th><th class="num" title="Nhập riêng, không nằm trong SL thực nhận">Hàng hư hỏng</th><th class="num" title="Nhập riêng, không nằm trong SL thực nhận">Không phải của TT</th><th class="cond">Tình trạng</th></tr></thead>
       <tbody>${itemRows}</tbody>
     </table></div>
     ${extraRowSection}
@@ -124,16 +124,18 @@ export function bindApprovalConfirm(container, notes, extraState, onConfirm) {
       const note = notes.find(n => n.id === noteId);
       const updates = note.items.map(it => {
         const input = container.querySelector(`[data-qty="${noteId}:${it.id}"]`);
-        const val = parseFloat(input.value) || it.sl_xuat;
+        const rawVal = parseFloat(input.value);
+        const val = Number.isNaN(rawVal) ? it.sl_xuat : rawVal;   // SL thực nhận = chỉ hàng đúng chất lượng của Trường Thịnh
         const thanh_ly = parseFloat(container.querySelector(`[data-thanhly="${noteId}:${it.id}"]`)?.value) || 0;
         const tra_lai = parseFloat(container.querySelector(`[data-tralai="${noteId}:${it.id}"]`)?.value) || 0;
         const tinh_trang = container.querySelector(`[data-cond="${noteId}:${it.id}"]`)?.value || 'Mới';
-        return { itemId: it.id, label: it.label, category_id: it.category_id, sl_xuat: it.sl_xuat, sl_thuc_nhan: val,
-                 thanh_ly, tra_lai, tinh_trang, thieu: val < it.sl_xuat };
+        // Lưu tổng thực tế đã nhận = hàng tốt của TT + hư hỏng + không phải của TT (để tồn kho/tiền thuê/hao hụt tính như cũ)
+        return { itemId: it.id, label: it.label, category_id: it.category_id, sl_xuat: it.sl_xuat, sl_thuc_nhan: val + thanh_ly + tra_lai, sl_tt: val,
+                 thanh_ly, tra_lai, tinh_trang, thieu: val + thanh_ly + tra_lai < it.sl_xuat };
       });
-      const bad = updates.find(u => u.thanh_ly < 0 || u.tra_lai < 0 || u.thanh_ly + u.tra_lai > u.sl_thuc_nhan);
+      const bad = updates.find(u => u.thanh_ly < 0 || u.tra_lai < 0 || u.sl_tt < 0);
       if (bad) {
-        alert(`Dòng "${bad.label ?? 'hàng'}": hàng gửi thanh lý + gửi trả lại không được lớn hơn số thực nhận (${bad.sl_thuc_nhan}).`);
+        alert(`Dòng "${bad.label ?? 'hàng'}": số lượng không được âm.`);
         return;
       }
       const extraItems = extraState[noteId] || [];
