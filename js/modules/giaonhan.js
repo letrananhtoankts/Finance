@@ -39,7 +39,7 @@ export async function render(container, profile, isStale = () => false, opts = {
   let sortDesc = true;         // true = mới nhất ở trên
 
   const catName = (id) => categories.find(c => c.id === id)?.name ?? '(?)';
-  const catMa = (id) => categories.find(c => c.id === id)?.ma_tb ?? '';
+  const catMa = (id) => categories.find(c => c.id === id)?.code ?? '';
   const catUnit = (id) => categories.find(c => c.id === id)?.unit ?? '';
 
   function locationOptions() {
@@ -225,11 +225,11 @@ export async function render(container, profile, isStale = () => false, opts = {
       const row = document.createElement('tr');
       if (pref?.id) row.dataset.itemId = pref.id;
       const cat0 = categories.find(c => c.id === pref?.category_id) ?? categories[0];
-      const unit0 = cat0?.unit ?? '', ma0 = cat0?.ma_tb ?? '';
+      const unit0 = cat0?.unit ?? '', ma0 = cat0?.code ?? '';
       row.innerHTML = `
         <td class="stt"></td>
         <td class="row-ma ma-tb">${ma0 || '—'}</td>
-        <td><select class="row-cat">${categories.map(c => `<option value="${c.id}" data-unit="${c.unit}" data-ma="${esc(c.ma_tb ?? '')}" data-tag="${esc(c.ma_tb ?? '')}"${c.id === pref?.category_id ? ' selected' : ''}>${c.name}</option>`).join('')}</select></td>
+        <td><select class="row-cat">${categories.map(c => `<option value="${c.id}" data-unit="${c.unit}" data-ma="${esc(c.code ?? '')}" data-tag="${esc(c.code ?? '')}"${c.id === pref?.category_id ? ' selected' : ''}>${c.name}</option>`).join('')}</select></td>
         <td class="row-unit">${unit0}</td>
         <td><input type="number" class="row-qty" value="${pref?.sl_xuat ?? 100}" min="1"></td>
         ${isCT ? `<td><input type="number" class="row-tn" value="${pref?.sl_thuc_nhan ?? pref?.sl_xuat ?? 100}" min="0"></td>` : ''}
@@ -535,7 +535,7 @@ export async function render(container, profile, isStale = () => false, opts = {
 
   // ================= MODAL CHI TIẾT 1 PHIẾU =================
   function openDetailModal(note) {
-    const categoryOptionsForExtra = categories.map(c => ({ id: c.id, name: c.name, unit: c.unit, ma: c.ma_tb ?? '' }));
+    const categoryOptionsForExtra = categories.map(c => ({ id: c.id, name: c.name, unit: c.unit, ma: c.code ?? '' }));
 
     const cardHtml = renderApprovalCard({
       id: note.id, code: note.code, ngay_ky: note.ngay_ky, status: note.status, late_flag: note.late_flag,

@@ -1,27 +1,24 @@
 -- 2026-12-19: Chuẩn hóa mã thiết bị theo file MA_TB.xlsx
---  1) Thêm cột categories.ma_tb (Mã TB chuẩn: RL1.0, H3, I2.5…). Cột `code` cũ GIỮ NGUYÊN để không ảnh hưởng dữ liệu/báo cáo cũ.
+--  1) Đổi categories.code sang Mã TB chuẩn (RL1.0, H3, I2.5…) — chỉ MỘT cột mã duy nhất. (App không dùng code cũ ở chỗ nào khác.)
 --  2) Thêm 3 chủng loại còn thiếu: Ống tuýp D49 L=1500, Dầm I 150 L=1250, Dầm I 150 L=2000.
 --     Trị giá đền bù (ref_value) của 3 mã mới là SỐ ƯỚC TÍNH theo đơn giá/kg của mã cùng loại — sửa lại ở Danh mục nếu có giá chính thức.
 --  3) Cập nhật trọng lượng (weight_kg) theo file cho toàn bộ 58 mã (các số Tấn trên Tổng quan sẽ đổi theo).
 --  4) Sắp lại thứ tự hiển thị Dầm I và Ống tuýp theo chiều dài.
 -- An toàn khi chạy lại.
 
-alter table public.categories add column if not exists ma_tb text;
-create unique index if not exists categories_ma_tb_key on public.categories (ma_tb) where ma_tb is not null;
-
 -- (2) 3 chủng loại mới
 insert into public.categories (group_id, code, name, unit, ref_value, sort_order, weight_kg, coating, is_convertible)
 select v.g, v.code, v.name, v.unit, v.ref_value, v.s, v.w, v.coat, v.conv
 from (values
-  ('D','OT1500',  'Ống tuýp D49x2.0, L=1500','Cây',  70000, 13, 3.5, 'Kẽm lạnh', true),
-  ('C','DAMI1250','Dầm I 150, L=1250',       'Cây', 680000,  6, 23.5,'Sơn dầu',  false),
-  ('C','DAMI2000','Dầm I 150, L=2000',       'Cây', 940000,  8, 32.5,'Sơn dầu',  false)
+  ('D','T1.5',  'Ống tuýp D49x2.0, L=1500','Cây',  70000, 13, 3.5, 'Kẽm lạnh', true),
+  ('C','I1.25','Dầm I 150, L=1250',       'Cây', 680000,  6, 23.5,'Sơn dầu',  false),
+  ('C','I2','Dầm I 150, L=2000',       'Cây', 940000,  8, 32.5,'Sơn dầu',  false)
 ) as v(g,code,name,unit,ref_value,s,w,coat,conv)
 where not exists (select 1 from public.categories c where c.code = v.code);
 
--- (1)+(3) Mã TB chuẩn + trọng lượng theo file: (mã trong file, mã cũ trong app, kg)
+-- (1)+(3) Đổi mã sang chuẩn + trọng lượng theo file: (mã chuẩn, mã cũ trong app, kg)
 update public.categories c
-set ma_tb = m.ma_tb, weight_kg = m.w
+set code = m.new_code, weight_kg = m.w
 from (values
   ('GG1.7','GGH',13),
   ('GG1.7NN','GGHKN',15),
@@ -81,19 +78,19 @@ from (values
   ('CDRL','RLCD1200',4.6),
   ('CSRL','RLCS1200',10.5),
   ('CSN','NECS1200',8.9)
-) as m(ma_tb, code, w)
-where c.code = m.code;
+) as m(new_code, old_code, w)
+where c.code = m.old_code;
 
 -- (4) Thứ tự hiển thị
 update public.categories c set sort_order = v.s
 from (values
-  ('DAMI1250',6),('DAMI1700',7),('DAMI2000',8),('DAMI2500',9),('DAMI3000',10),('DAMI3400',11),('DAMI3600',12),('DAMI4000',13),('DAMI5000',14),('DAMI6000',15),
-  ('OT1500',13),('OT3000',14),('OT6000',15)
+  ('I1.25',6),('I1.7',7),('I2',8),('I2.5',9),('I3',10),('I3.4',11),('I3.6',12),('I4',13),('I5',14),('I6',15),
+  ('T1.5',13),('T3',14),('T6',15)
 ) as v(code,s)
 where c.code = v.code;
 
 refresh materialized view public.asset_summary;
 
 -- Kiểm tra: phải đủ 58 dòng có Mã TB, 0 dòng thiếu
-select count(*) filter (where ma_tb is not null) as co_ma_tb, count(*) filter (where ma_tb is null) as thieu_ma_tb, count(*) as tong from public.categories;
-select group_id, ma_tb, code, name, unit, weight_kg, ref_value, sort_order from public.categories order by group_id, sort_order, code;
+select count(*) as tong_ma from public.categories;   -- phải = 58
+select group_id, code, name, unit, weight_kg, ref_value, sort_order from public.categories order by group_id, sort_order, code;
