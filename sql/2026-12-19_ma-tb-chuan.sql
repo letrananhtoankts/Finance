@@ -6,15 +6,18 @@
 --  4) Sắp lại thứ tự hiển thị Dầm I và Ống tuýp theo chiều dài.
 -- An toàn khi chạy lại.
 
--- (2) 3 chủng loại mới
+-- Dọn cột ma_tb nếu trước đó đã chạy bản SQL cũ (chỉ giữ MỘT cột mã là code)
+alter table public.categories drop column if exists ma_tb;
+
+-- (2) 3 chủng loại mới (bỏ qua nếu đã có, dù đang mang mã mới hay mã cũ từ bản SQL trước)
 insert into public.categories (group_id, code, name, unit, ref_value, sort_order, weight_kg, coating, is_convertible)
 select v.g, v.code, v.name, v.unit, v.ref_value, v.s, v.w, v.coat, v.conv
 from (values
-  ('D','T1.5',  'Ống tuýp D49x2.0, L=1500','Cây',  70000, 13, 3.5, 'Kẽm lạnh', true),
-  ('C','I1.25','Dầm I 150, L=1250',       'Cây', 680000,  6, 23.5,'Sơn dầu',  false),
-  ('C','I2','Dầm I 150, L=2000',       'Cây', 940000,  8, 32.5,'Sơn dầu',  false)
-) as v(g,code,name,unit,ref_value,s,w,coat,conv)
-where not exists (select 1 from public.categories c where c.code = v.code);
+  ('D','T1.5',  'OT1500',  'Ống tuýp D49x2.0, L=1500','Cây',  70000, 13, 3.5, 'Kẽm lạnh', true),
+  ('C','I1.25', 'DAMI1250','Dầm I 150, L=1250',       'Cây', 680000,  6, 23.5,'Sơn dầu',  false),
+  ('C','I2',    'DAMI2000','Dầm I 150, L=2000',       'Cây', 940000,  8, 32.5,'Sơn dầu',  false)
+) as v(g,code,old_code,name,unit,ref_value,s,w,coat,conv)
+where not exists (select 1 from public.categories c where c.code in (v.code, v.old_code));
 
 -- (1)+(3) Đổi mã sang chuẩn + trọng lượng theo file: (mã chuẩn, mã cũ trong app, kg)
 update public.categories c
