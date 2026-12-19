@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Phiếu giao nhận hiện khách hàng
+
+- Form **Tạo phiếu giao nhận mới**: dưới ô Nơi xuất / Nơi nhập có thêm dòng **Khách hàng: …** (kho thì ghi *Trường Thịnh*), đổi theo nơi đang chọn. Danh sách chọn cũng ghi "Tên dự án — Khách hàng" và gõ tên khách để lọc được, nên dự án trùng tên khác công ty không còn nhầm.
+- Danh sách dự án ở trang Giao nhận hiện thêm tên khách hàng dưới tên dự án. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Ô ngày luôn dd/mm/yyyy
 
 - Mọi ô nhập ngày trong app (phiếu giao nhận, đơn hàng, hợp đồng, giá, bill, kế hoạch, hàng gửi…) giờ luôn hiện **dd/mm/yyyy**, không còn phụ thuộc ngôn ngữ trình duyệt/máy (trước đây máy để tiếng Anh Mỹ thì ra mm/dd/yyyy). Gõ liền 8 số (vd 19122026) tự thêm dấu `/`; nút 📅 mở lịch để chọn. Ngày không hợp lệ (vd 31/02) báo viền đỏ. Không cần chạy SQL.

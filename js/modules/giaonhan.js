@@ -20,16 +20,20 @@ export async function render(container, profile, isStale = () => false, opts = {
     <div id="phieuList" class="loading">Đang tải...</div>
   `;
 
-  const [{ data: c }, { data: p }, { data: w }, { data: vt }, { data: tc }, { data: cv }] = await Promise.all([
+  const [{ data: c }, { data: p }, { data: w }, { data: vt }, { data: tc }, { data: cv }, { data: pt }] = await Promise.all([
     supabase.from('categories').select('*').order('group_id').order('sort_order'),
     supabase.from('projects').select('*').eq('status', 'active').order('name'),
     supabase.from('warehouses').select('*').order('name'),
     supabase.from('vehicle_types').select('*').order('name'),
     supabase.from('transport_carriers').select('*').order('name'),
     supabase.from('company_vehicles').select('*, vehicle_types(name)').order('bien_so'),
+    supabase.from('partners').select('id, name'),
   ]);
   if (isStale()) return;
   const categories = c ?? [], projects = p ?? [], warehouses = w ?? [], vehicleTypes = vt ?? [], carriers = tc ?? [], companyVehicles = cv ?? [];
+  const partnerNameOf = (partnerId) => (pt ?? []).find(x => x.id === partnerId)?.name ?? '';
+  // Khách hàng của 1 địa điểm: dự án -> tên khách; kho -> Trường Thịnh
+  const customerOf = (type, id) => type === 'kho' ? 'Trường Thịnh' : (partnerNameOf(projects.find(x => x.id === id)?.partner_id) || '(chưa gắn khách hàng)');
 
   let currentProject = opts.projectId ?? null;   // null = màn danh sách dự án; có giá trị = đang xem phiếu của 1 dự án
   let sortDesc = true;         // true = mới nhất ở trên
@@ -40,8 +44,8 @@ export async function render(container, profile, isStale = () => false, opts = {
   function locationOptions() {
     return `
       <option value="">— Chọn nơi xuất/nhập —</option>
-      <optgroup label="Kho">${warehouses.map(w => `<option value="kho:${w.id}">${w.name}</option>`).join('')}</optgroup>
-      <optgroup label="Dự án">${projects.map(p => `<option value="du_an:${p.id}">${p.name}</option>`).join('')}</optgroup>
+      <optgroup label="Kho">${warehouses.map(w => `<option value="kho:${w.id}">${esc(w.name)} — Trường Thịnh</option>`).join('')}</optgroup>
+      <optgroup label="Dự án (Tên dự án — Khách hàng)">${projects.map(p => `<option value="du_an:${p.id}">${esc(p.name)} — ${esc(partnerNameOf(p.partner_id) || 'chưa gắn khách')}</option>`).join('')}</optgroup>
     `;
   }
   function locationName(type, id) {
@@ -118,8 +122,8 @@ export async function render(container, profile, isStale = () => false, opts = {
         <div class="field"><label>Ngày ký phiếu</label><input type="date" id="mDate" value="${todayStr()}"></div>
       </div>
       <div class="field-row">
-        <div class="field"><label>Nơi xuất</label><select id="mFrom">${locationOptions()}</select></div>
-        <div class="field"><label>Nơi nhập</label><select id="mTo">${locationOptions()}</select></div>
+        <div class="field"><label>Nơi xuất</label><select id="mFrom">${locationOptions()}</select><div class="gn-khach" id="mFromKhach"></div></div>
+        <div class="field"><label>Nơi nhập</label><select id="mTo">${locationOptions()}</select><div class="gn-khach" id="mToKhach"></div></div>
       </div>
       <div class="muted" style="margin:-4px 0 12px;font-size:13px;">Mỗi đầu có thể là Kho hoặc Dự án (VD: dự án trả hàng → xuất: Dự án, nhập: Kho).</div>
       <div class="field">
@@ -168,8 +172,18 @@ export async function render(container, profile, isStale = () => false, opts = {
 
     const dialog = openModal({ title: 'Tạo phiếu giao nhận mới', bodyHtml, footerHtml, wide: true });
     if (currentProject) dialog.querySelector('#mTo').value = 'du_an:' + currentProject;
-    enhanceSelect(dialog.querySelector('#mFrom'), { placeholder: 'Gõ tên kho hoặc dự án…' });
-    enhanceSelect(dialog.querySelector('#mTo'), { placeholder: 'Gõ tên kho hoặc dự án…' });
+    enhanceSelect(dialog.querySelector('#mFrom'), { placeholder: 'Gõ tên kho, dự án hoặc khách hàng…' });
+    enhanceSelect(dialog.querySelector('#mTo'), { placeholder: 'Gõ tên kho, dự án hoặc khách hàng…' });
+    // Ô "Khách hàng" dưới mỗi nơi xuất/nhập: dự án trùng tên nhưng khác công ty thì nhìn ra ngay
+    const showKhach = (selId, outId) => {
+      const [t, id] = dialog.querySelector(selId).value.split(':');
+      const out = dialog.querySelector(outId);
+      out.innerHTML = id ? `Khách hàng: <b>${esc(customerOf(t, id))}</b>` : '';
+    };
+    for (const [sel, out] of [['#mFrom', '#mFromKhach'], ['#mTo', '#mToKhach']]) {
+      dialog.querySelector(sel).addEventListener('change', () => showKhach(sel, out));
+      showKhach(sel, out);
+    }
 
     function addRow() {
       const tbody = dialog.querySelector('#mItemRows');
@@ -599,7 +613,7 @@ export async function render(container, profile, isStale = () => false, opts = {
         .map(pj => {
           const st = stats[pj.id];
           return `<tr data-open-project="${pj.id}" style="cursor:pointer;">
-            <td><b class="cell-link">${esc(pj.name)}</b></td>
+            <td><b class="cell-link">${esc(pj.name)}</b><div class="gn-khach" style="margin:0">${esc(partnerNameOf(pj.partner_id))}</div></td>
             <td class="num hide-sm">${st.nhap}</td><td class="num hide-sm">${st.xuat}</td>
             <td>${st.cho ? `<span class="badge tam">${st.cho} chờ xác nhận</span>` : '<span style="color:var(--ink-soft);">—</span>'}</td>
             <td class="hide-sm">${st.last ? fmtDate(st.last) : '—'}</td></tr>`;
