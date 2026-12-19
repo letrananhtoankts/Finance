@@ -224,6 +224,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       const tbody = dialog.querySelector('#mItemRows');
       const row = document.createElement('tr');
       if (pref?.id) row.dataset.itemId = pref.id;
+      row.dataset.tra = Number(pref?.qty_tra_lai) || 0;   // hàng không phải của TT: lưu kèm trong sl_thuc_nhan, ô SL thực nhận chỉ hiện phần của TT
       const cat0 = categories.find(c => c.id === pref?.category_id) ?? categories[0];
       const unit0 = cat0?.unit ?? '', ma0 = cat0?.code ?? '';
       row.innerHTML = `
@@ -232,7 +233,7 @@ export async function render(container, profile, isStale = () => false, opts = {
         <td><select class="row-cat">${categories.map(c => `<option value="${c.id}" data-unit="${c.unit}" data-ma="${esc(c.code ?? '')}" data-tag="${esc(c.code ?? '')}"${c.id === pref?.category_id ? ' selected' : ''}>${c.name}</option>`).join('')}</select></td>
         <td class="row-unit">${unit0}</td>
         <td><input type="number" class="row-qty" value="${pref?.sl_xuat ?? 100}" min="1"></td>
-        ${isCT ? `<td><input type="number" class="row-tn" value="${pref?.sl_thuc_nhan ?? pref?.sl_xuat ?? 100}" min="0"></td>` : ''}
+        ${isCT ? `<td><input type="number" class="row-tn" value="${(pref?.sl_thuc_nhan ?? pref?.sl_xuat ?? 100) - (Number(pref?.qty_tra_lai) || 0)}" min="0"></td>` : ''}
         <td><button class="btn secondary small row-remove" type="button" style="padding:2px 8px;">Xóa</button></td>
       `;
       tbody.appendChild(row);
@@ -286,7 +287,7 @@ export async function render(container, profile, isStale = () => false, opts = {
         id: row.dataset.itemId || null,
         category_id: row.querySelector('.row-cat').value,
         sl_xuat: parseFloat(row.querySelector('.row-qty').value) || 0,
-        sl_thuc_nhan: row.querySelector('.row-tn') ? (parseFloat(row.querySelector('.row-tn').value) || 0) : null,
+        sl_thuc_nhan: row.querySelector('.row-tn') ? ((parseFloat(row.querySelector('.row-tn').value) || 0) + (Number(row.dataset.tra) || 0)) : null,
       })).filter(r => r.sl_xuat > 0);
 
       if (rows.length === 0) { alert('Thêm ít nhất 1 dòng hàng có số lượng hợp lệ.'); return; }
@@ -754,7 +755,7 @@ export async function render(container, profile, isStale = () => false, opts = {
         : note.late_flag ? '<span class="badge tre">Xác nhận trễ</span>'
         : '<span class="badge chinh">Chính thức</span>';
       const tongXuat = note.transfer_note_items.reduce((s, it) => s + Number(it.sl_xuat), 0);
-      const tongThucNhan = note.status === 'tam' ? '-' : note.transfer_note_items.reduce((s, it) => s + Number(it.sl_thuc_nhan ?? 0), 0);
+      const tongThucNhan = note.status === 'tam' ? '-' : note.transfer_note_items.reduce((s, it) => s + Number(it.sl_thuc_nhan ?? 0) - (Number(it.qty_tra_lai) || 0), 0);
       const other = side === 'in' ? `Từ: ${resolveFrom(note)}` : `Đến: ${resolveTo(note)}`;
       return `<tr data-open-note="${note.id}" style="cursor:pointer;">
         <td><b class="cell-link">${esc(note.code)}</b></td>

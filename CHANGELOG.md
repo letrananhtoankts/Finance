@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Phiếu dự án → kho: "SL thực nhận" chỉ tính hàng của TT
+
+- Khi xác nhận phiếu, **SL thực nhận = chỉ hàng của Trường Thịnh**, ô **Không phải của TT** nhập riêng (VD xuất 470: thực nhận 331 + không phải của TT 139 = 470 → không còn báo thiếu/quy đổi). Hàng hư hỏng vẫn nằm trong SL thực nhận.
+- Số lưu trong DB vẫn là tổng thực tế đã nhận nên tồn kho, tiền thuê, hao hụt, phiếu cũ không đổi. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Mã TB chuẩn + khung phiếu rộng
 
 - **Cột Mã TB** (mã thiết bị chuẩn theo file MA_TB.xlsx: RL1.0, H3, I2.5…) — đây chính là cột mã duy nhất, thay mã cũ (RL1000…). Hiện ở: form tạo/sửa phiếu, chi tiết phiếu, Danh mục (có ô sửa Mã TB).
