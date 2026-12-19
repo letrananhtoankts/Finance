@@ -360,3 +360,7 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
 .dmy-wrap > input.dmy-bad{ border-color:#C0392B; background:#FDF2F1; }
 
 .gn-khach{ margin-top:5px; font-size:.84rem; color:var(--ink-soft); } .gn-khach b{ color:var(--red); }
+
+.attach-tile{ position:relative; }
+.attach-del{ position:absolute; top:3px; right:3px; width:22px; height:22px; border-radius:50%; border:0; background:rgba(0,0,0,.62); color:#fff; font-size:.72rem; line-height:1; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; }
+.attach-del:hover{ background:#C0392B; }

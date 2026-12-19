@@ -55,7 +55,7 @@ export async function uploadAttachment(transferNoteId, file, uploaderId) {
   if (dbError) throw dbError;
 }
 
-export async function renderAttachmentRow(transferNoteId) {
+export async function renderAttachmentRow(transferNoteId, { canDelete = false } = {}) {
   const { data, error } = await supabase
     .from('transfer_note_attachments')
     .select('*')
@@ -64,9 +64,10 @@ export async function renderAttachmentRow(transferNoteId) {
 
   const files = (!error && data) ? data : [];
   // Ảnh hiện thành ô xem trước ngay dưới phiếu (nhiều tấm); PDF hiện ô biểu tượng.
+  const delBtn = (a) => canDelete ? `<button type="button" class="attach-del" data-del-att="${a.id}" title="Xóa file này">✕</button>` : '';
   const tiles = files.map((a, i) => a.file_type === 'pdf_scan'
-    ? `<div class="attach-tile pdf" data-view-key="${a.r2_key}" title="Phiếu ký (scan)"><span>📎</span><small>Phiếu ký (scan)</small></div>`
-    : `<div class="attach-tile" data-view-key="${a.r2_key}" data-thumb-key="${a.r2_key}" title="Ảnh giao nhận ${i + 1}"><span class="thumb-loading">…</span></div>`);
+    ? `<div class="attach-tile pdf" data-view-key="${a.r2_key}" title="Phiếu ký (scan)"><span>📎</span><small>Phiếu ký (scan)</small>${delBtn(a)}</div>`
+    : `<div class="attach-tile" data-view-key="${a.r2_key}" data-thumb-key="${a.r2_key}" title="Ảnh giao nhận ${i + 1}"><span class="thumb-loading">…</span>${delBtn(a)}</div>`);
 
   return `<div class="attach-head">Ảnh / file giao nhận (${files.length})</div>
   <div class="attach-grid">
@@ -121,6 +122,17 @@ export function bindAttachmentEvents(container, uploaderId, onUploaded) {
   loadThumbs(container);
   container.querySelectorAll('[data-view-key]').forEach(chip => {
     chip.addEventListener('click', () => viewAttachment(chip.dataset.viewKey));
+  });
+  container.querySelectorAll('[data-del-att]').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!confirm('Xóa file đính kèm này?')) return;
+      btn.disabled = true;
+      const { data: key, error } = await supabase.rpc('xoa_file_phieu', { p_att_id: btn.dataset.delAtt });
+      if (error) { alert('Không xóa được: ' + error.message); btn.disabled = false; return; }
+      if (key) deleteFromWorker(key);
+      if (onUploaded) onUploaded();
+    });
   });
   container.querySelectorAll('[data-upload-input]').forEach(input => {
     input.addEventListener('change', async (e) => {
