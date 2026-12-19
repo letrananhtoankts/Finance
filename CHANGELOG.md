@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sale sửa phiếu Tạm
+
+- **Sale** thấy nút **✏ Sửa phiếu** ở phiếu **Tạm** (chưa xác nhận) của dự án mình phụ trách: sửa số phiếu, ngày, nơi xuất/nhập (chỉ trong dự án mình), dòng hàng, xe, và **xóa/thêm ảnh, phiếu scan**. Không cần ghi lý do. Phiếu Chính thức Sale vẫn không sửa được (nhờ Kho/Điều phối).
+- **Cần chạy SQL** `sql/2026-12-19_sale-sua-phieu-tam.sql` (chạy sau `2026-12-19_sua-phieu-giao-nhan.sql`).
+
 ## [Chưa phát hành] — Nút luôn hiện ở cửa sổ phiếu
 
 - Mọi cửa sổ popup (chi tiết phiếu, sửa phiếu, tạo phiếu, …): tiêu đề và hàng nút ở chân (Sửa phiếu / Xóa phiếu / Lưu / Hủy…) **cố định**, chỉ phần nội dung ở giữa cuộn. Không còn phải kéo xuống cuối mới thấy nút. Không cần chạy SQL.
