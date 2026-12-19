@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Ô ngày luôn dd/mm/yyyy
+
+- Mọi ô nhập ngày trong app (phiếu giao nhận, đơn hàng, hợp đồng, giá, bill, kế hoạch, hàng gửi…) giờ luôn hiện **dd/mm/yyyy**, không còn phụ thuộc ngôn ngữ trình duyệt/máy (trước đây máy để tiếng Anh Mỹ thì ra mm/dd/yyyy). Gõ liền 8 số (vd 19122026) tự thêm dấu `/`; nút 📅 mở lịch để chọn. Ngày không hợp lệ (vd 31/02) báo viền đỏ. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Sửa: Điều phối không thấy nút nhập phiếu
 
 - Vai Điều phối trước đây bị ẩn nút **+ Tạo phiếu giao nhận mới**, **Xác nhận toàn bộ** và **+ Dòng phát sinh khi nhận** (giao diện ẩn dù quyền DB đã mở). Nay hiện lại cho Điều phối. Không cần chạy SQL.
