@@ -1,8 +1,8 @@
 # Nhật ký cập nhật
 
-## [Chưa phát hành] — Phiếu dự án → kho: "SL thực nhận" chỉ tính hàng của TT
+## [Chưa phát hành] — Phiếu dự án → kho: 3 cột nhập riêng
 
-- Khi xác nhận phiếu, **SL thực nhận = chỉ hàng của Trường Thịnh**, ô **Không phải của TT** nhập riêng (VD xuất 470: thực nhận 331 + không phải của TT 139 = 470 → không còn báo thiếu/quy đổi). Hàng hư hỏng vẫn nằm trong SL thực nhận.
+- Khi xác nhận phiếu, **3 cột nhập riêng như phiếu giấy**: SL thực nhận (hàng đúng chất lượng, đúng của TT) + Hàng hư hỏng + Không phải của TT = tổng thực tế đã nhận. VD xuất 470: 331 + 0 + 139 → không còn báo thiếu/quy đổi.
 - Số lưu trong DB vẫn là tổng thực tế đã nhận nên tồn kho, tiền thuê, hao hụt, phiếu cũ không đổi. Không cần chạy SQL.
 
 ## [Chưa phát hành] — Mã TB chuẩn + khung phiếu rộng
