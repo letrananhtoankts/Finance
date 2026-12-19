@@ -5,6 +5,7 @@
 // nhất cố định ở đáy màn hình để bấm nhanh — giống app VELA Hồ Sơ TC.
 
 import { initFitScroll } from './fitscroll.js';
+import { initDateInputs } from './dateInput.js';
 import { roleLabel, signOut, changeOwnPassword, MIN_PASSWORD_LENGTH } from './auth.js';
 import { openModal, closeModal } from './modal.js';
 import { supabase } from './config.js';
@@ -211,6 +212,7 @@ async function loadRoute(profile) {
 }
 
 export function initShell(profile) {
+  initDateInputs();
   currentRole = profile.role;
   document.body.dataset.role = profile.role;   // CSS ẩn nút ghi cho vai chỉ xem (Điều phối)
   ensureSidebarBackdrop();
