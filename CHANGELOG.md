@@ -1,5 +1,13 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sửa phiếu giao nhận
+
+- Mở phiếu → nút **✏ Sửa phiếu** (Kho, Điều phối, Admin). Sửa được: số phiếu, ngày, nơi xuất/nhập, dòng hàng (số lượng, đổi chủng loại, thêm/bớt dòng; phiếu Chính thức sửa được cả SL thực nhận), thông tin xe & phí vận chuyển, **xóa/thêm file đính kèm** (nút ✕ trên ảnh). Không còn phải xóa cả phiếu để nhập lại.
+- **Phiếu Chính thức** bắt buộc ghi lý do sửa; Sale phụ trách dự án nhận thông báo (hộp 🔔 + số đỏ ở Giao nhận, kèm tóm tắt thay đổi + lý do). Đổi sang dự án khác thì cả hai bên đều được báo. Điều phối sửa phiếu Tạm cũng báo Sale.
+- Phiếu đã vào bill thuê, hao hụt, trả dư hoặc quy đổi chủng loại thì **khóa**, báo rõ lý do (gỡ ở nơi đó trước).
+- Mỗi lần sửa lưu nhật ký trước/sau (người sửa, giờ sửa, lý do).
+- **Cần chạy SQL** `sql/2026-12-19_sua-phieu-giao-nhan.sql`.
+
 ## [Chưa phát hành] — Phiếu giao nhận hiện khách hàng
 
 - Form **Tạo phiếu giao nhận mới**: dưới ô Nơi xuất / Nơi nhập có thêm dòng **Khách hàng: …** (kho thì ghi *Trường Thịnh*), đổi theo nơi đang chọn. Danh sách chọn cũng ghi "Tên dự án — Khách hàng" và gõ tên khách để lọc được, nên dự án trùng tên khác công ty không còn nhầm.

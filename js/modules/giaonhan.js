@@ -113,9 +113,12 @@ export async function render(container, profile, isStale = () => false, opts = {
   loadDpNotice();
 
   container.querySelector('#btnNewPhieu').addEventListener('click', () => openNewPhieuModal());
+  const EDIT_ROLES = ['admin', 'kho', 'dieu_phoi'];
 
   // ================= TẠO PHIẾU MỚI =================
-  async function openNewPhieuModal() {
+  async function openNewPhieuModal(edit = null) {
+    const isEdit = !!edit;
+    const isCT = isEdit && edit.status === 'chinh_thuc';
     const bodyHtml = `
       <div class="field-row">
         <div class="field"><label>Số phiếu (theo đúng số ghi trên giấy tại hiện trường)</label><input type="text" id="mCode" placeholder="VD: 0006302"></div>
@@ -129,7 +132,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       <div class="field">
         <label>Dòng hàng</label>
         <table style="margin-top:6px;">
-          <thead><tr><th style="width:40px;">STT</th><th>Tên hàng &amp; quy cách</th><th style="width:90px;">ĐVT</th><th class="num" style="width:130px;">SL hàng xuất</th><th style="width:50px;"></th></tr></thead>
+          <thead><tr><th style="width:40px;">STT</th><th>Tên hàng &amp; quy cách</th><th style="width:90px;">ĐVT</th><th class="num" style="width:130px;">SL hàng xuất</th>${isCT ? '<th class="num" style="width:130px;">SL thực nhận</th>' : ''}<th style="width:50px;"></th></tr></thead>
           <tbody id="mItemRows"></tbody>
         </table>
         <button class="btn secondary small" id="mAddRow" type="button" style="margin-top:8px;">+ Thêm dòng</button>
@@ -159,19 +162,48 @@ export async function render(container, profile, isStale = () => false, opts = {
 
       </details>
 
-      <div class="field">
+      ${isEdit ? `<div id="mAttach" class="field"></div>
+      <div class="field"><label>Lý do sửa${isCT ? ' <span style="color:var(--red-dark)">(bắt buộc — phiếu đã xác nhận, Sale phụ trách sẽ nhận thông báo)</span>' : ' (không bắt buộc)'}</label><input type="text" id="mLyDo" placeholder="VD: nhập nhầm số lượng, sai ngày ký, thiếu biển số xe…"></div>` : `<div class="field">
         <label>File đính kèm (phiếu ký scan, ảnh giao nhận)</label>
         <input type="file" id="mFiles" multiple accept=".pdf,image/*">
-      </div>
+      </div>`}
     `;
 
     const footerHtml = `
       <button class="btn secondary" id="mCancel">Hủy</button>
-      <button class="btn" id="mSubmit">Kho ghi nhận tạm</button>
+      <button class="btn" id="mSubmit">${isEdit ? 'Lưu thay đổi' : 'Kho ghi nhận tạm'}</button>
     `;
 
-    const dialog = openModal({ title: 'Tạo phiếu giao nhận mới', bodyHtml, footerHtml, wide: true });
-    if (currentProject) dialog.querySelector('#mTo').value = 'du_an:' + currentProject;
+    const dialog = openModal({ title: isEdit ? `Sửa phiếu ${edit.code}` : 'Tạo phiếu giao nhận mới', bodyHtml, footerHtml, wide: true });
+    if (isEdit) {
+      // điền sẵn dữ liệu hiện tại
+      const addOpt = (sel, type, id) => {   // địa điểm không còn trong danh sách (VD dự án đã đóng) vẫn phải chọn được
+        const v = `${type}:${id}`;
+        if (!dialog.querySelector(sel).querySelector(`option[value="${v}"]`)) dialog.querySelector(sel).insertAdjacentHTML('beforeend', `<option value="${v}">${esc(locationName(type, id))}</option>`);
+        dialog.querySelector(sel).value = v;
+      };
+      dialog.querySelector('#mCode').value = edit.code;
+      dialog.querySelector('#mDate').value = edit.ngay_ky ?? '';
+      addOpt('#mFrom', edit.from_location_type, edit.from_location_id);
+      addOpt('#mTo', edit.to_location_type, edit.to_location_id);
+      dialog.querySelector('#mNguoiGiao').value = edit.nguoi_giao ?? '';
+      dialog.querySelector('#mQuanLy').value = edit.quan_ly_xuat ?? '';
+      dialog.querySelector('#mTransportFee').value = edit.transport_fee ?? '';
+      const vt = dialog.querySelector('#mVanChuyenType');
+      vt.value = edit.company_vehicle_id || !(edit.nha_xe_id || edit.bien_so) ? 'congty' : 'ngoai';
+      dialog.querySelector('#mCompanyVehicle').value = edit.company_vehicle_id ?? '';
+      dialog.querySelector('#mBienSo').value = edit.company_vehicle_id ? '' : (edit.bien_so ?? '');
+      dialog.querySelector('#mNhaXe').value = edit.nha_xe_id ?? '';
+      dialog.querySelector('#mLoaiXe').value = edit.loai_xe_khac ? 'khac' : (edit.loai_xe_id ?? '');
+      dialog.querySelector('#mLoaiKhac').value = edit.loai_xe_khac ?? '';
+      dialog.querySelector('details.fold').open = true;
+      // file đính kèm: thêm / xóa tức thì
+      const loadAtt = () => renderAttachmentRow(edit.id, { canDelete: true }).then(html => {
+        const el = dialog.querySelector('#mAttach');
+        if (el) { el.innerHTML = html; bindAttachmentEvents(el, profile.id, loadAtt, { canDelete: true }); }
+      });
+      loadAtt();
+    } else if (currentProject) dialog.querySelector('#mTo').value = 'du_an:' + currentProject;
     enhanceSelect(dialog.querySelector('#mFrom'), { placeholder: 'Gõ tên kho, dự án hoặc khách hàng…' });
     enhanceSelect(dialog.querySelector('#mTo'), { placeholder: 'Gõ tên kho, dự án hoặc khách hàng…' });
     // Ô "Khách hàng" dưới mỗi nơi xuất/nhập: dự án trùng tên nhưng khác công ty thì nhìn ra ngay
@@ -185,14 +217,17 @@ export async function render(container, profile, isStale = () => false, opts = {
       showKhach(sel, out);
     }
 
-    function addRow() {
+    function addRow(pref = null) {
       const tbody = dialog.querySelector('#mItemRows');
       const row = document.createElement('tr');
+      if (pref?.id) row.dataset.itemId = pref.id;
+      const unit0 = categories.find(c => c.id === pref?.category_id)?.unit ?? categories[0]?.unit ?? '';
       row.innerHTML = `
         <td class="stt"></td>
-        <td><select class="row-cat">${categories.map(c => `<option value="${c.id}" data-unit="${c.unit}">${c.name}</option>`).join('')}</select></td>
-        <td class="row-unit">${categories[0]?.unit ?? ''}</td>
-        <td><input type="number" class="row-qty" value="100" min="1"></td>
+        <td><select class="row-cat">${categories.map(c => `<option value="${c.id}" data-unit="${c.unit}"${c.id === pref?.category_id ? ' selected' : ''}>${c.name}</option>`).join('')}</select></td>
+        <td class="row-unit">${unit0}</td>
+        <td><input type="number" class="row-qty" value="${pref?.sl_xuat ?? 100}" min="1"></td>
+        ${isCT ? `<td><input type="number" class="row-tn" value="${pref?.sl_thuc_nhan ?? pref?.sl_xuat ?? 100}" min="0"></td>` : ''}
         <td><button class="btn secondary small row-remove" type="button" style="padding:2px 8px;">Xóa</button></td>
       `;
       tbody.appendChild(row);
@@ -211,8 +246,8 @@ export async function render(container, profile, isStale = () => false, opts = {
       });
     }
 
-    dialog.querySelector('#mAddRow').addEventListener('click', addRow);
-    addRow();
+    dialog.querySelector('#mAddRow').addEventListener('click', () => addRow());
+    if (isEdit) (edit.transfer_note_items ?? []).forEach(it => addRow(it)); else addRow();
 
     dialog.querySelector('#mVanChuyenType').addEventListener('change', (e) => {
       const isCongTy = e.target.value === 'congty';
@@ -234,12 +269,18 @@ export async function render(container, profile, isStale = () => false, opts = {
       listEl.innerHTML = uniquePlates.map(plate => `<option value="${plate}"></option>`).join('');
     });
 
+    if (isEdit) {   // áp dụng ẩn/hiện ô xe theo dữ liệu đã điền
+      dialog.querySelector('#mVanChuyenType').dispatchEvent(new Event('change'));
+      dialog.querySelector('#mLoaiXe').dispatchEvent(new Event('change'));
+    }
     dialog.querySelector('#mCancel').addEventListener('click', closeModal);
 
     dialog.querySelector('#mSubmit').addEventListener('click', async () => {
       const rows = Array.from(dialog.querySelectorAll('#mItemRows tr')).map(row => ({
+        id: row.dataset.itemId || null,
         category_id: row.querySelector('.row-cat').value,
         sl_xuat: parseFloat(row.querySelector('.row-qty').value) || 0,
+        sl_thuc_nhan: row.querySelector('.row-tn') ? (parseFloat(row.querySelector('.row-tn').value) || 0) : null,
       })).filter(r => r.sl_xuat > 0);
 
       if (rows.length === 0) { alert('Thêm ít nhất 1 dòng hàng có số lượng hợp lệ.'); return; }
@@ -257,7 +298,7 @@ export async function render(container, profile, isStale = () => false, opts = {
 
       const code = dialog.querySelector('#mCode').value.trim();
       if (!code) { alert('Nhập số phiếu theo đúng giấy tại hiện trường.'); return; }
-      const files = Array.from(dialog.querySelector('#mFiles').files);
+      const files = isEdit ? [] : Array.from(dialog.querySelector('#mFiles').files);
 
       const ngay_ky = dialog.querySelector('#mDate').value;
       const nguoi_giao = dialog.querySelector('#mNguoiGiao').value || null;
@@ -283,6 +324,24 @@ export async function render(container, profile, isStale = () => false, opts = {
       if (loai_xe_id && !bien_so || loai_xe_khac && !bien_so) { alert('Nhập / chọn số xe.'); return; }
 
       const submitBtn = dialog.querySelector('#mSubmit');
+
+      if (isEdit) {
+        const ly_do = dialog.querySelector('#mLyDo').value.trim();
+        if (isCT && ly_do.length < 3) { alert('Phiếu đã xác nhận: nhập lý do sửa.'); return; }
+        submitBtn.disabled = true; submitBtn.textContent = 'Đang lưu...';
+        const { error: e1 } = await supabase.rpc('sua_phieu_giao_nhan', {
+          p_id: edit.id,
+          p_note: { code, ngay_ky, from_location_type: fromType, from_location_id: fromId, to_location_type: toType, to_location_id: toId,
+            nguoi_giao, quan_ly_xuat, nha_xe_id, bien_so, loai_xe_id, loai_xe_khac, company_vehicle_id, transport_fee },
+          p_items: rows,
+          p_ly_do: ly_do,
+        });
+        if (e1) { alert('Không sửa được: ' + e1.message); submitBtn.disabled = false; submitBtn.textContent = 'Lưu thay đổi'; return; }
+        closeModal();
+        loadPhieu();
+        return;
+      }
+
       submitBtn.disabled = true; submitBtn.textContent = 'Đang tạo...';
 
       const { data: note, error } = await supabase.from('transfer_notes').insert({
@@ -488,8 +547,20 @@ export async function render(container, profile, isStale = () => false, opts = {
 
     const canDel = ['admin', 'kho', 'sale', 'dieu_phoi'].includes(profile.role);
     const footerHtml = `<button class="btn secondary" id="dCopyLink">🔗 Copy link chia sẻ</button>`
-      + (canDel ? `<button class="btn secondary" id="dDelete" style="color:var(--red-dark); margin-left:auto;">🗑 Xóa phiếu</button>` : '');
+      + (EDIT_ROLES.includes(profile.role) ? `<button class="btn secondary" id="dEdit" style="margin-left:auto;">✏ Sửa phiếu</button>` : '')
+      + (canDel ? `<button class="btn secondary" id="dDelete" style="color:var(--red-dark);${EDIT_ROLES.includes(profile.role) ? '' : ' margin-left:auto;'}">🗑 Xóa phiếu</button>` : '');
     const dialog = openModal({ title: `Phiếu ${note.code}`, bodyHtml: cardHtml, footerHtml, wide: true });
+
+    dialog.querySelector('#dEdit')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      const { data: khoa, error: ke } = await supabase.rpc('phieu_khoa_ly_do', { p_id: note.id });
+      btn.disabled = false;
+      if (ke) { alert(`Lỗi: ${ke.message}`); return; }
+      if (khoa) { alert(khoa); return; }
+      closeModal();
+      openNewPhieuModal(note);
+    });
 
     dialog.querySelector('#dDelete')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
