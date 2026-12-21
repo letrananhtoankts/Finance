@@ -6,7 +6,7 @@ import { fmtNum, fmtDate, todayStr, esc } from '../core/utils.js';
 import { openModal, closeModal } from '../core/modal.js';
 import { enhanceSelect } from '../core/searchSelect.js';
 
-export const KHO_ROLES = ['admin', 'kho', 'ke_toan'];
+export const KHO_ROLES = ['admin', 'kho', 'ke_toan', 'dieu_phoi'];
 const LOAI = {
   nhap_moi: { label: 'Nhập mới', hint: 'Mua thêm / nhận về kho. Chỉ nhập số dương.' },
   quy_doi: { label: 'Quy đổi', hint: 'VD cắt xà gồ 6m thành 3m: dòng Xà gồ 6m nhập −500, dòng Xà gồ 3m nhập +1000. Anh/chị tự cộng trừ.' },
