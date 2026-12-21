@@ -2,7 +2,7 @@
 
 ## [Chưa phát hành] — Nút ✕ xóa ảnh/PDF ngay trong chi tiết phiếu
 
-- Trong cửa sổ chi tiết phiếu, mỗi ảnh và file PDF (phiếu ký scan) có nút **✕** ở góc để xóa ngay, không cần vào Sửa phiếu. Kho/Điều phối/Admin xóa được ở mọi phiếu; Sale chỉ xóa được ở phiếu nhập tạm. Việc xóa được ghi vào nhật ký sửa phiếu. Sửa luôn lỗi nút ✕ trên **ảnh** bị mất sau khi ảnh tải xong (cả trong Sửa phiếu). Không cần chạy SQL.
+- Trong cửa sổ chi tiết phiếu, mỗi ảnh và file PDF (phiếu ký scan) có nút **✕** ở góc để xóa ngay, không cần vào Sửa phiếu. Kho/Điều phối/Admin và **Sale** đều xóa được ở mọi phiếu (Sale chỉ phiếu thuộc dự án mình phụ trách; Sale vẫn chỉ *sửa* được phiếu nhập tạm). **Cần chạy SQL** `sql/2026-12-21_sale-xoa-file-moi-phieu.sql` để Sale xóa được cả phiếu đã xác nhận. Việc xóa được ghi vào nhật ký sửa phiếu. Sửa luôn lỗi nút ✕ trên **ảnh** bị mất sau khi ảnh tải xong (cả trong Sửa phiếu). Không cần chạy SQL.
 
 ## [Chưa phát hành] — Số phiếu duy nhất theo khách hàng
 
