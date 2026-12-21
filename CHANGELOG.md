@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Số phiếu duy nhất theo khách hàng
+
+- **Số PGN chỉ cần duy nhất trong 1 khách hàng**: 2 khách hàng khác nhau được dùng cùng 1 số phiếu. Khi lập/sửa phiếu, nếu số đã có ở khách hàng khác, dưới ô Số phiếu hiện dòng báo "Số phiếu này cũng tồn tại ở: khách hàng …, dự án …" (vẫn lưu bình thường). Nếu trùng trong **cùng khách hàng** thì tự thêm đuôi -02, -03… như trước.
+- **Cần chạy SQL** `sql/2026-12-21_so-phieu-theo-khach-hang.sql` (thêm cột khách hàng cho phiếu + đổi ràng buộc duy nhất). Chưa chạy thì số trùng khác khách hàng vẫn bị tự thêm đuôi.
+
 ## [Chưa phát hành] — PGN trùng số: tự thêm đuôi -02, -03…
 
 - Một công ty có thể trả hàng từ 2 dự án nhưng dùng chung 1 số PGN. Khi lập (hoặc sửa) phiếu mà số phiếu đã có, hệ thống **tự thêm đuôi -02, -03…** thay vì báo lỗi "duplicate key", và hiện 1 dòng nhỏ dưới ô Số phiếu: "Số PGN này đã có (trùng) nên hệ thống sẽ tự thêm số đuôi". Không cần chạy SQL.
