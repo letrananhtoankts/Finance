@@ -228,7 +228,7 @@ begin
       insert into public.transfer_note_items (transfer_note_id, category_id, sl_xuat, sl_thuc_nhan, tinh_trang, qty_thanh_ly, qty_tra_lai)
       values (p_id, (v_it->>'category_id')::uuid, (v_it->>'sl_xuat')::numeric,
               case when v_ct then coalesce(nullif(v_it->>'sl_thuc_nhan','')::numeric, (v_it->>'sl_xuat')::numeric) else null end,
-              case when v_ct then 'Mới' else null end, 0, 0)
+              case when v_ct then 'Cũ' else null end, 0, 0)
       returning id into v_new_id;
       v_ids := v_ids || v_new_id;
     end if;
