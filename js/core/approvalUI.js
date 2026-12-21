@@ -38,7 +38,7 @@ export function renderApprovalCard(note) {
         ? `<input type="number" min="0" data-tralai="${note.id}:${it.id}" value="0">`
         : (Number(it.qty_tra_lai) > 0 ? it.qty_tra_lai : '—')}</td>
       <td class="cond">${note.status === 'tam'
-        ? `<select data-cond="${note.id}:${it.id}"><option value="Mới">Mới</option><option value="Cũ">Cũ</option></select>`
+        ? `<select data-cond="${note.id}:${it.id}"><option value="Cũ" selected>Cũ</option><option value="Mới">Mới</option></select>`
         : esc(shortCondition(it.tinh_trang))}</td>
     </tr>`;
   }).join('');
@@ -128,7 +128,7 @@ export function bindApprovalConfirm(container, notes, extraState, onConfirm) {
         const val = Number.isNaN(rawVal) ? it.sl_xuat : rawVal;   // SL thực nhận = chỉ hàng đúng chất lượng của Trường Thịnh
         const thanh_ly = parseFloat(container.querySelector(`[data-thanhly="${noteId}:${it.id}"]`)?.value) || 0;
         const tra_lai = parseFloat(container.querySelector(`[data-tralai="${noteId}:${it.id}"]`)?.value) || 0;
-        const tinh_trang = container.querySelector(`[data-cond="${noteId}:${it.id}"]`)?.value || 'Mới';
+        const tinh_trang = container.querySelector(`[data-cond="${noteId}:${it.id}"]`)?.value || 'Cũ';
         // Lưu tổng thực tế đã nhận = hàng tốt của TT + hư hỏng + không phải của TT (để tồn kho/tiền thuê/hao hụt tính như cũ)
         return { itemId: it.id, label: it.label, category_id: it.category_id, sl_xuat: it.sl_xuat, sl_thuc_nhan: val + thanh_ly + tra_lai, sl_tt: val,
                  thanh_ly, tra_lai, tinh_trang, thieu: val + thanh_ly + tra_lai < it.sl_xuat };

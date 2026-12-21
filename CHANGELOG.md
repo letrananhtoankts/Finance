@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Tình trạng hàng mặc định là "Cũ"
+
+- Khi xác nhận phiếu, cột **Tình trạng** mặc định **Cũ** (hàng mới thì chọn lại "Mới"). Dòng thêm khi sửa phiếu chính thức cũng mặc định Cũ. Nếu đã chạy `2026-12-21_fix-sua-phieu.sql` bản trước, chạy lại bản mới để hàm sửa phiếu cũng mặc định Cũ (không bắt buộc).
+
 ## [Chưa phát hành] — Sửa lỗi "Không sửa được: malformed array literal"
 
 - Lỗi khi **Sửa phiếu** (mọi vai trò) do hàm `sua_phieu_giao_nhan` nối chuỗi vào mảng sai kiểu. Chạy `sql/2026-12-21_fix-sua-phieu.sql` là sửa được; không đổi giao diện.

@@ -474,7 +474,7 @@ export async function render(container, profile, isStale = () => false, opts = {
         sl_thuc_nhan: u.sl_thuc_nhan,
         qty_thanh_ly: u.thanh_ly ?? 0,
         qty_tra_lai: u.tra_lai ?? 0,
-        tinh_trang: u.tinh_trang ?? 'Mới',
+        tinh_trang: u.tinh_trang ?? 'Cũ',
       }).eq('id', u.itemId);
     }
 
