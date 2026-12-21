@@ -142,7 +142,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     const isCT = isEdit && edit.status === 'chinh_thuc';
     const bodyHtml = `
       <div class="field-row">
-        <div class="field"><label>Số phiếu (theo đúng số ghi trên giấy tại hiện trường)</label><input type="text" id="mCode" placeholder="VD: 0006302"></div>
+        <div class="field"><label>Số phiếu (theo đúng số ghi trên giấy tại hiện trường)</label><input type="text" id="mCode" placeholder="VD: 0006302"><div id="mCodeNote" style="display:none; margin-top:4px; font-size:.82em; color:var(--red-dark);"></div></div>
         <div class="field"><label>Ngày ký phiếu</label><input type="date" id="mDate" value="${todayStr()}"></div>
       </div>
       <div class="field-row">
@@ -298,6 +298,20 @@ export async function render(container, profile, isStale = () => false, opts = {
       dialog.querySelector('#mVanChuyenType').dispatchEvent(new Event('change'));
       dialog.querySelector('#mLoaiXe').dispatchEvent(new Event('change'));
     }
+    {
+      const codeEl = dialog.querySelector('#mCode'), noteEl = dialog.querySelector('#mCodeNote');
+      let tmr;
+      const check = async () => {
+        const v = codeEl.value.trim();
+        if (!v) { noteEl.style.display = 'none'; return; }
+        const final = await nextFreeCode(v, edit?.id ?? null);
+        if (codeEl.value.trim() !== v) return;
+        noteEl.style.display = final === v ? 'none' : '';
+        noteEl.textContent = `Số PGN này đã có (trùng) nên hệ thống sẽ tự thêm số đuôi: lưu thành ${final}.`;
+      };
+      codeEl.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(check, 350); });
+      if (isEdit) setTimeout(check, 0);
+    }
     dialog.querySelector('#mCancel').addEventListener('click', closeModal);
 
     dialog.querySelector('#mSubmit').addEventListener('click', async () => {
@@ -321,8 +335,10 @@ export async function render(container, profile, isStale = () => false, opts = {
 
       const project_id = fromType === 'du_an' ? fromId : (toType === 'du_an' ? toId : null);
 
-      const code = dialog.querySelector('#mCode').value.trim();
-      if (!code) { alert('Nhập số phiếu theo đúng giấy tại hiện trường.'); return; }
+      const typedCode = dialog.querySelector('#mCode').value.trim();
+      if (!typedCode) { alert('Nhập số phiếu theo đúng giấy tại hiện trường.'); return; }
+      const tried = new Set();
+      let code = await nextFreeCode(typedCode, edit?.id ?? null);
       const files = isEdit ? [] : Array.from(dialog.querySelector('#mFiles').files);
 
       const ngay_ky = dialog.querySelector('#mDate').value;
@@ -354,13 +370,18 @@ export async function render(container, profile, isStale = () => false, opts = {
         const ly_do = dialog.querySelector('#mLyDo').value.trim();
         if (isCT && ly_do.length < 3) { alert('Phiếu đã xác nhận: nhập lý do sửa.'); return; }
         submitBtn.disabled = true; submitBtn.textContent = 'Đang lưu...';
-        const { error: e1 } = await supabase.rpc('sua_phieu_giao_nhan', {
-          p_id: edit.id,
-          p_note: { code, ngay_ky, from_location_type: fromType, from_location_id: fromId, to_location_type: toType, to_location_id: toId,
-            nguoi_giao, quan_ly_xuat, nha_xe_id, bien_so, loai_xe_id, loai_xe_khac, company_vehicle_id, transport_fee },
-          p_items: rows,
-          p_ly_do: ly_do,
-        });
+        let e1;
+        for (let attempt = 0; attempt < 5; attempt++) {
+          ({ error: e1 } = await supabase.rpc('sua_phieu_giao_nhan', {
+            p_id: edit.id,
+            p_note: { code, ngay_ky, from_location_type: fromType, from_location_id: fromId, to_location_type: toType, to_location_id: toId,
+              nguoi_giao, quan_ly_xuat, nha_xe_id, bien_so, loai_xe_id, loai_xe_khac, company_vehicle_id, transport_fee },
+            p_items: rows,
+            p_ly_do: ly_do,
+          }));
+          if (!e1 || !String(e1.message).includes('transfer_notes_code_key')) break;
+          tried.add(code); code = await nextFreeCode(typedCode, edit.id, tried);   // số trùng với phiếu mà người dùng không thấy được
+        }
         if (e1) { alert('Không sửa được: ' + e1.message); submitBtn.disabled = false; submitBtn.textContent = 'Lưu thay đổi'; return; }
         closeModal();
         loadPhieu();
@@ -369,13 +390,18 @@ export async function render(container, profile, isStale = () => false, opts = {
 
       submitBtn.disabled = true; submitBtn.textContent = 'Đang tạo...';
 
-      const { data: note, error } = await supabase.from('transfer_notes').insert({
-        code, direction, ngay_ky,
-        from_location_type: fromType, from_location_id: fromId,
-        to_location_type: toType, to_location_id: toId,
-        project_id,
-        nguoi_giao, quan_ly_xuat, nha_xe_id, bien_so, loai_xe_id, loai_xe_khac, company_vehicle_id, transport_fee, status: 'tam', created_by: profile.id,
-      }).select().single();
+      let note, error;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        ({ data: note, error } = await supabase.from('transfer_notes').insert({
+          code, direction, ngay_ky,
+          from_location_type: fromType, from_location_id: fromId,
+          to_location_type: toType, to_location_id: toId,
+          project_id,
+          nguoi_giao, quan_ly_xuat, nha_xe_id, bien_so, loai_xe_id, loai_xe_khac, company_vehicle_id, transport_fee, status: 'tam', created_by: profile.id,
+        }).select().single());
+        if (!error || !String(error.message).includes('transfer_notes_code_key')) break;
+        tried.add(code); code = await nextFreeCode(typedCode, null, tried);   // số trùng với phiếu mà người dùng không thấy được
+      }
       if (error) { alert('Lỗi tạo phiếu: ' + error.message); submitBtn.disabled = false; submitBtn.textContent = 'Kho ghi nhận tạm'; return; }
 
       const items = rows.map(r => ({ transfer_note_id: note.id, category_id: r.category_id, sl_xuat: r.sl_xuat }));
@@ -441,6 +467,15 @@ export async function render(container, profile, isStale = () => false, opts = {
         resolve({ conversions, remainingSurplus });
       });
     });
+  }
+
+  // Số phiếu bị trùng (VD cùng 1 công ty trả hàng từ 2 dự án, dùng chung 1 số PGN) → tự thêm đuôi -02, -03… (số phiếu là duy nhất toàn hệ thống)
+  async function nextFreeCode(base, selfId = null, avoid = new Set()) {
+    const { data } = await supabase.from('transfer_notes').select('id, code').like('code', `${base}%`);
+    const used = new Set([...(data ?? []).filter(r => r.id !== selfId).map(r => r.code), ...avoid]);
+    if (!used.has(base)) return base;
+    for (let n = 2; n < 100; n++) { const c = `${base}-${String(n).padStart(2, '0')}`; if (!used.has(c)) return c; }
+    return `${base}-${Date.now() % 1000}`;
   }
 
   async function nextAssetSeq(categoryId) {
