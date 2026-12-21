@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — PGN trùng số: tự thêm đuôi -02, -03…
+
+- Một công ty có thể trả hàng từ 2 dự án nhưng dùng chung 1 số PGN. Khi lập (hoặc sửa) phiếu mà số phiếu đã có, hệ thống **tự thêm đuôi -02, -03…** thay vì báo lỗi "duplicate key", và hiện 1 dòng nhỏ dưới ô Số phiếu: "Số PGN này đã có (trùng) nên hệ thống sẽ tự thêm số đuôi". Không cần chạy SQL.
+
 ## [Chưa phát hành] — Tình trạng hàng mặc định là "Cũ"
 
 - Khi xác nhận phiếu, cột **Tình trạng** mặc định **Cũ** (hàng mới thì chọn lại "Mới"). Dòng thêm khi sửa phiếu chính thức cũng mặc định Cũ. Nếu đã chạy `2026-12-21_fix-sua-phieu.sql` bản trước, chạy lại bản mới để hàm sửa phiếu cũng mặc định Cũ (không bắt buộc).
