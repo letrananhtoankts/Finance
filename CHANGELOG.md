@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sửa lỗi "Không sửa được: malformed array literal"
+
+- Lỗi khi **Sửa phiếu** (mọi vai trò) do hàm `sua_phieu_giao_nhan` nối chuỗi vào mảng sai kiểu. Chạy `sql/2026-12-21_fix-sua-phieu.sql` là sửa được; không đổi giao diện.
+
 ## [Chưa phát hành] — Phiếu nhập tạm quá hạn: báo chứ không tự xác nhận
 
 - **Bỏ tính năng tự xác nhận**: phiếu nhập tạm quá 3 ngày không còn tự chuyển thành chính thức với số thực nhận = số xuất.

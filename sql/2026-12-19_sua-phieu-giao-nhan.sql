@@ -238,10 +238,10 @@ begin
   -- tóm tắt thay đổi (cho thông báo)
   if v_old.code is distinct from v_new.code then v_changes := v_changes || format('số phiếu %s → %s', v_old.code, v_new.code); end if;
   if v_old.ngay_ky is distinct from v_new.ngay_ky then v_changes := v_changes || format('ngày %s → %s', to_char(v_old.ngay_ky,'DD/MM/YYYY'), to_char(v_new.ngay_ky,'DD/MM/YYYY')); end if;
-  if (v_old.from_location_id, v_old.to_location_id) is distinct from (v_new.from_location_id, v_new.to_location_id) then v_changes := v_changes || 'đổi nơi xuất/nhập'; end if;
+  if (v_old.from_location_id, v_old.to_location_id) is distinct from (v_new.from_location_id, v_new.to_location_id) then v_changes := v_changes || 'đổi nơi xuất/nhập'::text; end if;
   if (select coalesce(jsonb_agg(to_jsonb(i) - 'id' order by i.category_id::text, i.sl_xuat), '[]'::jsonb) from public.transfer_note_items i where i.transfer_note_id = p_id)
      is distinct from (select coalesce(jsonb_agg(x - 'id' order by x->>'category_id', (x->>'sl_xuat')::numeric), '[]'::jsonb) from jsonb_array_elements(v_truoc->'items') x) then
-    v_changes := v_changes || 'sửa dòng hàng / số lượng';
+    v_changes := v_changes || 'sửa dòng hàng / số lượng'::text;
   end if;
   v_tom := trim(both ' ·' from concat_ws(' · ', nullif(array_to_string(v_changes, ', '), ''), nullif('Lý do: ' || trim(coalesce(p_ly_do,'')), 'Lý do: ')));
 
