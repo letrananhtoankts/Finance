@@ -94,12 +94,14 @@ async function fetchBlobUrl(key) {
 
 function loadThumbs(container) {
   container.querySelectorAll('[data-thumb-key]').forEach(async tile => {
+    const del = tile.querySelector('.attach-del');   // giữ nút ✕ (đã gắn sự kiện) khi thay nội dung ô
     try {
       const url = await fetchBlobUrl(tile.dataset.thumbKey);
       tile.innerHTML = `<img src="${url}" alt="Ảnh giao nhận">`;
     } catch {
       tile.innerHTML = '<span title="Không tải được ảnh">⚠</span>';
     }
+    if (del) tile.appendChild(del);
   });
 }
 
