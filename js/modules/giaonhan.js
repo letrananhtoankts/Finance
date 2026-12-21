@@ -301,15 +301,24 @@ export async function render(container, profile, isStale = () => false, opts = {
     {
       const codeEl = dialog.querySelector('#mCode'), noteEl = dialog.querySelector('#mCodeNote');
       let tmr;
+      const curKhach = () => {
+        const [ft, fid] = dialog.querySelector('#mFrom').value.split(':'), [tt, tid] = dialog.querySelector('#mTo').value.split(':');
+        return ft === 'du_an' && fid ? customerOf('du_an', fid) : tt === 'du_an' && tid ? customerOf('du_an', tid) : 'Trường Thịnh';
+      };
       const check = async () => {
         const v = codeEl.value.trim();
         if (!v) { noteEl.style.display = 'none'; return; }
-        const final = await nextFreeCode(v, edit?.id ?? null);
+        const khach = curKhach();
+        const { final, others } = await codeInfo(v, edit?.id ?? null, khach);
         if (codeEl.value.trim() !== v) return;
-        noteEl.style.display = final === v ? 'none' : '';
-        noteEl.textContent = `Số PGN này đã có (trùng) nên hệ thống sẽ tự thêm số đuôi: lưu thành ${final}.`;
+        const lines = [];
+        if (final !== v) lines.push(`<span style="color:var(--red-dark)">Số PGN này đã có trong khách hàng ${esc(khach)} (trùng) nên hệ thống tự thêm số đuôi: lưu thành <b>${esc(final)}</b>.</span>`);
+        if (others.length) lines.push(`<span style="color:var(--muted)">Số phiếu này cũng tồn tại ở: ${others.map(o => `khách hàng ${esc(o.khach)}, dự án ${esc(o.duAn)}`).join('; ')} — khác khách hàng nên vẫn dùng được.</span>`);
+        noteEl.style.display = lines.length ? '' : 'none';
+        noteEl.innerHTML = lines.join('<br>');
       };
       codeEl.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(check, 350); });
+      ['#mFrom', '#mTo'].forEach(sel => dialog.querySelector(sel).addEventListener('change', () => { clearTimeout(tmr); tmr = setTimeout(check, 100); }));
       if (isEdit) setTimeout(check, 0);
     }
     dialog.querySelector('#mCancel').addEventListener('click', closeModal);
@@ -338,7 +347,8 @@ export async function render(container, profile, isStale = () => false, opts = {
       const typedCode = dialog.querySelector('#mCode').value.trim();
       if (!typedCode) { alert('Nhập số phiếu theo đúng giấy tại hiện trường.'); return; }
       const tried = new Set();
-      let code = await nextFreeCode(typedCode, edit?.id ?? null);
+      const khachNow = (fromType === 'du_an' && fromId) ? customerOf('du_an', fromId) : (toType === 'du_an' && toId) ? customerOf('du_an', toId) : 'Trường Thịnh';
+      let code = await nextFreeCode(typedCode, edit?.id ?? null, undefined, khachNow);
       const files = isEdit ? [] : Array.from(dialog.querySelector('#mFiles').files);
 
       const ngay_ky = dialog.querySelector('#mDate').value;
@@ -379,8 +389,8 @@ export async function render(container, profile, isStale = () => false, opts = {
             p_items: rows,
             p_ly_do: ly_do,
           }));
-          if (!e1 || !String(e1.message).includes('transfer_notes_code_key')) break;
-          tried.add(code); code = await nextFreeCode(typedCode, edit.id, tried);   // số trùng với phiếu mà người dùng không thấy được
+          if (!e1 || !isCodeDup(e1)) break;
+          tried.add(code); code = await nextFreeCode(typedCode, edit.id, tried, khachNow);   // số trùng với phiếu mà người dùng không thấy được
         }
         if (e1) { alert('Không sửa được: ' + e1.message); submitBtn.disabled = false; submitBtn.textContent = 'Lưu thay đổi'; return; }
         closeModal();
@@ -399,8 +409,8 @@ export async function render(container, profile, isStale = () => false, opts = {
           project_id,
           nguoi_giao, quan_ly_xuat, nha_xe_id, bien_so, loai_xe_id, loai_xe_khac, company_vehicle_id, transport_fee, status: 'tam', created_by: profile.id,
         }).select().single());
-        if (!error || !String(error.message).includes('transfer_notes_code_key')) break;
-        tried.add(code); code = await nextFreeCode(typedCode, null, tried);   // số trùng với phiếu mà người dùng không thấy được
+        if (!error || !isCodeDup(error)) break;
+        tried.add(code); code = await nextFreeCode(typedCode, null, tried, khachNow);   // số trùng với phiếu mà người dùng không thấy được
       }
       if (error) { alert('Lỗi tạo phiếu: ' + error.message); submitBtn.disabled = false; submitBtn.textContent = 'Kho ghi nhận tạm'; return; }
 
@@ -469,14 +479,26 @@ export async function render(container, profile, isStale = () => false, opts = {
     });
   }
 
-  // Số phiếu bị trùng (VD cùng 1 công ty trả hàng từ 2 dự án, dùng chung 1 số PGN) → tự thêm đuôi -02, -03… (số phiếu là duy nhất toàn hệ thống)
-  async function nextFreeCode(base, selfId = null, avoid = new Set()) {
-    const { data } = await supabase.from('transfer_notes').select('id, code').like('code', `${base}%`);
-    const used = new Set([...(data ?? []).filter(r => r.id !== selfId).map(r => r.code), ...avoid]);
-    if (!used.has(base)) return base;
-    for (let n = 2; n < 100; n++) { const c = `${base}-${String(n).padStart(2, '0')}`; if (!used.has(c)) return c; }
-    return `${base}-${Date.now() % 1000}`;
+  // Số phiếu là duy nhất TRONG 1 KHÁCH HÀNG (khác khách hàng được trùng số). Trùng trong cùng khách hàng (VD trả từ 2 dự án dùng chung 1 PGN) → tự thêm đuôi -02, -03…
+  const noteKhach = (n) => n.from_location_type === 'du_an' ? customerOf('du_an', n.from_location_id)
+    : n.to_location_type === 'du_an' ? customerOf('du_an', n.to_location_id)
+    : n.project_id ? customerOf('du_an', n.project_id) : 'Trường Thịnh';
+  const noteDuAn = (n) => n.from_location_type === 'du_an' ? locationName('du_an', n.from_location_id)
+    : n.to_location_type === 'du_an' ? locationName('du_an', n.to_location_id) : (n.project_id ? locationName('du_an', n.project_id) : 'Kho');
+  async function codeInfo(base, selfId, khach, avoid = new Set()) {
+    const { data } = await supabase.from('transfer_notes').select('id, code, project_id, from_location_type, from_location_id, to_location_type, to_location_id').like('code', `${base}%`);
+    const rows = (data ?? []).filter(r => r.id !== selfId);
+    const used = new Set([...rows.filter(r => noteKhach(r) === khach).map(r => r.code), ...avoid]);
+    const others = rows.filter(r => r.code === base && noteKhach(r) !== khach).map(r => ({ khach: noteKhach(r), duAn: noteDuAn(r) }));
+    let final = base;
+    if (used.has(base)) {
+      final = `${base}-${Date.now() % 1000}`;
+      for (let n = 2; n < 100; n++) { const c = `${base}-${String(n).padStart(2, '0')}`; if (!used.has(c)) { final = c; break; } }
+    }
+    return { final, others };
   }
+  const nextFreeCode = async (base, selfId, avoid, khach) => (await codeInfo(base, selfId, khach, avoid)).final;
+  const isCodeDup = (e) => String(e?.message ?? '').includes('transfer_notes_code');
 
   async function nextAssetSeq(categoryId) {
     const { count } = await supabase.from('asset_units').select('id', { count: 'exact', head: true }).eq('category_id', categoryId);
