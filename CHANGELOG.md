@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Nút ✕ xóa ảnh/PDF ngay trong chi tiết phiếu
+
+- Trong cửa sổ chi tiết phiếu, mỗi ảnh và file PDF (phiếu ký scan) có nút **✕** ở góc để xóa ngay, không cần vào Sửa phiếu. Kho/Điều phối/Admin và **Sale** đều xóa được ở mọi phiếu (Sale chỉ phiếu thuộc dự án mình phụ trách; Sale vẫn chỉ *sửa* được phiếu nhập tạm). **Cần chạy SQL** `sql/2026-12-21_sale-xoa-file-moi-phieu.sql` để Sale xóa được cả phiếu đã xác nhận. Việc xóa được ghi vào nhật ký sửa phiếu. Sửa luôn lỗi nút ✕ trên **ảnh** bị mất sau khi ảnh tải xong (cả trong Sửa phiếu). Không cần chạy SQL.
+
 ## [Chưa phát hành] — Số phiếu duy nhất theo khách hàng
 
 - **Số PGN chỉ cần duy nhất trong 1 khách hàng**: 2 khách hàng khác nhau được dùng cùng 1 số phiếu. Khi lập/sửa phiếu, nếu số đã có ở khách hàng khác, dưới ô Số phiếu hiện dòng báo "Số phiếu này cũng tồn tại ở: khách hàng …, dự án …" (vẫn lưu bình thường). Nếu trùng trong **cùng khách hàng** thì tự thêm đuôi -02, -03… như trước.

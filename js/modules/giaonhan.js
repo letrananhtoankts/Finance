@@ -675,7 +675,7 @@ export async function render(container, profile, isStale = () => false, opts = {
 
     bindKyNhan(dialog, note);
 
-    renderAttachmentRow(note.id).then(html => {
+    renderAttachmentRow(note.id, { canDelete: ['admin', 'kho', 'dieu_phoi', 'sale'].includes(profile.role) }).then(html => {
       const el = dialog.querySelector(`#attach-${note.id}`);
       if (el) { el.innerHTML = html; bindAttachmentEvents(dialog, profile.id, () => openDetailModal(note)); }
     });
