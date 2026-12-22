@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Xem tồn kho theo ngày bất kỳ (trang Tài sản)
+
+- Trang **Tài sản** có ô **"Tồn đến hết ngày"** (mặc định hôm nay). Chọn ngày bất kỳ để xem Tại kho / Tại dự án / Tổng tại cuối ngày đó = tồn đầu + phiếu Nhập mới/Quy đổi/Điều chỉnh + tất cả phiếu giao nhận (tạm và chính thức) đến hết ngày. Khi xem ngày cũ, dòng phụ đề ghi rõ "số liệu cuối ngày …". Lập phiếu kho vẫn dùng số hôm nay. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Phiếu giao nhận tính vào tồn kho ngay (kể cả phiếu tạm)
 
 - **Phiếu tạm tính ngay** theo số kho ghi (SL xuất); khi xác nhận **chính thức** thì thay bằng số thực nhận đã xác nhận. Kho→Dự án: kho **trừ**, dự án cộng. Dự án→Kho: dự án trừ, kho **cộng phần hàng tốt của Trường Thịnh** (hàng hư hỏng và hàng không phải của TT nằm ở Kho tạm, không cộng vào kho).
