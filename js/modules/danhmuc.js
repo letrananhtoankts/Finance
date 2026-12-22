@@ -1,6 +1,6 @@
 // js/modules/danhmuc.js
-// Chỉ admin — khai báo dữ liệu đầu vào dùng chung: tên thiết bị (theo nhóm A-E),
-// loại xe, và đơn vị vận chuyển.
+// Admin: khai báo dữ liệu đầu vào dùng chung: tên thiết bị (theo nhóm A-E), nhà cung cấp,
+// loại xe, và đơn vị vận chuyển. Điều phối: chỉ THÊM thiết bị mới + thêm/sửa nhà cung cấp.
 
 import { supabase } from '../core/config.js';
 import { requireRole } from '../core/auth.js';
@@ -8,14 +8,15 @@ import { openModal, closeModal } from '../core/modal.js';
 import { fmtVND, esc } from '../core/utils.js';
 
 export async function render(container, profile, isStale = () => false) {
-  if (!requireRole(profile, ['admin'])) {
-    container.innerHTML = `<div class="error-box">Chỉ Admin mới truy cập được mục này.</div>`;
+  if (!['admin', 'dieu_phoi'].includes(profile.role)) {
+    container.innerHTML = `<div class="error-box">Chỉ Admin hoặc Điều phối mới truy cập được mục này.</div>`;
     return;
   }
+  const isAdmin = profile.role === 'admin';
 
   container.innerHTML = `
     <div class="page-head">
-      <div><h1>Danh mục</h1><div class="sub">Tên thiết bị và loại xe dùng chung cho phiếu giao nhận</div></div>
+      <div><h1>Danh mục</h1><div class="sub">Thiết bị, nhà cung cấp và loại xe dùng chung cho phiếu giao nhận / phiếu kho</div></div>
     </div>
 
     <div class="panel" style="margin-bottom:18px;">
@@ -24,21 +25,27 @@ export async function render(container, profile, isStale = () => false) {
     </div>
 
     <div class="panel" style="margin-bottom:18px;">
+      <div class="panel-head"><h3>Nhà cung cấp (nơi xuất khi nhập mới)</h3><button class="btn small" id="btnNewSupplier">+ Thêm nhà cung cấp</button></div>
+      <div class="panel-body" style="padding:0"><table id="supplierTable"><tbody><tr><td class="loading">Đang tải...</td></tr></tbody></table></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px;" data-admin-only>
       <div class="panel-head"><h3>Loại xe vận chuyển</h3><button class="btn small" id="btnNewVehicle">+ Thêm loại xe</button></div>
       <div class="panel-body" style="padding:0"><table id="vehicleTable"><tbody><tr><td class="loading">Đang tải...</td></tr></tbody></table></div>
     </div>
 
-    <div class="panel" style="margin-bottom:18px;">
+    <div class="panel" style="margin-bottom:18px;" data-admin-only>
       <div class="panel-head"><h3>Đơn vị vận chuyển (nhà xe thuê ngoài — tùy chọn)</h3><button class="btn small" id="btnNewCarrier">+ Thêm đơn vị vận chuyển</button></div>
       <div class="panel-body" style="padding:0"><table id="carrierTable"><tbody><tr><td class="loading">Đang tải...</td></tr></tbody></table></div>
     </div>
 
-    <div class="panel">
+    <div class="panel" data-admin-only>
       <div class="panel-head"><h3>Xe của công ty</h3><button class="btn small" id="btnNewCompanyVehicle">+ Thêm xe</button></div>
       <div class="panel-body" style="padding:0"><table id="companyVehicleTable"><tbody><tr><td class="loading">Đang tải...</td></tr></tbody></table></div>
     </div>
   `;
 
+  if (!isAdmin) container.querySelectorAll('[data-admin-only]').forEach(p => p.remove());
   const { data: groups } = await supabase.from('groups').select('*').order('id');
   if (isStale()) return;
   const groupList = groups ?? [];
@@ -92,7 +99,7 @@ export async function render(container, profile, isStale = () => false) {
         <td class="num">${c.weight_kg != null ? Number(c.weight_kg).toLocaleString('vi-VN') : '—'}</td>
         <td>${esc(c.coating || '—')}</td>
         <td>${c.is_convertible ? '<span class="badge chinh">Có</span>' : '—'}</td>
-        <td><button class="btn secondary small" data-edit-cat="${c.id}">Sửa</button></td>
+        <td>${isAdmin ? `<button class="btn secondary small" data-edit-cat="${c.id}">Sửa</button>` : ''}</td>
       </tr>`).join('');
 
       dialog.querySelector('#catInGroupTable').innerHTML = `
@@ -156,6 +163,41 @@ export async function render(container, profile, isStale = () => false) {
       if (onSaved) onSaved();
     });
   }
+
+  // ================= NHÀ CUNG CẤP =================
+  async function loadSuppliers() {
+    const { data, error } = await supabase.from('suppliers').select('*').order('name');
+    if (isStale()) return;
+    const table = container.querySelector('#supplierTable');
+    if (error) { table.innerHTML = `<tr><td class="error-box">${esc(error.message)}${/relation|does not exist|schema cache/i.test(error.message) ? ' — cần chạy file SQL 2026-12-22_nha-cung-cap-nhap-moi.' : ''}</td></tr>`; return; }
+    const list = data ?? [];
+    const rows = list.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.phone || '—')}</td><td class="hide-sm">${esc(s.ghi_chu || '')}</td>
+      <td><button class="btn secondary small" data-edit-sup="${s.id}">Sửa</button></td></tr>`).join('');
+    table.innerHTML = `<thead><tr><th>Tên nhà cung cấp</th><th>Điện thoại</th><th class="hide-sm">Ghi chú</th><th></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" class="empty-state">Chưa có nhà cung cấp nào</td></tr>'}</tbody>`;
+    table.querySelectorAll('[data-edit-sup]').forEach(b => b.addEventListener('click', () => openSupplierModal(list.find(x => x.id === b.dataset.editSup))));
+  }
+
+  function openSupplierModal(existing) {
+    const bodyHtml = `
+      <div class="field"><label>Tên nhà cung cấp</label><input type="text" id="sName" value="${esc(existing?.name ?? '')}" placeholder="VD: Công ty TNHH Thép ABC"></div>
+      <div class="field-row">
+        <div class="field"><label>Điện thoại</label><input type="text" id="sPhone" value="${esc(existing?.phone ?? '')}"></div>
+        <div class="field"><label>Ghi chú</label><input type="text" id="sNote" value="${esc(existing?.ghi_chu ?? '')}" placeholder="Không bắt buộc"></div>
+      </div>`;
+    const dialog = openModal({ title: existing ? `Sửa — ${esc(existing.name)}` : 'Thêm nhà cung cấp', bodyHtml,
+      footerHtml: `<button class="btn secondary" id="sCancel">Hủy</button><button class="btn" id="sSubmit">${existing ? 'Lưu thay đổi' : 'Thêm nhà cung cấp'}</button>` });
+    dialog.querySelector('#sCancel').addEventListener('click', closeModal);
+    dialog.querySelector('#sSubmit').addEventListener('click', async () => {
+      const payload = { name: dialog.querySelector('#sName').value.trim(), phone: dialog.querySelector('#sPhone').value.trim() || null, ghi_chu: dialog.querySelector('#sNote').value.trim() || null };
+      if (!payload.name) { alert('Nhập tên nhà cung cấp.'); return; }
+      const { error } = existing ? await supabase.from('suppliers').update(payload).eq('id', existing.id) : await supabase.from('suppliers').insert(payload);
+      if (error) { alert(/suppliers_name_uq|duplicate/i.test(error.message) ? 'Nhà cung cấp này đã có trong danh sách.' : 'Lỗi lưu: ' + error.message); return; }
+      closeModal();
+      loadSuppliers();
+    });
+  }
+  container.querySelector('#btnNewSupplier').addEventListener('click', () => openSupplierModal(null));
 
   // ================= LOẠI XE =================
   async function loadVehicleTypes() {
@@ -273,9 +315,11 @@ export async function render(container, profile, isStale = () => false) {
     });
   }
 
-  container.querySelector('#btnNewVehicle').addEventListener('click', openVehicleModal);
-  container.querySelector('#btnNewCarrier').addEventListener('click', openCarrierModal);
-  container.querySelector('#btnNewCompanyVehicle').addEventListener('click', () => openCompanyVehicleModal());
+  if (isAdmin) {
+    container.querySelector('#btnNewVehicle').addEventListener('click', openVehicleModal);
+    container.querySelector('#btnNewCarrier').addEventListener('click', openCarrierModal);
+    container.querySelector('#btnNewCompanyVehicle').addEventListener('click', () => openCompanyVehicleModal());
+  }
 
-  await Promise.all([loadCategories(), loadVehicleTypes(), loadCarriers(), loadCompanyVehicles()]);
+  await Promise.all([loadCategories(), loadSuppliers(), ...(isAdmin ? [loadVehicleTypes(), loadCarriers(), loadCompanyVehicles()] : [])]);
 }

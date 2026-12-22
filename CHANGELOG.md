@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Form Nhập mới giống phiếu giao nhận + Nhà cung cấp
+
+- **Form Nhập mới** (Tài sản) làm lại giống phiếu giao nhận: Số phiếu/chứng từ, Ngày, **Nơi xuất (chọn nhà cung cấp)**, Nơi nhập (kho), Người giao, Ghi chú; bảng có cột **Mã TB** (gõ mã hoặc tên để lọc), Tên hàng, ĐVT, Tồn hiện tại, SL nhập, Sau phiếu. Cửa sổ rộng như phiếu giao nhận. Quy đổi / Điều chỉnh cũng có cột Mã TB + ĐVT.
+- **Danh mục → Nhà cung cấp** (mới): khai báo nhà cung cấp dùng làm nơi xuất. Trong form Nhập mới có nút **+ Thêm NCC** để thêm nhanh. Lịch sử phiếu kho hiện "Từ: NCC · số phiếu · người giao".
+- **Điều phối** vào được trang **Danh mục**: thêm thiết bị mới, thêm/sửa nhà cung cấp (không sửa/xóa thiết bị cũ; loại xe, nhà xe vẫn chỉ Admin).
+- **Cần chạy SQL** `sql/2026-12-22_nha-cung-cap-nhap-moi.sql`. Chưa chạy: form vẫn lưu được (nơi xuất ghi vào ghi chú) nhưng chưa có danh sách nhà cung cấp.
+
 ## [Chưa phát hành] — Sửa: Điều phối vẫn không thấy nút Nhập mới / Quy đổi / Điều chỉnh
 
 - Nguyên nhân: 1 dòng CSS cũ ẩn cả cụm nút này với vai Điều phối (dù đã cấp quyền ở PR trước). Đã gỡ dòng đó; các nút khác (tạo khách hàng, dự án…) vẫn ẩn như cũ. Không cần chạy SQL.
