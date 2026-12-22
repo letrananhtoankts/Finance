@@ -52,10 +52,9 @@ const ROUTE_GROUPS = [
   },
   {
     label: 'Quản trị',
-    adminOnly: true,
     routes: [
-      { key: 'danhmuc', module: 'danhmuc', label: 'Danh mục', icon: ICONS.danhmuc },
-      { key: 'users', module: 'users', label: 'Người dùng', icon: ICONS.users },
+      { key: 'danhmuc', module: 'danhmuc', label: 'Danh mục', icon: ICONS.danhmuc, onlyRoles: ['admin', 'dieu_phoi'] },
+      { key: 'users', module: 'users', label: 'Người dùng', icon: ICONS.users, onlyRoles: ['admin'] },
     ],
   },
 ];
@@ -64,7 +63,7 @@ let currentRole = null;
 
 // Route nào bị ẩn với vai trò hiện tại (VD Sale không thấy Tổng quan).
 function isHidden(r) {
-  return !!(r.hideForRoles && r.hideForRoles.includes(currentRole));
+  return !!(r.hideForRoles && r.hideForRoles.includes(currentRole)) || !!(r.onlyRoles && !r.onlyRoles.includes(currentRole));
 }
 
 function allRoutes() {
@@ -147,7 +146,6 @@ function openChangePasswordModal() {
 
 function renderSidebar(profile, activeKey) {
   const groupsHtml = ROUTE_GROUPS
-    .filter(g => !g.adminOnly || profile.role === 'admin')
     .map(g => ({ ...g, routes: g.routes.filter(r => !isHidden(r) && !r.noNav) }))
     .filter(g => g.routes.length > 0)
     .map(g => `
