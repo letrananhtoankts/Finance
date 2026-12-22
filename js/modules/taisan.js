@@ -26,6 +26,7 @@ export async function render(container, profile, isStale = () => false) {
       </div>
     </div>
     <div class="toolbar ts-tools">
+      <label style="display:flex;gap:6px;align-items:center;font-size:.85rem;white-space:nowrap;">Tồn đến hết ngày <input type="date" id="tsDate" style="width:auto;"></label>
       <input type="search" id="tsSearch" placeholder="Tìm chủng loại hoặc nhóm (vd: xà gồ, chống nêm...)" style="flex:1 1 220px; min-width:180px;">
       <select id="tsSort">
         <option value="group">Theo nhóm A–E</option>
@@ -40,13 +41,14 @@ export async function render(container, profile, isStale = () => false) {
 
   const today = todayStr();
 
-  const [{ data: groups }, { data: categories }, { data: partners }, { data: projects }, { data: summaryRows }, { data: flowNotes }, { data: whRows }] = await Promise.all([
+  const [{ data: groups }, { data: categories }, { data: partners }, { data: projects }, { data: summaryRows }, { data: flowNotes }, { data: adjLines }, { data: whRows }] = await Promise.all([
     supabase.from('groups').select('*').order('id'),
     supabase.from('categories').select('*').order('group_id').order('sort_order'),
     supabase.from('partners').select('*').order('name'),
     supabase.from('projects').select('*').eq('status', 'active').order('name'),
-    supabase.from('asset_summary_live').select('*'),
+    supabase.from('asset_summary').select('*'),
     loadStockNotes(today).then(data => ({ data })),
+    supabase.from('stock_adjustment_lines').select('category_id, delta, stock_adjustments(ngay, warehouse_id)'),
     supabase.from('warehouses').select('*').order('name'),
   ]);
   if (isStale()) return;
@@ -54,18 +56,33 @@ export async function render(container, profile, isStale = () => false) {
   const groupList = groups ?? [], catList = categories ?? [], partnerList = partners ?? [], projList = projects ?? [];
   const summary = summaryRows ?? [];
 
-  const deployed = {}, khoDelta = {};
+  // Tồn tại cuối ngày asOf = tồn đầu (asset_units) + phiếu Nhập mới/Quy đổi/Điều chỉnh + mọi phiếu giao nhận (tạm + chính thức) đến hết ngày đó.
+  let deployed = {}, khoDelta = {}, soPhieuTam = 0;
   function addQty(categoryId, projectId, delta) {
     if (!deployed[categoryId]) deployed[categoryId] = {};
     deployed[categoryId][projectId] = (deployed[categoryId][projectId] ?? 0) + delta;
   }
-  // Phiếu tạm tính ngay theo số kho ghi; phiếu chính thức thay bằng số xác nhận. Kho trừ khi xuất, cộng khi nhận hàng tốt về.
-  const { tam: soPhieuTam } = applyFlows(flowNotes, {
-    onProj: (cat, pid, d) => addQty(cat, pid, d),
-    onKho: (cat, wh, d) => { (khoDelta[cat] ??= {})[wh] = (khoDelta[cat][wh] ?? 0) + d; },
-  });
+  function compute(asOf) {
+    const dep = {}, kd = {};
+    const addK = (cat, wh, d) => { (kd[cat] ??= {})[wh ?? ''] = (kd[cat][wh ?? ''] ?? 0) + d; };
+    const { tam } = applyFlows((flowNotes ?? []).filter(n => n.ngay_ky <= asOf), {
+      onProj: (cat, pid, d) => { ((dep[cat] ??= {})[pid] = (dep[cat][pid] ?? 0) + d); },
+      onKho: addK,
+    });
+    (adjLines ?? []).forEach(l => { const a = l.stock_adjustments; if (a && a.ngay <= asOf) addK(l.category_id, a.warehouse_id, Number(l.delta)); });
+    return { dep, kd, tam };
+  }
+  const nowCalc = compute(today);       // số hôm nay — dùng cho ô "Tồn hiện tại" khi lập phiếu kho
+  const applyCalc = (c) => { deployed = c.dep; khoDelta = c.kd; soPhieuTam = c.tam; };
+  applyCalc(nowCalc);
   const subEl = container.querySelector('.page-head .sub');
-  if (soPhieuTam && subEl) subEl.textContent = `Tổng tài sản sở hữu = tại kho + đang tại dự án · đã tính cả ${soPhieuTam} phiếu giao nhận tạm`;
+  const setSub = (asOf) => {
+    if (!subEl) return;
+    subEl.textContent = 'Tổng tài sản sở hữu = tại kho + đang tại dự án'
+      + (asOf !== today ? ` · số liệu cuối ngày ${asOf.split('-').reverse().join('/')}` : '')
+      + (soPhieuTam ? ` · đã tính cả ${soPhieuTam} phiếu giao nhận tạm` : '');
+  };
+  setSub(today);
   const khoAdj = (categoryId, warehouseId = null) => Object.entries(khoDelta[categoryId] ?? {})
     .filter(([wh]) => warehouseId == null || wh === warehouseId).reduce((x, [, d]) => x + d, 0);
 
@@ -224,7 +241,8 @@ export async function render(container, profile, isStale = () => false) {
   }
 
   const warehouses = whRows ?? [];
-  const stockOf = (categoryId, warehouseId) => summary.filter(r => r.category_id === categoryId && r.status === 'kho' && r.warehouse_id === warehouseId).reduce((x, r) => x + r.qty, 0) + khoAdj(categoryId, warehouseId);
+  const stockOf = (categoryId, warehouseId) => summary.filter(r => r.category_id === categoryId && r.status === 'kho' && r.warehouse_id === warehouseId).reduce((x, r) => x + r.qty, 0)
+    + Object.entries(nowCalc.kd[categoryId] ?? {}).filter(([wh]) => wh === warehouseId).reduce((x, [, d]) => x + d, 0);
   const phieuCtx = { profile, categories: catList, warehouses, stockOf, onDone: () => render(container, profile, isStale) };
   container.querySelector('#btnNhap').addEventListener('click', () => openPhieuModal('nhap_moi', phieuCtx));
   container.querySelector('#btnQuyDoi').addEventListener('click', () => openPhieuModal('quy_doi', phieuCtx));
@@ -233,6 +251,13 @@ export async function render(container, profile, isStale = () => false) {
   if (!KHO_ROLES.includes(profile.role)) container.querySelector('#btnAddAsset').style.display = 'none';
 
 
+  const dateEl = container.querySelector('#tsDate');
+  dateEl.value = today; dateEl.max = today;
+  dateEl.addEventListener('change', () => {
+    const d = dateEl.value && dateEl.value <= today ? dateEl.value : today;
+    dateEl.value = d;
+    applyCalc(d === today ? nowCalc : compute(d)); setSub(d); renderGroupTable();
+  });
   container.querySelector('#tsSearch').addEventListener('input', e => { state.q = e.target.value; renderGroupTable(); });
   container.querySelector('#tsSort').addEventListener('change', e => { state.sort = e.target.value; renderGroupTable(); });
   renderGroupTable();
