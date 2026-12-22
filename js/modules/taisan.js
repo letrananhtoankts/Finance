@@ -8,6 +8,7 @@ import { supabase } from '../core/config.js';
 import { fmtNum, fmtVND, todayStr, esc } from '../core/utils.js';
 import { openModal, closeModal } from '../core/modal.js';
 import { enhanceSelect } from '../core/searchSelect.js';
+import { loadStockNotes, applyFlows } from '../core/stockFlow.js';
 import { openPhieuModal, openLichSuModal, KHO_ROLES } from './khoPhieu.js';
 
 export async function render(container, profile, isStale = () => false) {
@@ -39,18 +40,13 @@ export async function render(container, profile, isStale = () => false) {
 
   const today = todayStr();
 
-  const [{ data: groups }, { data: categories }, { data: partners }, { data: projects }, { data: summaryRows }, { data: arrivals }, { data: departures }, { data: whRows }] = await Promise.all([
+  const [{ data: groups }, { data: categories }, { data: partners }, { data: projects }, { data: summaryRows }, { data: flowNotes }, { data: whRows }] = await Promise.all([
     supabase.from('groups').select('*').order('id'),
     supabase.from('categories').select('*').order('group_id').order('sort_order'),
     supabase.from('partners').select('*').order('name'),
     supabase.from('projects').select('*').eq('status', 'active').order('name'),
     supabase.from('asset_summary_live').select('*'),
-    supabase.from('transfer_notes')
-      .select('to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
-    supabase.from('transfer_notes')
-      .select('from_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
+    loadStockNotes(today).then(data => ({ data })),
     supabase.from('warehouses').select('*').order('name'),
   ]);
   if (isStale()) return;
@@ -58,17 +54,20 @@ export async function render(container, profile, isStale = () => false) {
   const groupList = groups ?? [], catList = categories ?? [], partnerList = partners ?? [], projList = projects ?? [];
   const summary = summaryRows ?? [];
 
-  const deployed = {};
+  const deployed = {}, khoDelta = {};
   function addQty(categoryId, projectId, delta) {
     if (!deployed[categoryId]) deployed[categoryId] = {};
     deployed[categoryId][projectId] = (deployed[categoryId][projectId] ?? 0) + delta;
   }
-  (arrivals ?? []).forEach(n => n.transfer_note_items.forEach(it => {
-    addQty(it.category_id, n.to_location_id, Number(it.sl_thuc_nhan ?? it.sl_xuat));
-  }));
-  (departures ?? []).forEach(n => n.transfer_note_items.forEach(it => {
-    addQty(it.category_id, n.from_location_id, -Number(it.sl_thuc_nhan ?? it.sl_xuat));
-  }));
+  // Phiếu tạm tính ngay theo số kho ghi; phiếu chính thức thay bằng số xác nhận. Kho trừ khi xuất, cộng khi nhận hàng tốt về.
+  const { tam: soPhieuTam } = applyFlows(flowNotes, {
+    onProj: (cat, pid, d) => addQty(cat, pid, d),
+    onKho: (cat, wh, d) => { (khoDelta[cat] ??= {})[wh] = (khoDelta[cat][wh] ?? 0) + d; },
+  });
+  const subEl = container.querySelector('.page-head .sub');
+  if (soPhieuTam && subEl) subEl.textContent = `Tổng tài sản sở hữu = tại kho + đang tại dự án · đã tính cả ${soPhieuTam} phiếu giao nhận tạm`;
+  const khoAdj = (categoryId, warehouseId = null) => Object.entries(khoDelta[categoryId] ?? {})
+    .filter(([wh]) => warehouseId == null || wh === warehouseId).reduce((x, [, d]) => x + d, 0);
 
   function projectRowsFor(categoryId) {
     const map = deployed[categoryId] ?? {};
@@ -77,7 +76,7 @@ export async function render(container, profile, isStale = () => false) {
   function totalDeployed(categoryId) {
     return projectRowsFor(categoryId).reduce((s, r) => s + r.qty, 0);
   }
-  const khoQty = (categoryId) => summary.filter(r => r.category_id === categoryId && r.status === 'kho').reduce((s, r) => s + r.qty, 0);
+  const khoQty = (categoryId) => summary.filter(r => r.category_id === categoryId && r.status === 'kho').reduce((s, r) => s + r.qty, 0) + khoAdj(categoryId);
   const totalOwned = (categoryId) => khoQty(categoryId) + totalDeployed(categoryId);
 
   const expandedGroups = new Set(groupList.map(g => g.id)); // mặc định sổ hết ra sẵn
@@ -225,7 +224,7 @@ export async function render(container, profile, isStale = () => false) {
   }
 
   const warehouses = whRows ?? [];
-  const stockOf = (categoryId, warehouseId) => summary.filter(r => r.category_id === categoryId && r.status === 'kho' && r.warehouse_id === warehouseId).reduce((x, r) => x + r.qty, 0);
+  const stockOf = (categoryId, warehouseId) => summary.filter(r => r.category_id === categoryId && r.status === 'kho' && r.warehouse_id === warehouseId).reduce((x, r) => x + r.qty, 0) + khoAdj(categoryId, warehouseId);
   const phieuCtx = { profile, categories: catList, warehouses, stockOf, onDone: () => render(container, profile, isStale) };
   container.querySelector('#btnNhap').addEventListener('click', () => openPhieuModal('nhap_moi', phieuCtx));
   container.querySelector('#btnQuyDoi').addEventListener('click', () => openPhieuModal('quy_doi', phieuCtx));

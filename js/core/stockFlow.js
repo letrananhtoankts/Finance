@@ -1,0 +1,34 @@
+// js/core/stockFlow.js — Quy tắc tính tồn từ phiếu giao nhận (dùng chung Tài sản / Tổng quan / Kế hoạch / Tồn kho dự án).
+// - Phiếu TẠM: tính ngay theo số kho ghi (SL xuất). Phiếu CHÍNH THỨC: tính theo số thực nhận đã xác nhận (thay cho số tạm).
+// - Kho→Dự án: kho trừ, dự án cộng. Dự án→Kho: dự án trừ, kho cộng CHỈ phần hàng tốt của Trường Thịnh
+//   (hàng hư hỏng và hàng không phải của TT nằm ở Kho tạm, không cộng vào tồn kho).
+// - Phiếu tồn đầu TONDAU-… chỉ ghi tồn dự án, KHÔNG trừ kho (tồn kho đầu đã nhập bằng phiếu điều chỉnh).
+// Tiền thuê / billing vẫn chỉ tính phiếu chính thức (không dùng file này).
+import { supabase } from './config.js';
+
+const SEL = 'code, status, ngay_ky, from_location_type, from_location_id, to_location_type, to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai, qty_thanh_ly)';
+
+export async function loadStockNotes(today) {
+  const { data, error } = await supabase.from('transfer_notes').select(SEL).in('status', ['tam', 'chinh_thuc']).lte('ngay_ky', today);
+  if (error) throw error;
+  return data ?? [];
+}
+
+// Duyệt các phiếu, gọi onKho(cat, khoId, delta) / onProj(cat, projectId, delta)
+export function applyFlows(notes, { onKho = () => {}, onProj = () => {}, projectOnly = null } = {}) {
+  let tam = 0;
+  (notes ?? []).forEach(n => {
+    const isTam = n.status === 'tam', opening = /^TONDAU/i.test(n.code ?? '');
+    if (isTam) tam += 1;
+    (n.transfer_note_items ?? []).forEach(it => {
+      const total = Number(isTam ? it.sl_xuat : (it.sl_thuc_nhan ?? it.sl_xuat)) || 0;
+      const tra = isTam ? 0 : Number(it.qty_tra_lai) || 0, hu = isTam ? 0 : Number(it.qty_thanh_ly) || 0;
+      if (!total) return;
+      if (n.from_location_type === 'kho' && !opening) onKho(it.category_id, n.from_location_id, -total);
+      if (n.from_location_type === 'du_an') onProj(it.category_id, n.from_location_id, -(total - tra), n);
+      if (n.to_location_type === 'du_an') onProj(it.category_id, n.to_location_id, total, n);
+      if (n.to_location_type === 'kho') onKho(it.category_id, n.to_location_id, total - tra - hu);
+    });
+  });
+  return { tam };
+}

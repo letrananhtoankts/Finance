@@ -1,28 +1,26 @@
 // js/modules/tonkho.js — Tab "Tồn kho" của MỘT dự án: số lượng thiết bị đang ở dự án,
-// tính từ các phiếu giao nhận CHÍNH THỨC (nhận vào − trả ra), lọc được theo ngày bất kỳ.
+// tính từ các phiếu giao nhận (phiếu tạm theo số kho ghi, phiếu chính thức theo số xác nhận), lọc được theo ngày bất kỳ.
 import { supabase } from '../core/config.js';
 import { esc, todayStr } from '../core/utils.js';
+import { applyFlows } from '../core/stockFlow.js';
 
 const fmtQty = (n) => Number(n).toLocaleString('vi-VN');
 
 export async function render(container, profile, isStale = () => false, opts = {}) {
   const pid = opts.projectId;
   container.innerHTML = '<div class="loading">Đang tải...</div>';
-  const sel = 'ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai)';
-  const [{ data: cats }, { data: arr, error: e1 }, { data: dep, error: e2 }] = await Promise.all([
+  const sel = 'code, status, ngay_ky, from_location_type, from_location_id, to_location_type, to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai, qty_thanh_ly)';
+  const [{ data: cats }, { data: a1, error: e1 }, { data: a2, error: e2 }] = await Promise.all([
     supabase.from('categories').select('id, name, unit, group_id, sort_order').order('sort_order', { ascending: true, nullsFirst: false }).order('name'),
-    supabase.from('transfer_notes').select(sel).eq('to_location_type', 'du_an').eq('to_location_id', pid).eq('status', 'chinh_thuc'),
-    supabase.from('transfer_notes').select(sel).eq('from_location_type', 'du_an').eq('from_location_id', pid).eq('status', 'chinh_thuc'),
+    supabase.from('transfer_notes').select(sel).eq('to_location_type', 'du_an').eq('to_location_id', pid).in('status', ['tam', 'chinh_thuc']),
+    supabase.from('transfer_notes').select(sel).eq('from_location_type', 'du_an').eq('from_location_id', pid).in('status', ['tam', 'chinh_thuc']),
   ]);
   if (isStale()) return;
   if (e1 || e2) { container.innerHTML = `<div class="error-box">Lỗi tải tồn kho: ${esc((e1 || e2).message)}</div>`; return; }
 
-  const events = [];   // { ngay, cat, delta }
-  const push = (notes, sign) => (notes ?? []).forEach(n => (n.transfer_note_items ?? []).forEach(it => {
-    const q = (it.sl_thuc_nhan ?? it.sl_xuat) - (sign < 0 ? (Number(it.qty_tra_lai) || 0) : 0);
-    if (q) events.push({ ngay: n.ngay_ky, cat: it.category_id, delta: sign * q });
-  }));
-  push(arr, 1); push(dep, -1);
+  const events = [];   // { ngay, cat, delta } — phiếu tạm tính theo số kho ghi, phiếu chính thức theo số xác nhận
+  const byId = new Map(); [...(a1 ?? []), ...(a2 ?? [])].forEach(n => byId.set(n.code + '|' + n.ngay_ky + '|' + n.from_location_id + '|' + n.to_location_id, n));
+  [...byId.values()].forEach(n => applyFlows([n], { onProj: (cat, projId, delta) => { if (projId === pid && delta) events.push({ ngay: n.ngay_ky, cat, delta }); } }));
   const sorted = [...(cats ?? [])].sort((a, b) => (a.group_id ?? '').localeCompare(b.group_id ?? '') || (a.sort_order ?? 9999) - (b.sort_order ?? 9999) || a.name.localeCompare(b.name, 'vi'));
 
   container.innerHTML = `
