@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sửa: Điều phối vẫn không thấy nút Nhập mới / Quy đổi / Điều chỉnh
+
+- Nguyên nhân: 1 dòng CSS cũ ẩn cả cụm nút này với vai Điều phối (dù đã cấp quyền ở PR trước). Đã gỡ dòng đó; các nút khác (tạo khách hàng, dự án…) vẫn ẩn như cũ. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Điều phối lập được phiếu kho
 
 - Vai trò **Điều phối** (VD anh Tuấn) thấy và dùng được các nút **+ Nhập mới / Quy đổi / Điều chỉnh** ở trang Tài sản (trước chỉ Admin/Kho/Kế toán). **Cần chạy SQL** `sql/2026-12-21_dieu-phoi-lap-phieu-kho.sql` (nếu chưa chạy thì bấm lập phiếu sẽ báo lỗi quyền).
