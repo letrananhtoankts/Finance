@@ -1,4 +1,5 @@
 // js/modules/dashboard.js
+import { loadStockNotes, applyFlows } from '../core/stockFlow.js';
 import { supabase } from '../core/config.js';
 import { fmtNum, fmtVND, todayStr, esc } from '../core/utils.js';
 import { loadRevenue, mountRevenue, loadShortage, shortageHtml, loadTonnage, tonnageHtml, REVENUE_ROLES } from '../core/dashInsights.js';
@@ -12,18 +13,20 @@ export async function render(container, profile, isStale = () => false) {
   `;
 
   const today = todayStr();
-  const [{ data: cats }, { data: summaryRows }, { data: arrivals }, { data: departures }] = await Promise.all([
+  const [{ data: cats }, { data: summaryRows }, { data: flowNotes }] = await Promise.all([
     supabase.from('categories').select('*'),
     supabase.from('asset_summary_live').select('*'),
-    supabase.from('transfer_notes').select('transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
-    supabase.from('transfer_notes').select('transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
+    loadStockNotes(today).then(data => ({ data })),
   ]);
   if (isStale()) return;
   const catList = cats ?? [];
   const canRevenue = REVENUE_ROLES.includes(profile.role);
-  const khoOf = (id) => (summaryRows ?? []).filter(r => r.category_id === id && r.status === 'kho').reduce((s, r) => s + r.qty, 0);
+  const deployedByCategory = {}, khoAdjBy = {};
+  applyFlows(flowNotes, {
+    onProj: (cat, pid, dl) => { deployedByCategory[cat] = (deployedByCategory[cat] ?? 0) + dl; },
+    onKho: (cat, wh, dl) => { khoAdjBy[cat] = (khoAdjBy[cat] ?? 0) + dl; },
+  });
+  const khoOf = (id) => (summaryRows ?? []).filter(r => r.category_id === id && r.status === 'kho').reduce((s, r) => s + r.qty, 0) + (khoAdjBy[id] ?? 0);
   const [revenue, shortage, tonnage] = await Promise.all([
     canRevenue ? loadRevenue(today).catch(() => null) : null,
     loadShortage(today, catList, khoOf).catch(() => null),
@@ -31,16 +34,7 @@ export async function render(container, profile, isStale = () => false) {
   ]);
   if (isStale()) return;
 
-  const deployedByCategory = {};
-  (arrivals ?? []).forEach(n => n.transfer_note_items.forEach(it => {
-    deployedByCategory[it.category_id] = (deployedByCategory[it.category_id] ?? 0) + Number(it.sl_thuc_nhan ?? it.sl_xuat);
-  }));
-  (departures ?? []).forEach(n => n.transfer_note_items.forEach(it => {
-    deployedByCategory[it.category_id] = (deployedByCategory[it.category_id] ?? 0) - Number(it.sl_thuc_nhan ?? it.sl_xuat);
-  }));
-
-  const khoQtyByCategory = (categoryId) => (summaryRows ?? [])
-    .filter(r => r.category_id === categoryId && r.status === 'kho').reduce((s, r) => s + r.qty, 0);
+  const khoQtyByCategory = (categoryId) => khoOf(categoryId);
 
   let totalKhoValue = 0, totalDeployedValue = 0, khoTons = 0, deployedTons = 0;
   const perCategory = catList.map(c => {

@@ -4,6 +4,7 @@
 // (không chỉ cái đang có), có cột "Tổng dự án cần" (Sale hỏi công trình rồi
 // điền vào) để biết đã cấp được bao nhiêu %, rồi mới lên kế hoạch nhập thêm/trả
 // bớt theo từng mốc "Tháng X - 2 tuần đầu/sau".
+import { loadStockNotes, applyFlows } from '../core/stockFlow.js';
 import { supabase } from '../core/config.js';
 import { fmtNum, todayStr, esc } from '../core/utils.js';
 import { openModal, closeModal } from '../core/modal.js';
@@ -43,15 +44,12 @@ export async function render(container, profile, isStale = () => false) {
   const buckets = monthHalfBuckets(3);
   const horizonEnd = buckets[buckets.length - 1].end;
 
-  const [{ data: cats }, { data: groups }, { data: projects }, { data: summaryRows }, { data: arrivals }, { data: departures }, { data: forecastRows }, { data: needRows }] = await Promise.all([
+  const [{ data: cats }, { data: groups }, { data: projects }, { data: summaryRows }, { data: flowNotes }, { data: forecastRows }, { data: needRows }] = await Promise.all([
     supabase.from('categories').select('*').order('group_id').order('sort_order'),
     supabase.from('groups').select('*').order('id'),
     supabase.from('projects').select('*, partners(name)').eq('status', 'active').order('name'),
     supabase.from('asset_summary_live').select('*'),
-    supabase.from('transfer_notes').select('to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
-    supabase.from('transfer_notes').select('from_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
+    loadStockNotes(today).then(data => ({ data })),
     supabase.from('equipment_forecasts').select('*'),
     supabase.from('project_equipment_needs').select('*'),
   ]);
@@ -67,11 +65,14 @@ export async function render(container, profile, isStale = () => false) {
   function addQty(projectId, categoryId, delta) {
     (deployed[projectId] ??= {})[categoryId] = (deployed[projectId]?.[categoryId] ?? 0) + delta;
   }
-  (arrivals ?? []).forEach(n => n.transfer_note_items.forEach(it => addQty(n.to_location_id, it.category_id, Number(it.sl_thuc_nhan ?? it.sl_xuat))));
-  (departures ?? []).forEach(n => n.transfer_note_items.forEach(it => addQty(n.from_location_id, it.category_id, -Number(it.sl_thuc_nhan ?? it.sl_xuat))));
+  const khoAdjBy = {};
+  applyFlows(flowNotes, {
+    onProj: (cat, pid, dl) => addQty(pid, cat, dl),
+    onKho: (cat, wh, dl) => { khoAdjBy[cat] = (khoAdjBy[cat] ?? 0) + dl; },
+  });
 
   const khoQtyByCategory = (categoryId) => (summaryRows ?? [])
-    .filter(r => r.category_id === categoryId && r.status === 'kho').reduce((s, r) => s + r.qty, 0);
+    .filter(r => r.category_id === categoryId && r.status === 'kho').reduce((s, r) => s + r.qty, 0) + (khoAdjBy[categoryId] ?? 0);
 
   function forecastsFor(projectId, categoryId, planType) {
     return forecasts.filter(f => f.project_id === projectId && f.category_id === categoryId && f.plan_type === planType);

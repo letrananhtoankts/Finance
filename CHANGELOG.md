@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Phiếu giao nhận tính vào tồn kho ngay (kể cả phiếu tạm)
+
+- **Phiếu tạm tính ngay** theo số kho ghi (SL xuất); khi xác nhận **chính thức** thì thay bằng số thực nhận đã xác nhận. Kho→Dự án: kho **trừ**, dự án cộng. Dự án→Kho: dự án trừ, kho **cộng phần hàng tốt của Trường Thịnh** (hàng hư hỏng và hàng không phải của TT nằm ở Kho tạm, không cộng vào kho).
+- Trước đây phiếu giao nhận (cả tạm lẫn chính thức) **không làm đổi "Tại kho"**, nên Tổng tài sản bị cộng dôi. Nay Tại kho / Tại dự án / Tổng ở **Tài sản, Tổng quan, Kế hoạch, Tồn kho dự án** đều dùng chung 1 quy tắc (`js/core/stockFlow.js`).
+- Phiếu tồn đầu `TONDAU-…` chỉ ghi tồn dự án, không trừ kho. Tiền thuê / bill vẫn chỉ tính phiếu chính thức.
+- Trang Tài sản hiện "đã tính cả N phiếu giao nhận tạm". Không cần chạy SQL; **số Tại kho sẽ đổi ngay** sau khi merge (tính thêm các phiếu từ sau 15/12).
+
 ## [Chưa phát hành] — Form Nhập mới giống phiếu giao nhận + Nhà cung cấp
 
 - **Form Nhập mới** (Tài sản) làm lại giống phiếu giao nhận: Số phiếu/chứng từ, Ngày, **Nơi xuất (chọn nhà cung cấp)**, Nơi nhập (kho), Người giao, Ghi chú; bảng có cột **Mã TB** (gõ mã hoặc tên để lọc), Tên hàng, ĐVT, Tồn hiện tại, SL nhập, Sau phiếu. Cửa sổ rộng như phiếu giao nhận. Quy đổi / Điều chỉnh cũng có cột Mã TB + ĐVT.
