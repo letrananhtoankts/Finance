@@ -120,7 +120,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     box.innerHTML = `<div class="panel" style="margin-bottom:14px; border-left:4px solid var(--red);">
       <div class="panel-head"><h3>${profile.role === 'sale' ? `🔔 Điều phối đã thay đổi ${rows.length} phiếu thuộc dự án của bạn` : `🔔 Sale đã sửa ${rows.length} phiếu đã xác nhận — tồn kho có thể đã thay đổi`}</h3><button class="btn small" id="gnDpXem">Đã xem tất cả</button></div>
       <div class="panel-body" style="padding:0"><table><thead><tr><th>Dự án</th><th>Phiếu</th><th>Thay đổi</th><th>Người làm</th><th>Lúc</th></tr></thead>
-      <tbody>${rows.map(r => `<tr><td>${esc(r.du_an_name ?? '—')}</td><td>${r.hanh_dong === 'xoa' ? `<b>${esc(r.note_code)}</b>` : `<a href="#/giaonhan?note=${r.note_id}"><b>${esc(r.note_code)}</b></a>`}</td><td>${HD[r.hanh_dong] ?? esc(r.hanh_dong)}${r.tom_tat ? `<div style="color:var(--muted); font-size:.8rem;">${esc(r.tom_tat)}</div>` : ''}</td><td>${esc(r.actor_name ?? '—')}</td><td>${fmtAt(r.created_at)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      <tbody>${rows.map(r => `<tr><td>${esc(r.du_an_name ?? '—')}</td><td style="white-space:nowrap">${r.hanh_dong === 'xoa' ? `<b>${esc(r.note_code)}</b>` : `<a href="#/giaonhan?note=${r.note_id}"><b>${esc(r.note_code)}</b></a>`}</td><td>${HD[r.hanh_dong] ?? esc(r.hanh_dong)}${r.tom_tat ? `<div style="color:var(--muted); font-size:.8rem;">${esc(r.tom_tat)}</div>` : ''}</td><td>${esc(r.actor_name ?? '—')}</td><td>${fmtAt(r.created_at)}</td></tr>`).join('')}</tbody></table></div></div>`;
     box.querySelector('#gnDpXem').addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       const { error } = await supabase.rpc('sale_da_xem_thong_bao', { p_ids: rows.map(r => r.id) });
@@ -133,7 +133,7 @@ export async function render(container, profile, isStale = () => false, opts = {
 
   container.querySelector('#btnNewPhieu').addEventListener('click', () => openNewPhieuModal());
   const EDIT_ROLES = ['admin', 'kho', 'dieu_phoi'];
-  // Sale chỉ sửa phiếu Tạm (chưa xác nhận) — vì Sale là người bỏ ảnh/phiếu giao nhận lên
+  // Sale sửa được mọi phiếu của dự án mình (kể cả đã xác nhận)
   const canEditNote = (note) => EDIT_ROLES.includes(profile.role) || profile.role === 'sale';   // Sale sửa cả phiếu đã xác nhận (bắt buộc ghi lý do, tự báo Kho + Điều phối)
 
   // ================= TẠO PHIẾU MỚI =================
