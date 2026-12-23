@@ -1,5 +1,13 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sale sửa được phiếu giao nhận ĐÃ xác nhận (báo Kho + Điều phối)
+
+- **Sale** sửa được cả phiếu **đã xác nhận** của dự án mình phụ trách (trước chỉ phiếu Tạm). Bắt buộc ghi **lý do sửa**; form có cảnh báo "sửa số lượng sẽ làm thay đổi tồn kho".
+- Mỗi lần Sale sửa phiếu đã xác nhận → **Kho và Điều phối nhận thông báo** (hộp đỏ 🔔 đầu trang Giao nhận + số đỏ trên menu) ghi rõ người sửa, lý do và số lượng đã đổi, vd "RL1.5 100 → 120". Bấm "Đã xem tất cả" để tắt.
+- Thông báo cho Sale (khi Kho/Điều phối sửa) cũng có thêm phần số lượng đã đổi.
+- Giữ nguyên các khóa cũ: phiếu đã vào bill / hao hụt / trả dư / quy đổi thì không sửa được; mọi lần sửa ghi nhật ký. Sale vẫn chỉ thấy/sửa phiếu dự án mình phụ trách.
+- **Cần chạy SQL** `sql/2026-12-23_sale-sua-phieu-da-xac-nhan.sql` (chưa chạy: Sale bấm lưu phiếu đã xác nhận sẽ báo lỗi quyền).
+
 ## [Chưa phát hành] — Xem tồn kho theo ngày bất kỳ (trang Tài sản)
 
 - Trang **Tài sản** có ô **"Tồn đến hết ngày"** (mặc định hôm nay). Chọn ngày bất kỳ để xem Tại kho / Tại dự án / Tổng tại cuối ngày đó = tồn đầu + phiếu Nhập mới/Quy đổi/Điều chỉnh + tất cả phiếu giao nhận (tạm và chính thức) đến hết ngày. Khi xem ngày cũ, dòng phụ đề ghi rõ "số liệu cuối ngày …". Lập phiếu kho vẫn dùng số hôm nay. Không cần chạy SQL.
