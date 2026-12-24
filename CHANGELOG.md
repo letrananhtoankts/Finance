@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sửa phiếu giao nhận: chống lưu "không đổi gì" và bấm đúp
+
+- Sửa phiếu mà **không đổi gì** so với phiếu hiện tại → app báo "Chưa có thay đổi nào…" (kèm hướng dẫn thêm dòng) thay vì im lặng lưu rồi người dùng tưởng đã thêm hàng.
+- Dòng hàng để **số lượng trống / 0** → báo rõ dòng số mấy (trước đây âm thầm bỏ dòng đó).
+- Chống **bấm Lưu 2 lần** (nhật ký từng ghi 2 lần sửa cách nhau 0,4 giây).
+- Không cần chạy SQL.
+
 ## [Chưa phát hành] — Sale sửa được phiếu giao nhận ĐÃ xác nhận (báo Kho + Điều phối)
 
 - **Sale** sửa được cả phiếu **đã xác nhận** của dự án mình phụ trách (trước chỉ phiếu Tạm). Bắt buộc ghi **lý do sửa**; form có cảnh báo "sửa số lượng sẽ làm thay đổi tồn kho".
