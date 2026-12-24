@@ -386,17 +386,37 @@ export async function render(container, profile, isStale = () => false, opts = {
 
       if (isEdit) {
         const ly_do = dialog.querySelector('#mLyDo').value.trim();
+        let headOld, headNew;
         {
           const nz = (v) => (v === undefined || v === null || v === '') ? null : String(v);
           const sigItems = (arr) => JSON.stringify(arr.sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
           const itemsOld = sigItems((edit.transfer_note_items ?? []).map(i => [i.id, i.category_id, Number(i.sl_xuat), isCT ? Number(i.sl_thuc_nhan ?? i.sl_xuat) : null]));
           const itemsNew = sigItems(rows.map(r => [r.id, r.category_id, r.sl_xuat, isCT ? r.sl_thuc_nhan : null]));
-          const headOld = [edit.code, edit.ngay_ky, edit.from_location_type, edit.from_location_id, edit.to_location_type, edit.to_location_id, edit.nguoi_giao, edit.quan_ly_xuat, edit.nha_xe_id, edit.bien_so, edit.loai_xe_id, edit.loai_xe_khac, edit.company_vehicle_id, edit.transport_fee == null ? null : Number(edit.transport_fee)].map(nz);
-          const headNew = [code, ngay_ky, fromType, fromId, toType, toId, nguoi_giao, quan_ly_xuat, nha_xe_id, bien_so, loai_xe_id, loai_xe_khac, company_vehicle_id, transport_fee == null ? null : Number(transport_fee)].map(nz);
+          headOld = [edit.code, edit.ngay_ky, edit.from_location_type, edit.from_location_id, edit.to_location_type, edit.to_location_id, edit.nguoi_giao, edit.quan_ly_xuat, edit.nha_xe_id, edit.bien_so, edit.loai_xe_id, edit.loai_xe_khac, edit.company_vehicle_id, edit.transport_fee == null ? null : Number(edit.transport_fee)].map(nz);
+          headNew = [code, ngay_ky, fromType, fromId, toType, toId, nguoi_giao, quan_ly_xuat, nha_xe_id, bien_so, loai_xe_id, loai_xe_khac, company_vehicle_id, transport_fee == null ? null : Number(transport_fee)].map(nz);
           if (itemsOld === itemsNew && JSON.stringify(headOld) === JSON.stringify(headNew)) {
             alert('Chưa có thay đổi nào so với phiếu hiện tại nên chưa lưu.\nMuốn thêm hàng: bấm "+ Thêm dòng", chọn chủng loại, nhập số lượng rồi bấm Lưu.');
             return;
           }
+        }
+        {
+          // Liệt kê thay đổi để người sửa tự kiểm tra trước khi lưu (thiếu dòng mới / chọn nhầm chủng loại là thấy ngay)
+          const ma = (id) => categories.find(c => c.id === id)?.code ?? catName(id);
+          const fmt = (n) => Number(n).toLocaleString('vi-VN');
+          const oldItems = edit.transfer_note_items ?? [];
+          const lines = [];
+          rows.forEach(r => {
+            const o = r.id ? oldItems.find(i => i.id === r.id) : null;
+            if (!o) { lines.push(`➕ Thêm dòng: ${ma(r.category_id)} × ${fmt(r.sl_xuat)}`); return; }
+            const parts = [];
+            if (o.category_id !== r.category_id) parts.push(`đổi chủng loại ${ma(o.category_id)} → ${ma(r.category_id)}`);
+            if (Number(o.sl_xuat) !== r.sl_xuat) parts.push(`SL xuất ${fmt(o.sl_xuat)} → ${fmt(r.sl_xuat)}`);
+            if (isCT && Number(o.sl_thuc_nhan ?? o.sl_xuat) !== r.sl_thuc_nhan) parts.push(`SL nhận ${fmt(o.sl_thuc_nhan ?? o.sl_xuat)} → ${fmt(r.sl_thuc_nhan)}`);
+            if (parts.length) lines.push(`✏ ${ma(r.category_id)}: ${parts.join(', ')}`);
+          });
+          oldItems.filter(o => !rows.some(r => r.id === o.id)).forEach(o => lines.push(`➖ Xóa dòng: ${ma(o.category_id)} × ${fmt(o.sl_xuat)}`));
+          if (JSON.stringify(headOld) !== JSON.stringify(headNew)) lines.push('✏ Có đổi thông tin phiếu (số phiếu / ngày / nơi xuất-nhập / vận chuyển)');
+          if (!confirm(`Bạn sắp lưu các thay đổi sau cho phiếu ${edit.code}:\n\n${lines.join('\n')}\n\nĐúng ý chưa? Bấm OK để lưu, Hủy để quay lại sửa tiếp.`)) return;
         }
         if (isCT && ly_do.length < 3) { alert('Phiếu đã xác nhận: nhập lý do sửa.'); return; }
         submitBtn.disabled = true; submitBtn.textContent = 'Đang lưu...';

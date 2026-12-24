@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sửa phiếu: hiện danh sách thay đổi để xác nhận trước khi lưu
+
+- Bấm **Lưu thay đổi** khi sửa phiếu → app liệt kê rõ sẽ lưu gì: ➕ thêm dòng (vd "U34 × 2"), ✏ đổi chủng loại / số lượng ("U38: SL xuất 750 → 748"), ➖ xóa dòng, đổi thông tin phiếu. Bấm OK mới lưu, Hủy để sửa tiếp — thiếu dòng hoặc chọn nhầm chủng loại là thấy ngay.
+- Không cần chạy SQL.
+
 ## [Chưa phát hành] — Sửa phiếu giao nhận: chống lưu "không đổi gì" và bấm đúp
 
 - Sửa phiếu mà **không đổi gì** so với phiếu hiện tại → app báo "Chưa có thay đổi nào…" (kèm hướng dẫn thêm dòng) thay vì im lặng lưu rồi người dùng tưởng đã thêm hàng.
