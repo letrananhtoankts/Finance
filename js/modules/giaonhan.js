@@ -324,14 +324,21 @@ export async function render(container, profile, isStale = () => false, opts = {
     }
     dialog.querySelector('#mCancel').addEventListener('click', closeModal);
 
+    let submitting = false;   // chống bấm đúp / 2 lần gửi cùng lúc (nhật ký từng ghi 2 lần sửa cách nhau 0,4 giây)
     dialog.querySelector('#mSubmit').addEventListener('click', async () => {
+      if (submitting) return;
+      submitting = true;
+      try { await doSubmit(); } finally { submitting = false; }
+    });
+    async function doSubmit() {
       const rows = Array.from(dialog.querySelectorAll('#mItemRows tr')).map(row => ({
         id: row.dataset.itemId || null,
         category_id: row.querySelector('.row-cat').value,
         sl_xuat: parseFloat(row.querySelector('.row-qty').value) || 0,
         sl_thuc_nhan: row.querySelector('.row-tn') ? ((parseFloat(row.querySelector('.row-tn').value) || 0) + (Number(row.dataset.tra) || 0)) : null,
-      })).filter(r => r.sl_xuat > 0);
-
+      }));
+      const bad = rows.findIndex(r => !(r.sl_xuat > 0));
+      if (bad >= 0) { alert(`Dòng ${bad + 1} chưa có số lượng (phải lớn hơn 0). Nhập số lượng, hoặc bấm "Xóa" nếu không dùng dòng này.`); return; }
       if (rows.length === 0) { alert('Thêm ít nhất 1 dòng hàng có số lượng hợp lệ.'); return; }
 
       const [fromType, fromId] = dialog.querySelector('#mFrom').value.split(':');
@@ -379,6 +386,18 @@ export async function render(container, profile, isStale = () => false, opts = {
 
       if (isEdit) {
         const ly_do = dialog.querySelector('#mLyDo').value.trim();
+        {
+          const nz = (v) => (v === undefined || v === null || v === '') ? null : String(v);
+          const sigItems = (arr) => JSON.stringify(arr.sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+          const itemsOld = sigItems((edit.transfer_note_items ?? []).map(i => [i.id, i.category_id, Number(i.sl_xuat), isCT ? Number(i.sl_thuc_nhan ?? i.sl_xuat) : null]));
+          const itemsNew = sigItems(rows.map(r => [r.id, r.category_id, r.sl_xuat, isCT ? r.sl_thuc_nhan : null]));
+          const headOld = [edit.code, edit.ngay_ky, edit.from_location_type, edit.from_location_id, edit.to_location_type, edit.to_location_id, edit.nguoi_giao, edit.quan_ly_xuat, edit.nha_xe_id, edit.bien_so, edit.loai_xe_id, edit.loai_xe_khac, edit.company_vehicle_id, edit.transport_fee == null ? null : Number(edit.transport_fee)].map(nz);
+          const headNew = [code, ngay_ky, fromType, fromId, toType, toId, nguoi_giao, quan_ly_xuat, nha_xe_id, bien_so, loai_xe_id, loai_xe_khac, company_vehicle_id, transport_fee == null ? null : Number(transport_fee)].map(nz);
+          if (itemsOld === itemsNew && JSON.stringify(headOld) === JSON.stringify(headNew)) {
+            alert('Chưa có thay đổi nào so với phiếu hiện tại nên chưa lưu.\nMuốn thêm hàng: bấm "+ Thêm dòng", chọn chủng loại, nhập số lượng rồi bấm Lưu.');
+            return;
+          }
+        }
         if (isCT && ly_do.length < 3) { alert('Phiếu đã xác nhận: nhập lý do sửa.'); return; }
         submitBtn.disabled = true; submitBtn.textContent = 'Đang lưu...';
         let e1;
@@ -427,7 +446,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       closeModal();
       loadPhieu();
       loadDeletedBox();
-    });
+    }
   }
 
   // ================= MODAL XỬ LÝ CHÊNH LỆCH (thiếu ở chủng loại quy đổi được) =================
