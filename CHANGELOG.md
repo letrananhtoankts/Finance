@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Lập hao hụt: tự điền giá trị hao hụt và % còn lại từng dòng
+
+- Form **Lập đợt hao hụt**: mỗi chủng loại có ô **Giá trị hao hụt (đ/ĐVT)** và **% còn lại** riêng, điền tay được (mỗi dự án một giá, mỗi chủng loại trong đợt một %). Giá tự gợi ý từ danh mục khi chọn chủng loại; % lấy từ ô "% còn lại mặc định" (đổi ô mặc định thì các dòng chưa sửa riêng đổi theo).
+- Thành tiền, VAT 10% và Tổng thanh toán tính lại theo từng dòng. Chi tiết đợt đã lập hiển thị "Giá trị hao hụt" và "% còn lại" từng dòng.
+- Màn hình hẹp (điện thoại): mỗi dòng là một thẻ, không tràn ngang.
+- Không cần chạy SQL (bảng dòng hao hụt đã lưu giá và % riêng từng dòng).
+
 ## [Chưa phát hành] — Kho tạm: xuất trả hàng gửi (Thanh lý / Trả lại dự án / Trả chủ)
 
 - **Xuất trả bằng PHIẾU (1 phiếu = 1 xe, nhiều chủng loại)**: nút **+ Phiếu thanh lý / + Phiếu trả lại dự án / + Phiếu trả chủ** ở đầu mỗi khối (tab Hàng gửi của dự án và màn Kho tạm). Trong phiếu: chọn nhiều chủng loại, mỗi dòng hiện **số còn** (tồn kho tạm cộng dồn mọi phiếu trả về của dự án) và nhập số lượng xuất; thêm ngày, biển số xe, ghi chú, ảnh. Lưu → trừ vào kho tạm của dự án. Xuất nhiều phiếu được.
