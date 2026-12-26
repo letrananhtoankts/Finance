@@ -23,7 +23,7 @@ export async function loadRevenue(today) {
       .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc'),
     supabase.from('transfer_notes').select('from_location_id, ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
       .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc'),
-    supabase.from('projects').select('id, name, partner_id, partners(name)'),
+    supabase.from('projects').select('id, name, partner_id, partners(*)'),
     supabase.from('partner_rates').select('partner_id, category_id, daily_rate, effective_from'),
     supabase.from('project_rate_overrides').select('project_id, category_id, daily_rate, effective_from'),
     loadHaoHutDeductions(),   // hao hụt khách đã đồng ý: trừ số lượng từ ngày hiệu lực
@@ -47,14 +47,19 @@ export async function loadRevenue(today) {
   const latest = (list, n) => { let v = null; for (const r of list ?? []) { if (r.n <= n) v = r.v; else break; } return v; };
   const rateAt = (proj, cat, n) => latest(rateLists['o|' + proj + '|' + cat], n) ?? latest(rateLists['p|' + partnerOf[proj] + '|' + cat], n) ?? 0;
 
+  // Cách tính bill của từng khách: tính / không tính tiền ngày cấp & ngày trả (mặc định: có cấp, không trả)
+  const partnerOpt = {};
+  (projects ?? []).forEach(p => { partnerOpt[p.id] = { cap: p.partners?.tinh_ngay_cap ?? true, tra: p.partners?.tinh_ngay_tra ?? false }; });
   const events = {};
-  const push = (proj, it, n, sign) => {
+  const push = (proj, it, n, sign, noShift = false) => {
     const q = Number(it.sl_thuc_nhan ?? it.sl_xuat);
     if (!q) return;
-    (events[proj + '|' + it.category_id] ??= []).push({ n, d: sign * q });
+    const o = partnerOpt[proj] ?? { cap: true, tra: false };
+    const shift = noShift ? 0 : sign > 0 ? (o.cap ? 0 : 1) : (o.tra ? 1 : 0);
+    (events[proj + '|' + it.category_id] ??= []).push({ n: n + shift, d: sign * q });
   };
   (arr ?? []).forEach(nt => nt.transfer_note_items.forEach(it => push(nt.to_location_id, it, dayN(nt.ngay_ky), +1)));
-  (dep ?? []).forEach(nt => nt.transfer_note_items.forEach(it => push(nt.from_location_id, it, dayN(nt.ngay_ky), -1)));
+  (dep ?? []).forEach(nt => nt.transfer_note_items.forEach(it => push(nt.from_location_id, it, dayN(nt.ngay_ky), -1, !!nt.noShift)));
 
   const byProj = {};
   for (const [key, evts] of Object.entries(events)) {
