@@ -1,5 +1,13 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Kho tạm: xuất trả hàng gửi (Thanh lý / Trả lại dự án / Trả chủ)
+
+- **Xuất trả từ kho tạm của dự án**: bấm nút trên dòng hàng → hiện **tồn kho tạm của dự án** (cộng dồn mọi phiếu trả về), nhập số lượng muốn xuất (tối đa bằng số còn), ngày, ghi chú, ảnh → trừ vào kho tạm. Xuất nhiều lần được.
+- Hàng **hư hỏng**: nút **Thanh lý** hoặc **Trả lại dự án** (mới — cộng lại vào số liệu tài sản/tồn kho của dự án, không tính tiền thuê). Hàng **không phải của TT**: **Trả chủ**.
+- **Kho, Điều phối, Sale, Admin** đều ghi được (trước chỉ Sale/Admin). Server chặn xuất vượt số còn.
+- Màn **Kho tạm** (Tài sản → Kho tạm) giờ có bảng chi tiết theo dự án + chủng loại, lọc theo dự án / loại hàng, bấm xuất trả ngay tại đó và có lịch sử xuất trả gần đây.
+- **Cần chạy SQL** `sql/2026-12-26_hang-gui-xuat-tra.sql` trước khi dùng.
+
 ## [Chưa phát hành] — Sửa phiếu: hiện danh sách thay đổi để xác nhận trước khi lưu
 
 - Bấm **Lưu thay đổi** khi sửa phiếu → app liệt kê rõ sẽ lưu gì: ➕ thêm dòng (vd "U34 × 2"), ✏ đổi chủng loại / số lượng ("U38: SL xuất 750 → 748"), ➖ xóa dòng, đổi thông tin phiếu. Bấm OK mới lưu, Hủy để sửa tiếp — thiếu dòng hoặc chọn nhầm chủng loại là thấy ngay.
