@@ -14,15 +14,15 @@ export async function render(container, profile, isStale = () => false, opts = {
       <div class="panel-body">
         <div class="form-row">
           <div><label>Dự án</label><select id="fProject"></select></div>
-          <div><label>% thương lượng (trên đơn giá tham chiếu, áp cho cả đợt)</label><input type="number" id="fPct" value="80" min="0" max="100"></div>
+          <div><label>% còn lại mặc định (điền sẵn cho các dòng — sửa riêng từng dòng được)</label><input type="number" id="fPct" value="80" min="0" max="100"></div>
           <div><label>Ghi chú</label><input type="text" id="fNote" placeholder="VD: Hư hỏng một phần, thương lượng theo thực tế"></div>
         </div>
         <label>Chủng loại hư hỏng</label>
-        <table style="margin:6px 0 8px;">
-          <thead><tr><th style="width:40px;">STT</th><th>Chủng loại</th><th style="width:70px;">ĐVT</th><th class="num" style="width:120px;">Số lượng</th><th class="num" style="width:150px;">Thành tiền</th><th style="width:60px;"></th></tr></thead>
+        <div style="overflow-x:auto;"><table id="fTable" style="margin:6px 0 8px;min-width:760px;">
+          <thead><tr><th style="width:34px;">STT</th><th>Chủng loại</th><th style="width:60px;">ĐVT</th><th class="num" style="width:90px;">Số lượng</th><th class="num" style="width:120px;">Giá trị hao hụt (đ/ĐVT)</th><th class="num" style="width:80px;">% còn lại</th><th class="num" style="width:130px;">Thành tiền</th><th style="width:56px;"></th></tr></thead>
           <tbody id="fRows"></tbody>
           <tfoot id="fTotals"></tfoot>
-        </table>
+        </table></div>
         <button class="btn secondary small" id="fAddRow" type="button">+ Thêm chủng loại</button>
         <div style="margin-top:14px;"><button class="btn" id="fSubmit">Lập đợt</button></div>
       </div>
@@ -94,7 +94,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     const ls = linesOf(h);
     const bodyHtml = `
       <table>
-        <thead><tr><th>Chủng loại</th><th class="num">SL</th><th class="num">Đơn giá TC</th><th class="num">% TL</th><th class="num">Thành tiền</th></tr></thead>
+        <thead><tr><th>Chủng loại</th><th class="num">SL</th><th class="num">Giá trị hao hụt</th><th class="num">% còn lại</th><th class="num">Thành tiền</th></tr></thead>
         <tbody>${ls.map(l => `<tr><td>${esc(catName(l.category_id))}</td><td class="num">${l.qty} ${esc(catUnit(l.category_id))}</td><td class="num">${fmtVND(l.ref_price)}</td><td class="num">${l.negotiated_pct}%</td><td class="num">${fmtVND(l.amount)}</td></tr>`).join('')}</tbody>
         <tfoot>
           <tr><td colspan="4">Cộng tiền hàng</td><td class="num">${fmtVND(h.amount)}</td></tr>
@@ -116,41 +116,52 @@ export async function render(container, profile, isStale = () => false, opts = {
   const VAT_RATE = 10;
   const fRows = () => Array.from(container.querySelectorAll('#fRows tr'));
   function recalc() {
-    const pct = parseFloat(container.querySelector('#fPct').value) || 0;
     let amount = 0;
     fRows().forEach(tr => {
       const cat = categories.find(c => c.id === tr.querySelector('.f-cat').value);
       const qty = parseFloat(tr.querySelector('.f-qty').value) || 0;
-      const money = qty * (cat?.ref_value ?? 0) * (pct / 100);
+      const price = parseFloat(tr.querySelector('.f-price').value) || 0;
+      const pct = parseFloat(tr.querySelector('.f-pct').value) || 0;
+      const money = qty * price * (pct / 100);
       tr.querySelector('.f-unit').textContent = cat?.unit ?? '';
       tr.querySelector('.f-money').textContent = fmtVND(money);
       amount += money;
     });
     const vat = amount * VAT_RATE / 100;
     container.querySelector('#fTotals').innerHTML = `
-      <tr><td colspan="4" style="text-align:right;">Cộng tiền hàng</td><td class="num">${fmtVND(amount)}</td><td></td></tr>
-      <tr><td colspan="4" style="text-align:right;">VAT ${VAT_RATE}% (trên tổng)</td><td class="num">${fmtVND(vat)}</td><td></td></tr>
-      <tr style="font-weight:700;"><td colspan="4" style="text-align:right;">Tổng thanh toán</td><td class="num">${fmtVND(amount + vat)}</td><td></td></tr>`;
-    return { pct, amount, vat };
+      <tr><td colspan="6" style="text-align:right;">Cộng tiền hàng</td><td class="num">${fmtVND(amount)}</td><td></td></tr>
+      <tr><td colspan="6" style="text-align:right;">VAT ${VAT_RATE}% (trên tổng)</td><td class="num">${fmtVND(vat)}</td><td></td></tr>
+      <tr style="font-weight:700;"><td colspan="6" style="text-align:right;">Tổng thanh toán</td><td class="num">${fmtVND(amount + vat)}</td><td></td></tr>`;
+    return { amount, vat };
   }
   function addFormRow() {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td class="f-stt"></td>
-      <td><select class="f-cat">${categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></td>
+      <td class="f-cat-td"><select class="f-cat">${categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></td>
       <td class="f-unit"></td>
-      <td><input type="number" class="f-qty" value="1" min="1"></td>
-      <td class="num f-money"></td>
-      <td><button class="btn secondary small f-del" type="button">Xóa</button></td>`;
+      <td data-l="Số lượng"><input type="number" class="f-qty" value="1" min="1"></td>
+      <td data-l="Giá trị hao hụt (đ)"><input type="number" class="f-price" min="0" step="1000" style="text-align:right;"></td>
+      <td data-l="% còn lại"><input type="number" class="f-pct" min="0" max="100" style="text-align:right;"></td>
+      <td class="num f-money" data-l="Thành tiền"></td>
+      <td class="f-del-td"><button class="btn secondary small f-del" type="button">Xóa</button></td>`;
     container.querySelector('#fRows').appendChild(tr);
     enhanceSelect(tr.querySelector('.f-cat'), { placeholder: 'Gõ để lọc: vd "ringlock 1m"…' });
-    tr.querySelector('.f-cat').addEventListener('change', recalc);
+    const priceOf = () => categories.find(c => c.id === tr.querySelector('.f-cat').value)?.ref_value ?? 0;
+    tr.querySelector('.f-price').value = priceOf();                                   // gợi ý từ danh mục, sửa tay được (mỗi dự án một giá)
+    tr.querySelector('.f-pct').value = container.querySelector('#fPct').value;        // % mặc định, sửa riêng từng dòng được
+    tr.querySelector('.f-cat').addEventListener('change', () => { tr.querySelector('.f-price').value = priceOf(); recalc(); });
+    tr.querySelector('.f-pct').addEventListener('input', () => { tr.querySelector('.f-pct').dataset.edited = '1'; recalc(); });
     tr.querySelector('.f-qty').addEventListener('input', recalc);
+    tr.querySelector('.f-price').addEventListener('input', recalc);
     tr.querySelector('.f-del').addEventListener('click', () => { if (fRows().length > 1) { tr.remove(); renumber(); recalc(); } });
     renumber(); recalc();
   }
   const renumber = () => fRows().forEach((tr, i) => { tr.querySelector('.f-stt').textContent = i + 1; });
   container.querySelector('#fAddRow').addEventListener('click', addFormRow);
-  container.querySelector('#fPct').addEventListener('input', recalc);
+  container.querySelector('#fPct').addEventListener('input', () => {          // đổi % mặc định → cập nhật các dòng chưa sửa riêng
+    fRows().forEach(tr => { const i = tr.querySelector('.f-pct'); if (!i.dataset.edited) i.value = container.querySelector('#fPct').value; });
+    recalc();
+  });
   addFormRow();
 
   container.querySelector('#btnNew').addEventListener('click', () => {
@@ -162,13 +173,16 @@ export async function render(container, profile, isStale = () => false, opts = {
     if (legacyMode) { alert('Cần chạy file SQL "2026-12-08_dieu-phoi-va-hao-hut-nhieu-dong.sql" trên Supabase trước.'); return; }
     const project_id = container.querySelector('#fProject').value;
     const note = container.querySelector('#fNote').value || null;
-    const { pct, amount, vat } = recalc();
+    const { amount, vat } = recalc();
     const lines = fRows().map(tr => {
       const category_id = tr.querySelector('.f-cat').value;
       const qty = parseFloat(tr.querySelector('.f-qty').value) || 0;
-      const ref_price = categories.find(c => c.id === category_id)?.ref_value ?? 0;
-      return { category_id, qty, ref_price, negotiated_pct: pct, amount: qty * ref_price * (pct / 100) };
+      const ref_price = parseFloat(tr.querySelector('.f-price').value) || 0;
+      const negotiated_pct = parseFloat(tr.querySelector('.f-pct').value);
+      return { category_id, qty, ref_price, negotiated_pct, amount: qty * ref_price * ((negotiated_pct || 0) / 100) };
     }).filter(l => l.qty > 0);
+    const bad = lines.find(l => !(l.ref_price > 0) || !(l.negotiated_pct >= 0 && l.negotiated_pct <= 100));
+    if (bad) { alert(`${catName(bad.category_id)}: nhập giá trị hao hụt lớn hơn 0 và % còn lại từ 0 đến 100.`); return; }
     if (!project_id) { alert('Chọn dự án.'); return; }
     if (lines.length === 0) { alert('Thêm ít nhất 1 chủng loại có số lượng.'); return; }
     if (new Set(lines.map(l => l.category_id)).size !== lines.length) { alert('Có chủng loại bị chọn trùng — gộp số lượng vào 1 dòng.'); return; }
