@@ -392,6 +392,12 @@ export async function render(container, profile, isStale = () => false) {
           <div class="field"><label>Số hợp đồng nguyên tắc <span style="font-weight:400;color:var(--ink-soft);">(nếu có)</span></label><input type="text" id="iHd" value="${esc(partner.hop_dong_so ?? '')}" ${ro}></div>
           <div class="field"><label>Ngày ký hợp đồng</label><input type="date" id="iNgay" value="${partner.hop_dong_ngay ?? ''}" ${ro}></div>
         </div>
+        <div class="field-row">
+          <div class="field"><label>Cách tính bill — tính tiền thuê <b>ngày cấp</b> (ngày giao hàng)?</label>
+            <select id="iNgayCap" ${ro}><option value="1"${partner.tinh_ngay_cap ?? true ? ' selected' : ''}>Có tính</option><option value="0"${partner.tinh_ngay_cap ?? true ? '' : ' selected'}>Không tính</option></select></div>
+          <div class="field"><label>Cách tính bill — tính tiền thuê <b>ngày trả</b> (ngày trả hàng)?</label>
+            <select id="iNgayTra" ${ro}><option value="1"${partner.tinh_ngay_tra ?? false ? ' selected' : ''}>Có tính</option><option value="0"${partner.tinh_ngay_tra ?? false ? '' : ' selected'}>Không tính</option></select></div>
+        </div>
         ${canEditInfo ? '<button class="btn" id="iSave">Lưu thay đổi</button> <span id="iMsg" style="font-size:.84rem;margin-left:8px;"></span>' : '<div class="muted" style="font-size:.84rem;">Chỉ Admin/Kế toán/Sale sửa được thông tin khách hàng.</div>'}
       </div></div>`;
     if (!canEditInfo) return;
@@ -404,9 +410,13 @@ export async function render(container, profile, isStale = () => false) {
         billing_cutoff_day: Math.min(31, Math.max(1, parseInt(body.querySelector('#iCut').value) || 15)),
         hop_dong_so: body.querySelector('#iHd').value || null, hop_dong_ngay: body.querySelector('#iNgay').value || null,
       };
+      // Cách tính bill: chỉ gửi khi đổi (để file SQL chưa chạy thì các trường khác vẫn lưu được)
+      const cap = body.querySelector('#iNgayCap').value === '1', tra = body.querySelector('#iNgayTra').value === '1';
+      if (cap !== (partner.tinh_ngay_cap ?? true)) patch.tinh_ngay_cap = cap;
+      if (tra !== (partner.tinh_ngay_tra ?? false)) patch.tinh_ngay_tra = tra;
       const { error } = await supabase.from('partners').update(patch).eq('id', partner.id);
       const msg = body.querySelector('#iMsg');
-      if (error) { msg.style.color = 'var(--red-dark)'; msg.textContent = 'Lỗi: ' + error.message; return; }
+      if (error) { msg.style.color = 'var(--red-dark)'; msg.textContent = 'Lỗi: ' + (/tinh_ngay|schema cache/i.test(error.message) ? 'cần chạy file SQL "2026-12-26_cach-tinh-bill.sql" trước.' : error.message); return; }
       Object.assign(partner, patch);
       msg.style.color = 'var(--green)'; msg.textContent = 'Đã lưu ✓';
     });

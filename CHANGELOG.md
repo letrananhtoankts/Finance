@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Cách tính bill riêng cho từng khách hàng (ngày cấp / ngày trả)
+
+- Khách hàng → **Thông tin chung** có thêm 2 lựa chọn **Cách tính bill**: tính tiền thuê **ngày cấp** (ngày giao hàng) Có/Không, tính tiền thuê **ngày trả** (ngày trả hàng) Có/Không. Sale (khách mình phụ trách), Kế toán, Admin chọn được.
+- Bảng kê / bill của mọi dự án thuộc khách đó tự tính theo lựa chọn: "Không tính ngày cấp" → bắt đầu tính tiền từ ngày hôm sau; "Có tính ngày trả" → còn tính thêm đúng ngày trả. Ước tính doanh thu ở Tổng quan cũng theo cách này.
+- Mặc định giữ cách cũ (có ngày cấp, không ngày trả) nên khách chưa cài không đổi. SQL đặt sẵn **Central**: không tính cả hai ngày; **Tuấn Lê**: có ngày cấp, không ngày trả.
+- **Cần chạy SQL** `sql/2026-12-26_cach-tinh-bill.sql` trước khi merge.
+
 ## [Chưa phát hành] — Phiếu giao nhận: dòng ghi chú
 
 - Mỗi phiếu giao nhận có thêm **dòng Ghi chú** (ghi nhớ trao đổi với khách): nhập được lúc tạo / sửa phiếu (ô cuối form), và **Sale (cùng Kho, Kế toán, Điều phối, Admin) ghi / sửa trực tiếp trong chi tiết phiếu, kể cả phiếu đã xác nhận** — tự lưu, không cần lý do sửa, không gửi thông báo. Hiện người ghi + giờ; ghi chú hiện gọn dưới số phiếu ở danh sách.

@@ -17,6 +17,12 @@ import { loadHaoHutDeductions } from './stockFlow.js';
 export async function computeStatement(projectId, periodStart, periodEnd) {
   const periodDays = daysBetween(periodStart, periodEnd) + 1;
 
+  // Cách tính bill riêng của từng khách hàng: có tính tiền thuê NGÀY CẤP (giao) / NGÀY TRẢ hay không.
+  // Mặc định (chưa cài): tính ngày cấp, không tính ngày trả. "eff" = ngày bắt đầu / kết thúc tính tiền thực tế.
+  const { data: pj } = await supabase.from('projects').select('partners(*)').eq('id', projectId).maybeSingle();
+  const tinhCap = pj?.partners?.tinh_ngay_cap ?? true, tinhTra = pj?.partners?.tinh_ngay_tra ?? false;
+  const addDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+
   const { data: arrivals, error: arrErr } = await supabase
     .from('transfer_notes')
     .select('id, ngay_ky, code, transport_fee, company_vehicle_id, bien_so, loai_xe_id, loai_xe_khac, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai)')
@@ -37,14 +43,14 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
   const events = {};
   for (const note of haoHut) {
     for (const item of note.transfer_note_items) {
-      (events[item.category_id] ??= []).push({ ngay: note.ngay_ky, delta: -item.sl_thuc_nhan, code: note.code });
+      (events[item.category_id] ??= []).push({ ngay: note.ngay_ky, eff: note.ngay_ky, delta: -item.sl_thuc_nhan, code: note.code });
     }
   }
   for (const note of arrivals ?? []) {
     for (const item of note.transfer_note_items) {
       const qty = item.sl_thuc_nhan ?? item.sl_xuat;
       if (!qty) continue;
-      (events[item.category_id] ??= []).push({ ngay: note.ngay_ky, delta: qty, code: note.code });
+      (events[item.category_id] ??= []).push({ ngay: note.ngay_ky, eff: tinhCap ? note.ngay_ky : addDay(note.ngay_ky, 1), delta: qty, code: note.code });
     }
   }
   for (const note of departures ?? []) {
@@ -52,7 +58,7 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
       // Hàng "không phải của Trường Thịnh" trả về kho chưa từng được tính là hàng TT tại dự án → không trừ tồn.
       const qty = (item.sl_thuc_nhan ?? item.sl_xuat) - (Number(item.qty_tra_lai) || 0);
       if (!qty) continue;
-      (events[item.category_id] ??= []).push({ ngay: note.ngay_ky, delta: -qty, code: note.code });
+      (events[item.category_id] ??= []).push({ ngay: note.ngay_ky, eff: tinhTra ? addDay(note.ngay_ky, 1) : note.ngay_ky, delta: -qty, code: note.code });
     }
   }
 
@@ -60,7 +66,7 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
   let rentalSubtotal = 0;
 
   for (const [categoryId, evts] of Object.entries(events)) {
-    evts.sort((a, b) => a.ngay.localeCompare(b.ngay));
+    evts.sort((a, b) => a.eff.localeCompare(b.eff));
 
     const { data: rate } = await supabase.rpc('fn_lookup_rate', {
       p_project_id: projectId, p_category_id: categoryId, p_date: periodEnd,
@@ -68,7 +74,7 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
     const dailyRate = rate ?? 0;
 
     let tonDauKy = 0;
-    for (const e of evts) { if (e.ngay < periodStart) tonDauKy += e.delta; }
+    for (const e of evts) { if (e.eff < periodStart) tonDauKy += e.delta; }
 
     if (tonDauKy !== 0) {
       const amount = tonDauKy * periodDays * dailyRate;
@@ -77,9 +83,9 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
       rentalSubtotal += amount;
     }
 
-    const inPeriod = evts.filter(e => e.ngay >= periodStart && e.ngay <= periodEnd);
+    const inPeriod = evts.filter(e => e.eff >= periodStart && e.eff <= periodEnd);
     for (const e of inPeriod) {
-      const soNgay = daysBetween(e.ngay, periodEnd) + 1;
+      const soNgay = daysBetween(e.eff, periodEnd) + 1;
       const amount = e.delta * soNgay * dailyRate;
       lines.push({
         category_id: categoryId,
@@ -93,7 +99,7 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
     // Dự án trả dư (tồn âm): không hoàn tiền thuê. Tiền thuê thật = đơn giá × Σ max(tồn,0) × ngày.
     // Phần chênh so với tổng các dòng ở trên được ghi thành 1 dòng riêng để bill vẫn đối chiếu được.
     const linear = lines.filter(l => l.category_id === categoryId).reduce((s, l) => s + l.thanh_tien, 0);
-    const real = dailyRate * clampedRentalDays(inPeriod, tonDauKy, periodStart, periodEnd);
+    const real = dailyRate * clampedRentalDays(inPeriod.map(e => ({ ngay: e.eff, delta: e.delta })), tonDauKy, periodStart, periodEnd);
     const diff = real - linear;
     if (Math.abs(diff) > 0.5) {
       lines.push({ category_id: categoryId, source_type: 'tra_du', ngay: periodEnd,
