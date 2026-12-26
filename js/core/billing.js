@@ -12,6 +12,7 @@
 import { supabase } from './config.js';
 import { daysBetween } from './utils.js';
 import { clampedRentalDays } from './rentalMath.js';
+import { loadHaoHutDeductions } from './stockFlow.js';
 
 export async function computeStatement(projectId, periodStart, periodEnd) {
   const periodDays = daysBetween(periodStart, periodEnd) + 1;
@@ -30,7 +31,15 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
     .eq('status', 'chinh_thuc').lte('ngay_ky', periodEnd);
   if (depErr) throw depErr;
 
+  // Hao hụt khách đã đồng ý: trừ số lượng từ ngày hiệu lực (ngừng tính thuê phần hàng này), không có phí vận chuyển.
+  const haoHut = await loadHaoHutDeductions(projectId, periodEnd);
+
   const events = {};
+  for (const note of haoHut) {
+    for (const item of note.transfer_note_items) {
+      (events[item.category_id] ??= []).push({ ngay: note.ngay_ky, delta: -item.sl_thuc_nhan, code: note.code });
+    }
+  }
   for (const note of arrivals ?? []) {
     for (const item of note.transfer_note_items) {
       const qty = item.sl_thuc_nhan ?? item.sl_xuat;

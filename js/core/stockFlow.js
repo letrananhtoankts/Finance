@@ -4,6 +4,7 @@
 //   (hàng hư hỏng và hàng không phải của TT nằm ở Kho tạm, không cộng vào tồn kho).
 // - Phiếu tồn đầu TONDAU-… chỉ ghi tồn dự án, KHÔNG trừ kho (tồn kho đầu đã nhập bằng phiếu điều chỉnh).
 // - Hàng hư hỏng được "Trả lại dự án" từ kho tạm: dự án cộng lại (nguồn 'kho_tam', không đụng tồn kho).
+// - Hao hụt đã được khách ĐỒNG Ý: dự án trừ số lượng từ ngày hiệu lực (như phiếu dự án trả về, không cộng kho, không phí vận chuyển).
 // Tiền thuê / billing vẫn chỉ tính phiếu chính thức (không dùng file này).
 import { supabase } from './config.js';
 
@@ -23,13 +24,34 @@ export async function loadHangGuiReturns(projectId = null, today = null) {
   }));
 }
 
+// Hao hụt đã duyệt (khách đồng ý) → phiếu ảo dự án → "hao_hut": trừ tồn dự án từ ngày hiệu lực, không cộng kho, không tính bill vận chuyển.
+// Đợt gắn với phiếu giao nhận (transfer_note_id) đã được trừ trong chính phiếu đó nên bỏ qua.
+export async function loadHaoHutDeductions(projectId = null, today = null) {
+  let q = supabase.from('hao_hut_statements')
+    .select('project_id, dot_number, ngay_hieu_luc, created_at, category_id, qty, hao_hut_lines(category_id, qty)')
+    .eq('customer_response_status', 'dong_y').is('transfer_note_id', null);
+  if (projectId) q = q.eq('project_id', projectId);
+  const { data, error } = await q;
+  if (error) return [];   // chưa chạy SQL 2026-12-26_hao-hut-sua-duyet → bỏ qua
+  return (data ?? []).map(st => {
+    const ngay = st.ngay_hieu_luc ?? String(st.created_at).slice(0, 10);
+    const ls = st.hao_hut_lines?.length ? st.hao_hut_lines : (st.category_id ? [{ category_id: st.category_id, qty: st.qty }] : []);
+    return {
+      code: `HAOHUT-${st.dot_number}`, status: 'chinh_thuc', ngay_ky: ngay,
+      from_location_type: 'du_an', from_location_id: st.project_id, to_location_type: 'hao_hut', to_location_id: null,
+      transfer_note_items: ls.filter(l => Number(l.qty) > 0).map(l => ({ category_id: l.category_id, sl_xuat: Number(l.qty), sl_thuc_nhan: Number(l.qty), qty_tra_lai: 0, qty_thanh_ly: 0 })),
+    };
+  }).filter(n => n.transfer_note_items.length && (!today || n.ngay_ky <= today));
+}
+
 export async function loadStockNotes(today) {
-  const [{ data, error }, extra] = await Promise.all([
+  const [{ data, error }, extra, hh] = await Promise.all([
     supabase.from('transfer_notes').select(SEL).in('status', ['tam', 'chinh_thuc']).lte('ngay_ky', today),
     loadHangGuiReturns(null, today),
+    loadHaoHutDeductions(null, today),
   ]);
   if (error) throw error;
-  return [...(data ?? []), ...extra];
+  return [...(data ?? []), ...extra, ...hh];
 }
 
 // Duyệt các phiếu, gọi onKho(cat, khoId, delta) / onProj(cat, projectId, delta)
