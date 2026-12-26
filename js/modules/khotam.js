@@ -1,8 +1,8 @@
 // js/modules/khotam.js — Kho tạm (hàng gửi) của TẤT CẢ dự án, nằm trong màn Kho.
 // Hiện số còn theo dự án + chủng loại (cộng dồn mọi phiếu trả về); Kho / Điều phối / Sale / Admin xuất trả ngay tại đây
-// (Thanh lý, Trả lại dự án cho hàng hư hỏng; Trả chủ cho hàng không phải của TT) — cùng chức năng với tab "Hàng gửi" của dự án.
-import { esc, fmtDate } from '../core/utils.js';
-import { loadHangGui, LOAI, ACT_LABEL, actOf, CAN_ACT, openXuLy } from './hanggui.js';
+// bằng PHIẾU (1 phiếu = 1 xe, nhiều chủng loại): Thanh lý / Trả lại dự án cho hàng hư hỏng; Trả chủ cho hàng không phải của TT.
+import { esc } from '../core/utils.js';
+import { loadHangGui, CAN_ACT, openPhieuXuat, groupEvents, historyTable, bindHistory } from './hanggui.js';
 
 const fmtQty = (n) => Number(n).toLocaleString('vi-VN');
 const TAG = { hu_hong: ['Hư hỏng', 'var(--red-dark)'], ngoai: ['Không phải của TT', 'var(--amber-dark, #9a6700)'] };
@@ -29,7 +29,7 @@ export async function render(container, profile, isStale = () => false) {
   const catRows = [...byCat.entries()].filter(([, v]) => v.hu_hong || v.ngoai)
     .sort((a, b) => (cat.get(a[0])?.name ?? '').localeCompare(cat.get(b[0])?.name ?? '', 'vi'));
 
-  const recent = d.events.slice(0, 30);
+  const groups = groupEvents(d.events).slice(0, 30);
 
   container.innerHTML = `
     <div class="page-head"><div><h1>Kho tạm (hàng gửi)</h1><div class="sub">Hàng dự án trả về nhưng chưa xử lý — xuất trả trực tiếp tại đây</div></div>
@@ -44,9 +44,13 @@ export async function render(container, profile, isStale = () => false) {
         <span style="display:flex;gap:6px;flex-wrap:wrap;">
           <select id="ktProj" style="width:auto;max-width:220px;"><option value="">Tất cả dự án</option>${projs.map(id => `<option value="${id}">${esc(pname(id))}</option>`).join('')}</select>
           <select id="ktLoai" style="width:auto;"><option value="">Cả 2 loại</option><option value="hu_hong">Hàng hư hỏng</option><option value="ngoai">Không phải của TT</option></select>
-        </span></div>
+        </span>
+        ${canAct && live.length ? `<span style="display:flex;gap:6px;flex-wrap:wrap;width:100%;">
+          <button class="btn small" data-phieu="thanh_ly">+ Phiếu thanh lý</button>
+          <button class="btn small" data-phieu="tra_du_an">+ Phiếu trả lại dự án</button>
+          <button class="btn small" data-phieu="tra_chu">+ Phiếu trả chủ</button></span>` : ''}</div>
       <div class="panel-body" style="padding:0;"><table>
-        <thead><tr><th>Dự án</th><th>Chủng loại</th><th class="num">Còn</th>${canAct ? '<th></th>' : ''}</tr></thead>
+        <thead><tr><th>Dự án</th><th>Chủng loại</th><th class="num">Còn</th></tr></thead>
         <tbody id="ktBody"></tbody>
         <tfoot id="ktFoot"></tfoot>
       </table></div></div>
@@ -61,29 +65,24 @@ export async function render(container, profile, isStale = () => false) {
 
     <div class="panel">
       <div class="panel-head"><h3 style="margin:0;font-size:.95rem;">Lịch sử xuất trả gần đây</h3></div>
-      <div class="panel-body" style="padding:0;"><table>
-        <thead><tr><th>Ngày</th><th>Dự án</th><th>Việc</th><th>Chủng loại</th><th class="num">SL</th><th class="hide-sm">Người ghi</th></tr></thead>
-        <tbody>${recent.map(e => `<tr><td>${fmtDate(e.ngay)}</td><td>${esc(pname(e.project_id))}</td><td>${ACT_LABEL[actOf(e)]}</td><td>${esc(cat.get(e.category_id)?.name ?? '?')}</td><td class="num">${fmtQty(e.so_luong)}</td><td class="hide-sm">${esc(e.created_by_name ?? '')}</td></tr>`).join('')
-          || '<tr><td colspan="6" class="empty-state">Chưa xuất trả lần nào</td></tr>'}</tbody>
-      </table></div></div>`;
+      <div class="panel-body" style="padding:0;">${historyTable(groups, { catOf: cat, pname, canAct, withProject: true })}</div></div>`;
+
 
   function paintRows() {
     const fp = container.querySelector('#ktProj').value, fl = container.querySelector('#ktLoai').value;
     const rs = live.filter(r => (!fp || r.project_id === fp) && (!fl || r.loai === fl));
-    container.querySelector('#ktBody').innerHTML = rs.map((r, i) => {
-      const L = LOAI[r.loai], [tag, col] = TAG[r.loai], c = cat.get(r.category_id);
+    container.querySelector('#ktBody').innerHTML = rs.map((r) => {
+      const [tag, col] = TAG[r.loai], c = cat.get(r.category_id);
       return `<tr><td>${esc(pname(r.project_id))}</td>
         <td>${esc(c?.name ?? '?')}<div style="font-size:.74rem;color:${col};">${tag}</div></td>
-        <td class="num"><b>${fmtQty(r.con)}</b></td>
-        ${canAct ? `<td style="white-space:nowrap;text-align:right;">${L.acts.map(a => `<button class="btn secondary small" data-i="${i}" data-hd="${a.k}">${a.label}</button>`).join(' ')}</td>` : ''}</tr>`;
-    }).join('') || `<tr><td colspan="${canAct ? 4 : 3}" class="empty-state">Kho tạm đang trống</td></tr>`;
-    container.querySelector('#ktFoot').innerHTML = `<tr><td colspan="2"><b>Tổng đang hiển thị</b></td><td class="num"><b>${fmtQty(rs.reduce((s, r) => s + r.con, 0))}</b></td>${canAct ? '<td></td>' : ''}</tr>`;
-    container.querySelectorAll('#ktBody [data-hd]').forEach(b => b.addEventListener('click', () => {
-      const r = rs[+b.dataset.i];
-      openXuLy({ l: r.loai, hd: b.dataset.hd, row: r, cat: cat.get(r.category_id), pid: r.project_id, profile, onDone: rerender });
-    }));
+        <td class="num"><b>${fmtQty(r.con)}</b></td></tr>`;
+    }).join('') || '<tr><td colspan="3" class="empty-state">Kho tạm đang trống</td></tr>';
+    container.querySelector('#ktFoot').innerHTML = `<tr><td colspan="2"><b>Tổng đang hiển thị</b></td><td class="num"><b>${fmtQty(rs.reduce((s, r) => s + r.con, 0))}</b></td></tr>`;
   }
   container.querySelector('#ktProj').addEventListener('change', paintRows);
   container.querySelector('#ktLoai').addEventListener('change', paintRows);
+  container.querySelectorAll('[data-phieu]').forEach(b => b.addEventListener('click', () =>
+    openPhieuXuat({ hd: b.dataset.phieu, allRows: d.rows, cats: d.cats, projects: d.projects, pid: container.querySelector('#ktProj').value || null, profile, onDone: rerender })));
+  bindHistory(container, groups, rerender);
   paintRows();
 }
