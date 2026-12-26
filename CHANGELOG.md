@@ -2,11 +2,11 @@
 
 ## [Chưa phát hành] — Kho tạm: xuất trả hàng gửi (Thanh lý / Trả lại dự án / Trả chủ)
 
-- **Xuất trả từ kho tạm của dự án**: bấm nút trên dòng hàng → hiện **tồn kho tạm của dự án** (cộng dồn mọi phiếu trả về), nhập số lượng muốn xuất (tối đa bằng số còn), ngày, ghi chú, ảnh → trừ vào kho tạm. Xuất nhiều lần được.
-- Hàng **hư hỏng**: nút **Thanh lý** hoặc **Trả lại dự án** (mới — cộng lại vào số liệu tài sản/tồn kho của dự án, không tính tiền thuê). Hàng **không phải của TT**: **Trả chủ**.
-- **Kho, Điều phối, Sale, Admin** đều ghi được (trước chỉ Sale/Admin). Server chặn xuất vượt số còn.
-- Màn **Kho tạm** (Tài sản → Kho tạm) giờ có bảng chi tiết theo dự án + chủng loại, lọc theo dự án / loại hàng, bấm xuất trả ngay tại đó và có lịch sử xuất trả gần đây.
-- **Cần chạy SQL** `sql/2026-12-26_hang-gui-xuat-tra.sql` trước khi dùng.
+- **Xuất trả bằng PHIẾU (1 phiếu = 1 xe, nhiều chủng loại)**: nút **+ Phiếu thanh lý / + Phiếu trả lại dự án / + Phiếu trả chủ** ở đầu mỗi khối (tab Hàng gửi của dự án và màn Kho tạm). Trong phiếu: chọn nhiều chủng loại, mỗi dòng hiện **số còn** (tồn kho tạm cộng dồn mọi phiếu trả về của dự án) và nhập số lượng xuất; thêm ngày, biển số xe, ghi chú, ảnh. Lưu → trừ vào kho tạm của dự án. Xuất nhiều phiếu được.
+- Hàng **hư hỏng**: **Thanh lý** hoặc **Trả lại dự án** (mới — cộng lại vào số liệu tài sản/tồn kho của dự án, không tính tiền thuê). Hàng **không phải của TT**: **Trả chủ**.
+- **Kho, Điều phối, Sale, Admin** đều ghi được (trước chỉ Sale/Admin). Server chặn xuất vượt số còn. Lịch sử gom theo phiếu, xóa được cả phiếu.
+- Màn **Kho tạm** (Tài sản → Kho tạm): bảng theo dự án + chủng loại, lọc theo dự án / loại hàng, lập phiếu ngay tại đó, có lịch sử xuất trả gần đây.
+- **Cần chạy 2 SQL theo thứ tự**: `sql/2026-12-26_hang-gui-xuat-tra.sql` rồi `sql/2026-12-26_hang-gui-phieu.sql`.
 
 ## [Chưa phát hành] — Sửa phiếu: hiện danh sách thay đổi để xác nhận trước khi lưu
 
