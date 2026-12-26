@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Phiếu giao nhận: dòng ghi chú
+
+- Mỗi phiếu giao nhận có thêm **dòng Ghi chú** (ghi nhớ trao đổi với khách): nhập được lúc tạo / sửa phiếu (ô cuối form), và **Sale (cùng Kho, Kế toán, Điều phối, Admin) ghi / sửa trực tiếp trong chi tiết phiếu, kể cả phiếu đã xác nhận** — tự lưu, không cần lý do sửa, không gửi thông báo. Hiện người ghi + giờ; ghi chú hiện gọn dưới số phiếu ở danh sách.
+- **Cần chạy SQL** `sql/2026-12-26_phieu-ghi-chu.sql` trước khi merge.
+
 ## [Chưa phát hành] — Hao hụt: sửa phiếu đã lập + khách đồng ý thì tự trừ số lượng
 
 - Phiếu hao hụt đã lập **sửa được** (Admin / Kho / Kế toán): đổi chủng loại, số lượng, giá trị hao hụt, % còn lại, ghi chú; tiền và VAT tự tính lại. Phiếu đã thu tiền thì khóa.

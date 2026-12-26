@@ -189,6 +189,7 @@ export async function render(container, profile, isStale = () => false, opts = {
         <label>File đính kèm (phiếu ký scan, ảnh giao nhận)</label>
         <input type="file" id="mFiles" multiple accept=".pdf,image/*">
       </div>`}
+      <div class="field"><label>Ghi chú (không bắt buộc — ghi nhớ trao đổi với khách, Sale sửa lại được bất cứ lúc nào)</label><input type="text" id="mGhiChu" maxlength="500" placeholder="VD: Khách hẹn trả thêm 200 cây tuần sau"></div>
     `;
 
     const footerHtml = `
@@ -210,6 +211,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       addOpt('#mTo', edit.to_location_type, edit.to_location_id);
       dialog.querySelector('#mNguoiGiao').value = edit.nguoi_giao ?? '';
       dialog.querySelector('#mQuanLy').value = edit.quan_ly_xuat ?? '';
+      dialog.querySelector('#mGhiChu').value = edit.ghi_chu ?? '';
       dialog.querySelector('#mTransportFee').value = edit.transport_fee ?? '';
       const vt = dialog.querySelector('#mVanChuyenType');
       vt.value = edit.company_vehicle_id || !(edit.nha_xe_id || edit.bien_so) ? 'congty' : 'ngoai';
@@ -362,6 +364,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       const ngay_ky = dialog.querySelector('#mDate').value;
       const nguoi_giao = dialog.querySelector('#mNguoiGiao').value || null;
       const quan_ly_xuat = dialog.querySelector('#mQuanLy').value || null;
+      const ghi_chu = dialog.querySelector('#mGhiChu').value.trim();
       const transport_fee = parseFloat(dialog.querySelector('#mTransportFee').value) || null;
 
       // Xe công ty (tự vận chuyển) hoặc nhà xe ngoài — 2 lựa chọn loại trừ nhau
@@ -395,6 +398,11 @@ export async function render(container, profile, isStale = () => false, opts = {
           headOld = [edit.code, edit.ngay_ky, edit.from_location_type, edit.from_location_id, edit.to_location_type, edit.to_location_id, edit.nguoi_giao, edit.quan_ly_xuat, edit.nha_xe_id, edit.bien_so, edit.loai_xe_id, edit.loai_xe_khac, edit.company_vehicle_id, edit.transport_fee == null ? null : Number(edit.transport_fee)].map(nz);
           headNew = [code, ngay_ky, fromType, fromId, toType, toId, nguoi_giao, quan_ly_xuat, nha_xe_id, bien_so, loai_xe_id, loai_xe_khac, company_vehicle_id, transport_fee == null ? null : Number(transport_fee)].map(nz);
           if (itemsOld === itemsNew && JSON.stringify(headOld) === JSON.stringify(headNew)) {
+            if (ghi_chu !== (edit.ghi_chu ?? '')) {   // chỉ đổi ghi chú: lưu riêng, không cần lý do, không báo ai
+              const { error: ge } = await supabase.rpc('ghi_chu_phieu', { p_id: edit.id, p_text: ghi_chu });
+              if (ge) { alert('Không lưu được ghi chú: ' + (/does not exist|schema cache/i.test(ge.message) ? 'cần chạy file SQL "2026-12-26_phieu-ghi-chu.sql".' : ge.message)); return; }
+              closeModal(); loadPhieu(); return;
+            }
             alert('Chưa có thay đổi nào so với phiếu hiện tại nên chưa lưu.\nMuốn thêm hàng: bấm "+ Thêm dòng", chọn chủng loại, nhập số lượng rồi bấm Lưu.');
             return;
           }
@@ -433,6 +441,10 @@ export async function render(container, profile, isStale = () => false, opts = {
           tried.add(code); code = await nextFreeCode(typedCode, edit.id, tried, khachNow);   // số trùng với phiếu mà người dùng không thấy được
         }
         if (e1) { alert('Không sửa được: ' + e1.message); submitBtn.disabled = false; submitBtn.textContent = 'Lưu thay đổi'; return; }
+        if (ghi_chu !== (edit.ghi_chu ?? '')) {
+          const { error: ge } = await supabase.rpc('ghi_chu_phieu', { p_id: edit.id, p_text: ghi_chu });
+          if (ge) alert('Phiếu đã lưu nhưng chưa lưu được ghi chú: ' + (/does not exist|schema cache/i.test(ge.message) ? 'cần chạy file SQL "2026-12-26_phieu-ghi-chu.sql".' : ge.message));
+        }
         closeModal();
         loadPhieu();
         return;
@@ -457,6 +469,11 @@ export async function render(container, profile, isStale = () => false, opts = {
       const items = rows.map(r => ({ transfer_note_id: note.id, category_id: r.category_id, sl_xuat: r.sl_xuat }));
       const { error: itemsError } = await supabase.from('transfer_note_items').insert(items);
       if (itemsError) { alert('Lỗi thêm dòng hàng: ' + itemsError.message); submitBtn.disabled = false; submitBtn.textContent = 'Kho ghi nhận tạm'; return; }
+
+      if (ghi_chu) {
+        const { error: ge } = await supabase.rpc('ghi_chu_phieu', { p_id: note.id, p_text: ghi_chu });
+        if (ge) alert('Phiếu đã tạo nhưng chưa lưu được ghi chú: ' + (/does not exist|schema cache/i.test(ge.message) ? 'cần chạy file SQL "2026-12-26_phieu-ghi-chu.sql".' : ge.message));
+      }
 
       for (const file of files) {
         try { await uploadAttachment(note.id, file, profile.id); }
@@ -649,6 +666,35 @@ export async function render(container, profile, isStale = () => false, opts = {
     ten.addEventListener('change', save);
   }
 
+  // ================= GHI CHÚ PHIẾU: Sale (và Kho / Kế toán / Điều phối / Admin) ghi nhớ trao đổi với khách; sửa được cả phiếu đã xác nhận =================
+  const GHICHU_ROLES = ['admin', 'kho', 'ke_toan', 'sale', 'dieu_phoi'];
+  function ghiChuHtml(note) {
+    const meta = note.ghi_chu ? [note.ghi_chu_by, note.ghi_chu_at ? new Date(note.ghi_chu_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''].filter(Boolean).join(' · ') : '';
+    const body = GHICHU_ROLES.includes(profile.role)
+      ? `<input id="gnGhiChu" type="text" maxlength="500" value="${esc(note.ghi_chu ?? '')}" placeholder="Ghi chú — VD: khách hẹn trả thêm 200 cây tuần sau" style="flex:1;min-width:0;">`
+      : `<span>${note.ghi_chu ? esc(note.ghi_chu) : '—'}</span>`;
+    return `<div class="gn-ghichu" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fffdf3;">
+      <b>📝 Ghi chú</b>${body}<span id="gnGhiChuMsg" style="font-size:.78rem;color:var(--ink-soft);">${esc(meta)}</span></div>`;
+  }
+  function bindGhiChu(dialog, note) {
+    const inp = dialog.querySelector('#gnGhiChu'), msg = dialog.querySelector('#gnGhiChuMsg');
+    if (!inp) return;
+    inp.addEventListener('change', async () => {
+      const text = inp.value.trim();
+      if (text === (note.ghi_chu ?? '')) return;
+      msg.textContent = 'Đang lưu...';
+      const { error } = await supabase.rpc('ghi_chu_phieu', { p_id: note.id, p_text: text });
+      if (error) {
+        msg.innerHTML = `<span style="color:var(--red-dark);">Lỗi: ${esc(/does not exist|schema cache/i.test(error.message) ? 'cần chạy file SQL "2026-12-26_phieu-ghi-chu.sql"' : error.message)}</span>`;
+        inp.value = note.ghi_chu ?? '';
+        return;
+      }
+      note.ghi_chu = text || null; note.ghi_chu_by = text ? (profile.full_name ?? profile.email ?? null) : null; note.ghi_chu_at = text ? new Date().toISOString() : null;
+      msg.textContent = '✓ Đã lưu';
+      setTimeout(() => { msg.textContent = note.ghi_chu ? [note.ghi_chu_by, 'vừa xong'].filter(Boolean).join(' · ') : ''; }, 1500);
+    });
+  }
+
   // ================= MODAL CHI TIẾT 1 PHIẾU =================
   function openDetailModal(note) {
     const categoryOptionsForExtra = categories.map(c => ({ id: c.id, name: c.name, unit: c.unit, ma: c.code ?? '' }));
@@ -671,7 +717,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     const footerHtml = `<button class="btn secondary" id="dCopyLink">🔗 Copy link chia sẻ</button>`
       + (canEditNote(note) ? `<button class="btn secondary" id="dEdit" style="margin-left:auto;">✏ Sửa phiếu</button>` : '')
       + (canDel ? `<button class="btn secondary" id="dDelete" style="color:var(--red-dark);${canEditNote(note) ? '' : ' margin-left:auto;'}">🗑 Xóa phiếu</button>` : '');
-    const dialog = openModal({ title: `Phiếu ${note.code}`, bodyHtml: cardHtml, footerHtml, wide: 'xl' });
+    const dialog = openModal({ title: `Phiếu ${note.code}`, bodyHtml: cardHtml + ghiChuHtml(note), footerHtml, wide: 'xl' });
 
     dialog.querySelector('#dEdit')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
@@ -714,6 +760,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     });
 
     bindKyNhan(dialog, note);
+    bindGhiChu(dialog, note);
 
     renderAttachmentRow(note.id, { canDelete: ['admin', 'kho', 'dieu_phoi', 'sale'].includes(profile.role) }).then(html => {
       const el = dialog.querySelector(`#attach-${note.id}`);
@@ -860,7 +907,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       const tongThucNhan = note.status === 'tam' ? '-' : note.transfer_note_items.reduce((s, it) => s + Number(it.sl_thuc_nhan ?? 0) - (Number(it.qty_tra_lai) || 0) - (Number(it.qty_thanh_ly) || 0), 0);
       const other = side === 'in' ? `Từ: ${resolveFrom(note)}` : `Đến: ${resolveTo(note)}`;
       return `<tr data-open-note="${note.id}" style="cursor:pointer;">
-        <td><b class="cell-link">${esc(note.code)}</b></td>
+        <td><b class="cell-link">${esc(note.code)}</b>${note.ghi_chu ? `<div style="font-size:.74rem;color:var(--ink-soft);max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(note.ghi_chu)}">📝 ${esc(note.ghi_chu)}</div>` : ''}</td>
         <td>${esc(other)}</td><td>${fmtDate(note.ngay_ky)}</td>
         <td class="num">${tongXuat}</td><td class="num">${tongThucNhan}</td><td>${badge}</td></tr>`;
     };
