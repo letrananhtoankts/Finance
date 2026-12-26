@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Hao hụt: sửa phiếu đã lập + khách đồng ý thì tự trừ số lượng
+
+- Phiếu hao hụt đã lập **sửa được** (Admin / Kho / Kế toán): đổi chủng loại, số lượng, giá trị hao hụt, % còn lại, ghi chú; tiền và VAT tự tính lại. Phiếu đã thu tiền thì khóa.
+- Nút **✔ Khách đồng ý — trừ số lượng**: chọn ngày bắt đầu trừ (mặc định hôm nay / ngày đã lưu). Từ ngày đó dự án bị trừ số lượng như một phiếu dự án trả về Trường Thịnh: **ngừng tính tiền thuê phần hàng hao hụt**, không cộng vào kho, không có phí vận chuyển. Tính vào tồn dự án, bảng kê thuê, Tổng quan (doanh thu, tấn), Tài sản, Kế hoạch.
+- Có thêm nút **Tranh chấp** và **Hoàn về chờ phản hồi** (số lượng đã trừ tự cộng lại).
+- **Cần chạy SQL** `sql/2026-12-26_hao-hut-sua-duyet.sql` trước khi merge (thêm cột ngày hiệu lực + 2 hàm sửa/duyệt).
+
 ## [Chưa phát hành] — Phiếu xuất trả kho tạm: giao diện và thông tin như phiếu giao nhận
 
 - Phiếu xuất trả (Thanh lý / Trả lại dự án / Trả chủ) giờ có bố cục và thông tin giống PGN: **Số phiếu theo giấy** (bắt buộc, không trùng), **Ngày ký phiếu**, **Nơi xuất / Nơi nhận**, bảng dòng hàng (STT, Mã TB, Tên hàng & quy cách, ĐVT, Còn, SL xuất; gõ mã hoặc tên để lọc), và mục **Thông tin vận chuyển**: người giao, quản lý duyệt, xe Trường Thịnh / xe thuê ngoài, số xe, loại xe / tải trọng, đơn vị vận chuyển, phí vận chuyển (chỉ ghi nhận), ghi chú, file đính kèm.

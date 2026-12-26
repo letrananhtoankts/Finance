@@ -380,9 +380,19 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
   #fRows td[data-l]::before { content: attr(data-l); display: block; font-size: .7rem; color: var(--ink-soft); margin-bottom: 2px; }
   #fRows td.f-money { grid-column: 1 / 3; align-self: end; font-weight: 600; text-align: left; }
   #fRows td.f-del-td { align-self: end; text-align: right; }
-  #fRows td input { width: 100%; }
-  #fTotals tr { display: flex; justify-content: space-between; padding: 6px 4px; }
-  #fTotals td { padding: 0; border: 0; }
+  #eTable { min-width: 0 !important; display: block; }
+  #eTable thead { display: none; }
+  #eTable tbody, #eTable tfoot { display: block; }
+  #eRows tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  #eRows td { display: block; padding: 0; border: 0; text-align: left; }
+  #eRows td.f-stt, #eRows td.f-unit { display: none; }
+  #eRows td.f-cat-td { grid-column: 1 / -1; }
+  #eRows td[data-l]::before { content: attr(data-l); display: block; font-size: .7rem; color: var(--ink-soft); margin-bottom: 2px; }
+  #eRows td.f-money { grid-column: 1 / 3; align-self: end; font-weight: 600; text-align: left; }
+  #eRows td.f-del-td { align-self: end; text-align: right; }
+  #fRows td input, #eRows td input { width: 100%; }
+  #fTotals tr, #eTotals tr { display: flex; justify-content: space-between; padding: 6px 4px; }
+  #fTotals td, #eTotals td { padding: 0; border: 0; }
   #fTotals td:last-child { display: none; }
 }
 

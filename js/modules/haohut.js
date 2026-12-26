@@ -90,8 +90,13 @@ export async function render(container, profile, isStale = () => false, opts = {
     });
   }
 
+  const CAN_EDIT = ['admin', 'kho', 'ke_toan'].includes(profile.role);
+  const effDate = (h) => h.ngay_hieu_luc || String(h.created_at).slice(0, 10);
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+
   function openDetailModal(h) {
     const ls = linesOf(h);
+    const daDuyet = h.customer_response_status === 'dong_y';
     const bodyHtml = `
       <table>
         <thead><tr><th>Chủng loại</th><th class="num">SL</th><th class="num">Giá trị hao hụt</th><th class="num">% còn lại</th><th class="num">Thành tiền</th></tr></thead>
@@ -106,10 +111,141 @@ export async function render(container, profile, isStale = () => false, opts = {
       <div style="font-size:.82rem; color:var(--ink-soft); margin-top:12px; line-height:1.8;">
         Hạn phản hồi: ${fmtDate(h.response_deadline)}<br>
         Phản hồi khách hàng: <span class="badge ${statusBadgeClass(h.customer_response_status)}">${statusLabel(h.customer_response_status)}</span><br>
+        ${daDuyet ? `Đã trừ số lượng của dự án từ: <b>${fmtDate(effDate(h))}</b> (không tính tiền thuê phần hàng này từ ngày đó)<br>` : ''}
         Công nợ: ${h.cong_no_status.replace('_', ' ')}
       </div>
     `;
-    openModal({ title: `${projName(h.project_id)} — Đợt ${h.dot_number}`, bodyHtml, footerHtml: '' });
+    const locked = h.cong_no_status !== 'chua_thu' || !!h.paid_at;
+    const footerHtml = CAN_EDIT ? `
+      ${h.customer_response_status !== 'dong_y' ? '<button class="btn" id="hhApprove">✔ Khách đồng ý — trừ số lượng</button>' : ''}
+      ${h.customer_response_status === 'cho_phan_hoi' ? '<button class="btn secondary" id="hhDispute">Tranh chấp</button>' : ''}
+      ${h.customer_response_status !== 'cho_phan_hoi' ? '<button class="btn secondary" id="hhReset">Hoàn về chờ phản hồi</button>' : ''}
+      ${locked ? '' : '<button class="btn secondary" id="hhEdit">Sửa phiếu</button>'}` : '';
+    openModal({
+      title: `${esc(projName(h.project_id))} — Đợt ${h.dot_number}`, bodyHtml, footerHtml,
+      onMount: (root) => {
+        const q = (id) => root.querySelector(id);
+        q('#hhEdit')?.addEventListener('click', () => openEditModal(h));
+        q('#hhApprove')?.addEventListener('click', () => openApproveModal(h));
+        q('#hhDispute')?.addEventListener('click', () => setResponse(h, 'tranh_chap', null));
+        q('#hhReset')?.addEventListener('click', () => {
+          if (!confirm(daDuyet ? 'Hoàn về "Chờ phản hồi"? Số lượng đã trừ của dự án sẽ được cộng lại.' : 'Hoàn về "Chờ phản hồi"?')) return;
+          setResponse(h, 'cho_phan_hoi', null);
+        });
+      },
+    });
+  }
+
+  async function setResponse(h, status, ngay) {
+    const { error } = await supabase.rpc('phan_hoi_hao_hut', { p_id: h.id, p_status: status, p_ngay: ngay });
+    if (error) { alert('Lỗi cập nhật: ' + (/function .* does not exist|schema cache/i.test(error.message) ? 'cần chạy file SQL "2026-12-26_hao-hut-sua-duyet.sql" trước.' : error.message)); return; }
+    closeModal(); await loadList();
+  }
+
+  // Khách đồng ý = duyệt: trừ số lượng dự án từ ngày hiệu lực (như phiếu dự án trả về, không tính tiền thuê)
+  function openApproveModal(h) {
+    const ls = linesOf(h);
+    const bodyHtml = `
+      <p style="margin:0 0 10px;">Khách đồng ý đợt này → <b>trừ số lượng đang thuê của dự án</b> như một phiếu dự án trả về Trường Thịnh (không cộng vào kho, không có phí vận chuyển). Từ ngày dưới đây dự án không bị tính tiền thuê phần hàng này.</p>
+      <table><thead><tr><th>Chủng loại</th><th class="num">Trừ SL</th></tr></thead>
+        <tbody>${ls.map(l => `<tr><td>${esc(catName(l.category_id))}</td><td class="num">${l.qty} ${esc(catUnit(l.category_id))}</td></tr>`).join('')}</tbody></table>
+      <div class="form-row" style="margin-top:12px;"><div><label>Trừ số lượng từ ngày</label><input type="date" id="hhNgay" value="${h.ngay_hieu_luc || todayStr()}"></div></div>`;
+    openModal({
+      title: `Duyệt hao hụt — ${esc(projName(h.project_id))} Đợt ${h.dot_number}`, bodyHtml,
+      footerHtml: '<button class="btn secondary" id="hhBack">Quay lại</button><button class="btn" id="hhOk">Xác nhận đồng ý</button>',
+      onMount: (root) => {
+        root.querySelector('#hhBack').addEventListener('click', () => openDetailModal(h));
+        root.querySelector('#hhOk').addEventListener('click', async (ev) => {
+          const ngay = root.querySelector('#hhNgay').value;
+          if (!ngay) { alert('Chọn ngày bắt đầu trừ số lượng.'); return; }
+          ev.target.disabled = true;
+          await setResponse(h, 'dong_y', ngay);
+          ev.target.disabled = false;
+        });
+      },
+    });
+  }
+
+  // Sửa phiếu hao hụt đã lập (số lượng, giá, % còn lại, chủng loại, ghi chú, ngày trừ) — số tiền và số lượng trừ tự cập nhật
+  function openEditModal(h) {
+    const ls = linesOf(h);
+    const bodyHtml = `
+      <div class="form-row">
+        <div><label>Trừ số lượng từ ngày (khi khách đồng ý)</label><input type="date" id="eNgay" value="${effDate(h)}"></div>
+        <div><label>Ghi chú</label><input type="text" id="eNote" value="${esc(h.note || '')}"></div>
+      </div>
+      <div style="overflow-x:auto;"><table id="eTable" style="margin:6px 0 8px;min-width:760px;">
+        <thead><tr><th style="width:34px;">STT</th><th>Chủng loại</th><th style="width:60px;">ĐVT</th><th class="num" style="width:90px;">Số lượng</th><th class="num" style="width:120px;">Giá trị hao hụt (đ)</th><th class="num" style="width:90px;">% còn lại</th><th class="num" style="width:120px;">Thành tiền</th><th style="width:60px;"></th></tr></thead>
+        <tbody id="eRows"></tbody><tfoot id="eTotals"></tfoot>
+      </table></div>
+      <button class="btn secondary small" id="eAdd" type="button">+ Thêm chủng loại</button>
+      ${h.customer_response_status === 'dong_y' ? '<div class="note-box" style="margin-top:10px;">Phiếu đã được khách đồng ý — sửa số lượng ở đây thì số lượng đã trừ của dự án cũng đổi theo.</div>' : ''}`;
+    openModal({
+      title: `Sửa hao hụt — ${esc(projName(h.project_id))} Đợt ${h.dot_number}`, bodyHtml, wide: 'xl',
+      footerHtml: '<button class="btn secondary" id="eCancel">Hủy</button><button class="btn" id="eSave">Lưu thay đổi</button>',
+      onMount: (root) => {
+        const rowsEl = root.querySelector('#eRows');
+        const rows = () => Array.from(rowsEl.querySelectorAll('tr'));
+        const recalcE = () => {
+          let amount = 0;
+          rows().forEach(tr => {
+            const cat = categories.find(c => c.id === tr.querySelector('.f-cat').value);
+            const money = (parseFloat(tr.querySelector('.f-qty').value) || 0) * (parseFloat(tr.querySelector('.f-price').value) || 0) * ((parseFloat(tr.querySelector('.f-pct').value) || 0) / 100);
+            tr.querySelector('.f-unit').textContent = cat?.unit ?? '';
+            tr.querySelector('.f-money').textContent = fmtVND(money);
+            amount += money;
+          });
+          const vat = amount * (Number(h.vat_rate) || 10) / 100;
+          root.querySelector('#eTotals').innerHTML = `
+            <tr><td colspan="6" style="text-align:right;">Cộng tiền hàng</td><td class="num">${fmtVND(amount)}</td><td></td></tr>
+            <tr><td colspan="6" style="text-align:right;">VAT ${h.vat_rate}% (trên tổng)</td><td class="num">${fmtVND(vat)}</td><td></td></tr>
+            <tr style="font-weight:700;"><td colspan="6" style="text-align:right;">Tổng thanh toán</td><td class="num">${fmtVND(amount + vat)}</td><td></td></tr>`;
+        };
+        const addE = (l) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td class="f-stt"></td>
+            <td class="f-cat-td"><select class="f-cat">${categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></td>
+            <td class="f-unit"></td>
+            <td data-l="Số lượng"><input type="number" class="f-qty" min="1"></td>
+            <td data-l="Giá trị hao hụt (đ)"><input type="number" class="f-price" min="0" step="1000" style="text-align:right;"></td>
+            <td data-l="% còn lại"><input type="number" class="f-pct" min="0" max="100" style="text-align:right;"></td>
+            <td class="num f-money" data-l="Thành tiền"></td>
+            <td class="f-del-td"><button class="btn secondary small f-del" type="button">Xóa</button></td>`;
+          rowsEl.appendChild(tr);
+          tr.querySelector('.f-cat').value = l?.category_id ?? categories[0]?.id;
+          enhanceSelect(tr.querySelector('.f-cat'), { placeholder: 'Gõ để lọc: vd "ringlock 1m"…' });
+          tr.querySelector('.f-qty').value = l?.qty ?? 1;
+          tr.querySelector('.f-price').value = l?.ref_price ?? (categories.find(c => c.id === tr.querySelector('.f-cat').value)?.ref_value ?? 0);
+          tr.querySelector('.f-pct').value = l?.negotiated_pct ?? 80;
+          tr.querySelectorAll('input').forEach(i => i.addEventListener('input', recalcE));
+          tr.querySelector('.f-cat').addEventListener('change', recalcE);
+          tr.querySelector('.f-del').addEventListener('click', () => { if (rows().length > 1) { tr.remove(); renumberE(); recalcE(); } });
+          renumberE(); recalcE();
+        };
+        const renumberE = () => rows().forEach((tr, i) => { tr.querySelector('.f-stt').textContent = i + 1; });
+        ls.forEach(addE);
+        root.querySelector('#eAdd').addEventListener('click', () => addE(null));
+        root.querySelector('#eCancel').addEventListener('click', () => openDetailModal(h));
+        root.querySelector('#eSave').addEventListener('click', async (ev) => {
+          const lines = rows().map(tr => ({
+            category_id: tr.querySelector('.f-cat').value,
+            qty: parseFloat(tr.querySelector('.f-qty').value) || 0,
+            ref_price: parseFloat(tr.querySelector('.f-price').value) || 0,
+            negotiated_pct: parseFloat(tr.querySelector('.f-pct').value),
+          })).filter(l => l.qty > 0);
+          if (!lines.length) { alert('Cần ít nhất 1 chủng loại có số lượng.'); return; }
+          const bad = lines.find(l => !(l.ref_price > 0) || !(l.negotiated_pct >= 0 && l.negotiated_pct <= 100));
+          if (bad) { alert(`${catName(bad.category_id)}: nhập giá trị hao hụt lớn hơn 0 và % còn lại từ 0 đến 100.`); return; }
+          if (new Set(lines.map(l => l.category_id)).size !== lines.length) { alert('Có chủng loại bị chọn trùng — gộp số lượng vào 1 dòng.'); return; }
+          const ngay = root.querySelector('#eNgay').value || null;
+          ev.target.disabled = true;
+          const { error } = await supabase.rpc('sua_hao_hut', { p_id: h.id, p_lines: lines, p_note: root.querySelector('#eNote').value || null, p_ngay: ngay });
+          ev.target.disabled = false;
+          if (error) { alert('Lỗi lưu: ' + (/function .* does not exist|schema cache/i.test(error.message) ? 'cần chạy file SQL "2026-12-26_hao-hut-sua-duyet.sql" trước.' : error.message)); return; }
+          closeModal(); await loadList();
+        });
+      },
+    });
   }
 
   // ---- Form lập đợt: nhiều chủng loại, VAT tính trên tổng ----
