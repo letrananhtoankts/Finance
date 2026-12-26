@@ -7,6 +7,7 @@ import { supabase } from '../core/config.js';
 import { esc, fmtDate, todayStr } from '../core/utils.js';
 import { openModal, closeModal } from '../core/modal.js';
 import { putToWorker, viewAttachment } from '../core/attachments.js';
+import { enhanceSelect } from '../core/searchSelect.js';
 
 export const LOAI = {
   hu_hong: { title: 'Hàng hư hỏng', act: 'Thanh lý', done: 'Đã xử lý', col: 'qty_thanh_ly',
@@ -54,7 +55,7 @@ export function groupEvents(events) {
   const m = new Map();
   (events ?? []).forEach(e => {
     const k = e.phieu_id ?? e.id;
-    if (!m.has(k)) m.set(k, { key: k, project_id: e.project_id, ngay: e.ngay, hd: actOf(e), loai: e.loai, bien_so: e.bien_so, ghi_chu: e.ghi_chu, by: e.created_by_name, created_at: e.created_at, lines: [], ids: [], files: [] });
+    if (!m.has(k)) m.set(k, { key: k, project_id: e.project_id, ngay: e.ngay, hd: actOf(e), loai: e.loai, bien_so: e.bien_so, so_phieu: e.so_phieu, nguoi_giao: e.nguoi_giao, quan_ly_xuat: e.quan_ly_xuat, transport_fee: e.transport_fee, ghi_chu: e.ghi_chu, by: e.created_by_name, created_at: e.created_at, lines: [], ids: [], files: [] });
     const g = m.get(k);
     g.lines.push({ category_id: e.category_id, so_luong: Number(e.so_luong) });
     g.ids.push(e.id);
@@ -63,11 +64,10 @@ export function groupEvents(events) {
   return [...m.values()];
 }
 
-const lbl = 'display:block;font-size:.84rem;font-weight:500;color:var(--ink-soft);margin-bottom:4px;';
-
-// Phiếu xuất trả: 1 phiếu = 1 xe, nhiều chủng loại. Mỗi dòng chọn chủng loại (hiện số còn) + số lượng.
-// pid cố định (tab Hàng gửi của dự án) hoặc null (màn Kho tạm: chọn dự án trong phiếu).
-export function openPhieuXuat({ hd, allRows, cats, projects, pid, profile, onDone }) {
+// Phiếu xuất trả — giao diện & thông tin như phiếu giao nhận (PGN): số phiếu theo giấy, ngày ký, nơi xuất / nơi nhận,
+// dòng hàng (mã TB, tên, ĐVT, còn, SL), thông tin vận chuyển (người giao, quản lý duyệt, xe, loại xe, đơn vị vận chuyển, phí).
+// 1 phiếu = 1 xe, nhiều chủng loại. pid cố định (tab Hàng gửi của dự án) hoặc null (màn Kho tạm: chọn dự án trong phiếu).
+export async function openPhieuXuat({ hd, allRows, cats, projects, pid, profile, onDone }) {
   const l = hd === 'tra_chu' ? 'ngoai' : 'hu_hong';
   const L = LOAI[l], act = ACT_LABEL[hd], traDuAn = hd === 'tra_du_an';
   const catOf = new Map(cats.map(c => [c.id, c]));
@@ -79,72 +79,132 @@ export function openPhieuXuat({ hd, allRows, cats, projects, pid, profile, onDon
   if (!projIds.length || (pid && !projIds.includes(pid))) { alert('Không còn hàng ở kho tạm để ' + act.toLowerCase() + '.'); return; }
   let curPid = pid ?? projIds[0];
 
+  const [{ data: vt }, { data: tc }, { data: cv }] = await Promise.all([
+    supabase.from('vehicle_types').select('*').order('name'),
+    supabase.from('transport_carriers').select('*').order('name'),
+    supabase.from('company_vehicles').select('id, bien_so').order('bien_so'),
+  ]);
+  const vehicleTypes = vt ?? [], carriers = tc ?? [], companyVehicles = cv ?? [];
+  const nhanText = () => traDuAn ? pname(curPid) : hd === 'thanh_ly' ? 'Đơn vị thanh lý (ghi ở Ghi chú)' : 'Chủ hàng (ghi ở Ghi chú)';
+  const ro = 'readonly style="width:100%;background:var(--bg);"';
+
   openModal({
     title: `Phiếu ${act.toLowerCase()} — ${L.title.toLowerCase()}`,
+    wide: 'xl',
     bodyHtml: `
-      ${pid ? `<div style="font-weight:600;margin-bottom:8px;">${esc(pname(pid))}</div>`
-        : `<div style="margin-bottom:12px;"><label style="${lbl}">Dự án</label><select id="hgProj" style="width:100%;">${projIds.map(id => `<option value="${id}">${esc(pname(id))}</option>`).join('')}</select></div>`}
-      <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:.84rem;color:var(--ink-soft);">
-        Chọn các chủng loại cùng đi trên <b>1 xe</b>. Số "còn" là tồn kho tạm của dự án (cộng dồn mọi phiếu trả về).
-        ${traDuAn ? '<br>Hàng được cộng lại vào số liệu tài sản của dự án; không tính tiền thuê.' : ''}
+      <div class="field-row">
+        <div class="field"><label>Số phiếu (theo đúng số ghi trên giấy tại hiện trường)</label><input type="text" id="hgSo" placeholder="VD: 0006302"></div>
+        <div class="field"><label>Ngày ký phiếu</label><input type="date" id="hgNgay" value="${todayStr()}"></div>
       </div>
-      <div id="hgLines" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;"></div>
-      <button class="btn secondary small" type="button" id="hgAdd" style="margin-bottom:14px;">+ Thêm chủng loại</button>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
-        <div><label style="${lbl}">Ngày ${act.toLowerCase()}</label><input type="date" id="hgNgay" style="width:100%;" value="${todayStr()}"></div>
-        <div><label style="${lbl}">Biển số xe</label><input type="text" id="hgXe" style="width:100%;" placeholder="VD 51C-123.45"></div>
+      <div class="field-row">
+        <div class="field"><label>Nơi xuất</label>${pid
+          ? `<input type="text" ${ro} value="Kho tạm — ${esc(pname(pid))}">`
+          : `<select id="hgProj" style="width:100%;">${projIds.map(id => `<option value="${id}">Kho tạm — ${esc(pname(id))}</option>`).join('')}</select>`}</div>
+        <div class="field"><label>Nơi nhận</label><input type="text" id="hgNhan" ${ro} value="${esc(nhanText())}"></div>
       </div>
-      <div style="margin-bottom:12px;"><label style="${lbl}">Ghi chú</label><input type="text" id="hgNote" style="width:100%;" placeholder="${l === 'ngoai' ? 'Trả cho ai, biên bản...' : traDuAn ? 'Người nhận tại dự án, lý do...' : 'Đơn vị thu mua phế liệu, biên bản...'}"></div>
-      <div style="margin-bottom:12px;"><label style="${lbl}">Ảnh / PDF đính kèm</label><input type="file" id="hgFiles" style="width:100%;" multiple accept="image/*,application/pdf"></div>
+      <div class="field">
+        <label>Dòng hàng <span style="font-weight:400;color:var(--ink-soft);">(số "Còn" = tồn kho tạm của dự án, cộng dồn mọi phiếu trả về)</span></label>
+        <table id="hgTable" style="margin-top:6px;">
+          <thead><tr><th style="width:40px;">STT</th><th style="width:96px;">Mã TB</th><th>Tên hàng &amp; quy cách</th><th style="width:80px;">ĐVT</th><th class="num" style="width:100px;">Còn</th><th class="num" style="width:130px;">SL xuất</th><th style="width:60px;"></th></tr></thead>
+          <tbody id="hgLines"></tbody>
+        </table>
+        <button class="btn secondary small" type="button" id="hgAdd" style="margin-top:8px;">+ Thêm dòng</button>
+        ${traDuAn ? '<div class="muted" style="margin-top:8px;font-size:13px;">Hàng được cộng lại vào số liệu tài sản của dự án; không tính tiền thuê.</div>' : ''}
+      </div>
+
+      <details class="fold" open><summary style="cursor:pointer;font-weight:600;margin:6px 0 12px;">Thông tin vận chuyển</summary>
+      <div class="field-row">
+        <div class="field"><label>Người giao (bên xuất)</label><input type="text" id="hgNguoiGiao" placeholder="Tên người giao"></div>
+        <div class="field"><label>Quản lý duyệt (bên xuất)</label><input type="text" id="hgQuanLy" placeholder="Tên quản lý"></div>
+      </div>
+      <div class="field"><label>Xe vận chuyển</label>
+        <select id="hgVcType"><option value="congty">Xe Trường Thịnh</option><option value="ngoai">Xe thuê ngoài (tự đánh số xe)</option></select></div>
+      <div class="field-row" style="grid-template-columns:1fr 1fr;">
+        <div class="field"><label>Số xe</label>
+          <select id="hgCompanyVehicle"><option value="">— Chọn xe —</option>${companyVehicles.map(v => `<option value="${v.id}">${esc(v.bien_so)}</option>`).join('')}</select>
+          <input type="text" id="hgBienSo" placeholder="VD: 50E-123.45" style="display:none;"></div>
+        <div class="field"><label>Loại xe / tải trọng</label><select id="hgLoaiXe"><option value="">— Chọn —</option>${vehicleTypes.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}<option value="khac">Khác (khai báo riêng)</option></select></div>
+      </div>
+      <div class="field" id="hgLoaiKhacWrap" style="display:none;"><label>Loại xe khác — ghi rõ</label><input type="text" id="hgLoaiKhac" placeholder="VD: Xe cẩu 25T"></div>
+      <div class="field" id="hgNhaXeWrap" style="display:none;"><label>Đơn vị vận chuyển (nếu có)</label><select id="hgNhaXe"><option value="">— Không chọn —</option>${carriers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="field"><label>Phí vận chuyển (chỉ ghi nhận trên phiếu)</label><input type="number" id="hgFee" placeholder="VD: 5000000"></div>
+      </details>
+
+      <div class="field"><label>Ghi chú</label><input type="text" id="hgNote" placeholder="${l === 'ngoai' ? 'Trả cho ai, biên bản...' : traDuAn ? 'Người nhận tại dự án, lý do...' : 'Đơn vị thu mua phế liệu, biên bản...'}"></div>
+      <div class="field"><label>File đính kèm (phiếu ký scan, ảnh giao nhận)</label><input type="file" id="hgFiles" style="width:100%;" multiple accept="image/*,application/pdf"></div>
       <div id="hgErr" class="error-box" style="display:none;"></div>`,
     footerHtml: `<button class="btn secondary" id="hgCancel">Hủy</button><button class="btn" id="hgSave">Lưu phiếu ${act.toLowerCase()}</button>`,
     onMount: (dlg) => {
       const box = dlg.querySelector('#hgLines');
       const err = (m) => { const e = dlg.querySelector('#hgErr'); e.textContent = m; e.style.display = m ? 'block' : 'none'; };
-      const opts = (selected) => avail(curPid).map(r => `<option value="${r.category_id}"${r.category_id === selected ? ' selected' : ''}>${esc(catOf.get(r.category_id)?.name ?? '?')} — còn ${fmtQty(r.con)}</option>`).join('');
+      const opts = (selected) => avail(curPid).map(r => { const c = catOf.get(r.category_id); return `<option value="${r.category_id}" data-ma="${esc(c?.code ?? '')}" data-tag="${esc(c?.code ?? '')}"${r.category_id === selected ? ' selected' : ''}>${esc(c?.name ?? '?')}</option>`; }).join('');
       const conOf = (cat) => avail(curPid).find(r => r.category_id === cat)?.con ?? 0;
-      function addLine(cat) {
+      const renum = () => [...box.children].forEach((r, i) => { r.querySelector('.stt').textContent = i + 1; });
+      function addLine() {
         const used = new Set([...box.querySelectorAll('.hg-cat')].map(x => x.value));
-        const first = cat ?? avail(curPid).find(r => !used.has(r.category_id))?.category_id;
+        const first = avail(curPid).find(r => !used.has(r.category_id))?.category_id;
         if (!first) { err('Đã chọn hết các chủng loại còn hàng.'); return; }
         err('');
-        const row = document.createElement('div');
-        row.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:8px;';
-        row.innerHTML = `<select class="hg-cat" style="width:100%;margin-bottom:6px;">${opts(first)}</select>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <input type="number" class="hg-qty" min="1" style="flex:1;min-width:0;" value="${conOf(first)}">
-            <span class="hg-unit" style="font-size:.82rem;color:var(--ink-soft);white-space:nowrap;"></span>
-            <button class="btn secondary small hg-del" type="button">Xóa</button>
-          </div>`;
+        const row = document.createElement('tr');
+        row.innerHTML = `<td class="stt"></td><td class="hg-ma ma-tb"></td>
+          <td data-l="Tên hàng"><select class="hg-cat">${opts(first)}</select></td>
+          <td class="hg-unit"></td><td class="num hg-con" data-l="Còn"></td>
+          <td data-l="SL xuất"><input type="number" class="hg-qty" min="1" value="${conOf(first)}"></td>
+          <td class="hg-del-td"><button class="btn secondary small hg-del" type="button" style="padding:2px 8px;">Xóa</button></td>`;
         box.appendChild(row);
         const sel = row.querySelector('.hg-cat'), qty = row.querySelector('.hg-qty');
-        const unit = () => { row.querySelector('.hg-unit').textContent = `/ ${fmtQty(conOf(sel.value))} ${catOf.get(sel.value)?.unit ?? ''}`; };
-        sel.addEventListener('change', () => { qty.value = conOf(sel.value); unit(); });
-        row.querySelector('.hg-del').addEventListener('click', () => { row.remove(); });
-        unit();
+        const info = () => { const c = catOf.get(sel.value); row.querySelector('.hg-ma').textContent = c?.code || '—'; row.querySelector('.hg-unit').textContent = c?.unit ?? ''; row.querySelector('.hg-con').textContent = fmtQty(conOf(sel.value)); };
+        sel.addEventListener('change', () => { qty.value = conOf(sel.value); info(); });
+        enhanceSelect(sel, { placeholder: 'Gõ mã hoặc tên để lọc…' });
+        row.querySelector('.hg-del').addEventListener('click', () => { row.remove(); renum(); });
+        info(); renum();
       }
       addLine();
-      dlg.querySelector('#hgAdd').addEventListener('click', () => addLine());
-      dlg.querySelector('#hgProj')?.addEventListener('change', (e) => { curPid = e.target.value; box.innerHTML = ''; addLine(); });
+      dlg.querySelector('#hgAdd').addEventListener('click', addLine);
+      dlg.querySelector('#hgProj')?.addEventListener('change', (e) => { curPid = e.target.value; box.innerHTML = ''; dlg.querySelector('#hgNhan').value = nhanText(); addLine(); });
+      dlg.querySelector('#hgVcType').addEventListener('change', (e) => {
+        const ct = e.target.value === 'congty';
+        dlg.querySelector('#hgCompanyVehicle').style.display = ct ? '' : 'none';
+        dlg.querySelector('#hgBienSo').style.display = ct ? 'none' : '';
+        dlg.querySelector('#hgNhaXeWrap').style.display = ct ? 'none' : 'block';
+      });
+      dlg.querySelector('#hgLoaiXe').addEventListener('change', (e) => { dlg.querySelector('#hgLoaiKhacWrap').style.display = e.target.value === 'khac' ? 'block' : 'none'; });
       dlg.querySelector('#hgCancel').addEventListener('click', closeModal);
+
       let saving = false;
       dlg.querySelector('#hgSave').addEventListener('click', async (ev) => {
         if (saving) return;
+        const so_phieu = dlg.querySelector('#hgSo').value.trim();
+        if (!so_phieu) return err('Nhập số phiếu theo đúng giấy tại hiện trường.');
         const lines = [...box.children].map(r => ({ cat: r.querySelector('.hg-cat').value, qty: parseFloat(r.querySelector('.hg-qty').value) || 0 }));
-        if (!lines.length) return err('Thêm ít nhất 1 chủng loại.');
+        if (!lines.length) return err('Thêm ít nhất 1 dòng hàng.');
         if (new Set(lines.map(x => x.cat)).size !== lines.length) return err('Có chủng loại bị chọn 2 lần — gộp thành 1 dòng.');
         for (const x of lines) {
           const con = conOf(x.cat);
           if (x.qty <= 0 || x.qty > con) return err(`${catOf.get(x.cat)?.name ?? ''}: số lượng phải từ 1 đến ${fmtQty(con)}.`);
         }
+        // xe: giống PGN
+        const ct = dlg.querySelector('#hgVcType').value === 'congty';
+        let nha_xe_id = null, bien_so = null, company_vehicle_id = null, loai_xe_id = null, loai_xe_khac = null;
+        const lx = dlg.querySelector('#hgLoaiXe').value;
+        if (lx === 'khac') { loai_xe_khac = dlg.querySelector('#hgLoaiKhac').value.trim() || null; if (!loai_xe_khac) return err('Nhập loại xe khác (ghi rõ).'); }
+        else loai_xe_id = lx || null;
+        if (ct) { company_vehicle_id = dlg.querySelector('#hgCompanyVehicle').value || null; bien_so = companyVehicles.find(v => v.id === company_vehicle_id)?.bien_so ?? null; }
+        else { nha_xe_id = dlg.querySelector('#hgNhaXe').value || null; bien_so = dlg.querySelector('#hgBienSo').value.trim() || null; }
+        if ((loai_xe_id || loai_xe_khac) && !bien_so) return err('Nhập / chọn số xe.');
+
         saving = true;
         const btn = ev.currentTarget; btn.disabled = true; btn.textContent = 'Đang lưu...';
         try {
+          const { data: dup } = await supabase.from('hang_gui_xu_ly').select('id').eq('so_phieu', so_phieu).limit(1);
+          if (dup?.length) throw new Error(`Số phiếu ${so_phieu} đã dùng cho một phiếu xuất trả khác.`);
           const phieu_id = crypto.randomUUID();
           const common = {
-            project_id: curPid, loai: l, hanh_dong: hd, phieu_id,
+            project_id: curPid, loai: l, hanh_dong: hd, phieu_id, so_phieu,
             ngay: dlg.querySelector('#hgNgay').value || todayStr(), ghi_chu: dlg.querySelector('#hgNote').value.trim() || null,
-            bien_so: dlg.querySelector('#hgXe').value.trim() || null,
+            nguoi_giao: dlg.querySelector('#hgNguoiGiao').value.trim() || null, quan_ly_xuat: dlg.querySelector('#hgQuanLy').value.trim() || null,
+            nha_xe_id, company_vehicle_id, loai_xe_id, loai_xe_khac, bien_so,
+            transport_fee: parseFloat(dlg.querySelector('#hgFee').value) || null,
             created_by: profile.id, created_by_name: profile.full_name ?? profile.email ?? null,
           };
           const { data: xs, error } = await supabase.from('hang_gui_xu_ly').insert(lines.map(x => ({ ...common, category_id: x.cat, so_luong: x.qty }))).select('id');
@@ -165,12 +225,12 @@ export function openPhieuXuat({ hd, allRows, cats, projects, pid, profile, onDon
 
 // Bảng lịch sử xử lý (gom theo phiếu). withProject: thêm cột Dự án (màn Kho tạm).
 export function historyTable(groups, { catOf, pname, canAct, withProject }) {
-  const cols = 5 + (withProject ? 1 : 0) + (canAct ? 1 : 0);
-  return `<table><thead><tr><th>Ngày</th>${withProject ? '<th>Dự án</th>' : ''}<th>Việc</th><th>Chủng loại · SL</th><th class="hide-sm">Xe / ghi chú</th><th>Ảnh</th>${canAct ? '<th></th>' : ''}</tr></thead>
-    <tbody>${groups.map(g => `<tr><td>${fmtDate(g.ngay)}</td>${withProject ? `<td>${esc(pname(g.project_id))}</td>` : ''}
+  const cols = 6 + (withProject ? 1 : 0) + (canAct ? 1 : 0);
+  return `<table><thead><tr><th>Số phiếu</th><th>Ngày</th>${withProject ? '<th>Dự án</th>' : ''}<th>Việc</th><th>Chủng loại · SL</th><th class="hide-sm">Xe / ghi chú</th><th>Ảnh</th>${canAct ? '<th></th>' : ''}</tr></thead>
+    <tbody>${groups.map(g => `<tr><td><b>${esc(g.so_phieu ?? '')}</b></td><td>${fmtDate(g.ngay)}</td>${withProject ? `<td>${esc(pname(g.project_id))}</td>` : ''}
       <td>${ACT_LABEL[g.hd]}</td>
       <td>${g.lines.map(x => `${esc(catOf.get(x.category_id)?.name ?? '?')} · <b>${fmtQty(x.so_luong)}</b>`).join('<br>')}</td>
-      <td class="hide-sm">${[g.bien_so, g.ghi_chu].filter(Boolean).map(esc).join(' · ')}</td>
+      <td class="hide-sm">${[g.bien_so, g.nguoi_giao ? 'giao: ' + g.nguoi_giao : '', g.ghi_chu].filter(Boolean).map(esc).join(' · ')}</td>
       <td>${g.files.map(f => `<a href="#" data-view="${esc(f.r2_key)}" title="${esc(f.ten)}">📎</a>`).join(' ')}</td>
       ${canAct ? `<td><button class="btn secondary small" data-del="${g.key}">Xóa</button></td>` : ''}</tr>`).join('')
       || `<tr><td colspan="${cols}" class="empty-state">Chưa xử lý lần nào</td></tr>`}</tbody></table>`;

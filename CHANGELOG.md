@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Phiếu xuất trả kho tạm: giao diện và thông tin như phiếu giao nhận
+
+- Phiếu xuất trả (Thanh lý / Trả lại dự án / Trả chủ) giờ có bố cục và thông tin giống PGN: **Số phiếu theo giấy** (bắt buộc, không trùng), **Ngày ký phiếu**, **Nơi xuất / Nơi nhận**, bảng dòng hàng (STT, Mã TB, Tên hàng & quy cách, ĐVT, Còn, SL xuất; gõ mã hoặc tên để lọc), và mục **Thông tin vận chuyển**: người giao, quản lý duyệt, xe Trường Thịnh / xe thuê ngoài, số xe, loại xe / tải trọng, đơn vị vận chuyển, phí vận chuyển (chỉ ghi nhận), ghi chú, file đính kèm.
+- Lịch sử xuất trả có thêm cột **Số phiếu**, hiện xe / người giao / ghi chú.
+- Màn hẹp (điện thoại): mỗi dòng hàng là một thẻ.
+- **Cần chạy SQL** `sql/2026-12-26_hang-gui-phieu-thong-tin.sql` trước khi merge.
+
 ## [Chưa phát hành] — Lập hao hụt: tự điền giá trị hao hụt và % còn lại từng dòng
 
 - Form **Lập đợt hao hụt**: mỗi chủng loại có ô **Giá trị hao hụt (đ/ĐVT)** và **% còn lại** riêng, điền tay được (mỗi dự án một giá, mỗi chủng loại trong đợt một %). Giá tự gợi ý từ danh mục khi chọn chủng loại; % lấy từ ô "% còn lại mặc định" (đổi ô mặc định thì các dòng chưa sửa riêng đổi theo).

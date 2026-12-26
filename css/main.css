@@ -385,3 +385,17 @@ body[data-role="sale"] #btnAddAsset { display: none !important; }   /* thêm tà
   #fTotals td { padding: 0; border: 0; }
   #fTotals td:last-child { display: none; }
 }
+
+/* Phiếu xuất trả kho tạm: màn hẹp → mỗi dòng hàng là 1 thẻ */
+@media (max-width: 640px) {
+  #hgTable { display: block; }
+  #hgTable thead { display: none; }
+  #hgTable tbody { display: block; }
+  #hgLines tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px 8px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: end; }
+  #hgLines td { display: block; padding: 0; border: 0; text-align: left; }
+  #hgLines td.stt, #hgLines td.hg-ma, #hgLines td.hg-unit { display: none; }
+  #hgLines td[data-l="Tên hàng"] { grid-column: 1 / -1; }
+  #hgLines td[data-l]:not([data-l="Tên hàng"])::before { content: attr(data-l); display: block; font-size: .7rem; color: var(--ink-soft); margin-bottom: 2px; }
+  #hgLines td.hg-con { font-weight: 600; }
+  #hgLines td input { width: 100%; }
+}
