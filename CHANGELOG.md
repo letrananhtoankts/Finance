@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Chuyển tab nhanh hơn: tải phiếu một lần, nhớ tạm 30 giây
+
+- Tổng quan trước đây tải toàn bộ phiếu khoảng 5 lần (tồn kho, doanh thu, tấn...). Nay **tải 1 lần dùng chung**, kể cả giữa Tổng quan / Tài sản / Kế hoạch. Hao hụt & hàng gửi trả cũng vậy.
+- Kết quả được **nhớ tạm 30 giây**: chuyển qua lại giữa các tab trong 30 giây không phải tải lại. Mọi thao tác ghi (tạo / sửa / xóa phiếu, duyệt hao hụt...) **tự xóa bộ nhớ tạm** nên người đang thao tác luôn thấy số mới ngay; người khác sửa thì tối đa 30 giây sau mới thấy (hoặc F5).
+- Không cần chạy SQL. Gồm cả thay đổi của PR #101.
+
 ## [Chưa phát hành] — Rà soát kỹ thuật: không cụt số liệu khi dữ liệu lớn, siết bảo mật
 
 - **Tải dữ liệu theo từng trang** (`js/core/fetchAll.js`): Supabase chỉ trả tối đa 1.000 dòng mỗi lần mà không báo lỗi, nên khi phiếu vượt 1.000 thì tồn kho, bill, doanh thu, tồn dự án sẽ bị thiếu âm thầm. Mọi truy vấn phiếu / giá / hao hụt / hàng gửi nay tải đủ.
