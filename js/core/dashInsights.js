@@ -3,7 +3,7 @@
 //  1) Doanh thu thuê ước tính theo tuần (số lượng đang ở dự án × đơn giá thuê hiệu lực từng ngày,
 //     cùng cách tính như billing.js / fn_lookup_rate: giá riêng dự án > giá mặc định khách hàng).
 //  2) Cảnh báo thiếu hàng: tồn kho hiện tại cộng/trừ theo Kế hoạch (nhập = lấy ra khỏi kho, trả = về kho).
-import { loadHaoHutDeductions } from './stockFlow.js';
+import { loadHaoHutDeductions, loadAllNotes } from './stockFlow.js';
 import { supabase } from './config.js';
 import { fetchAll } from './fetchAll.js';
 import { fmtNum, esc } from './utils.js';
@@ -19,17 +19,16 @@ const WEEKS = 12;
 
 // ---------------------------------------------------------------- Doanh thu theo tuần
 export async function loadRevenue(today) {
-  const [{ data: arr }, { data: dep0 }, { data: projects }, { data: pRates }, { data: oRates }, hhDed] = await Promise.all([
-    fetchAll(() => supabase.from('transfer_notes').select('to_location_id, ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc')),
-    fetchAll(() => supabase.from('transfer_notes').select('from_location_id, ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc')),
+  const [allNotes, { data: projects }, { data: pRates }, { data: oRates }, hhDed] = await Promise.all([
+    loadAllNotes(),
     fetchAll(() => supabase.from('projects').select('id, name, partner_id, partners(*)')),
     fetchAll(() => supabase.from('partner_rates').select('partner_id, category_id, daily_rate, effective_from')),
     fetchAll(() => supabase.from('project_rate_overrides').select('project_id, category_id, daily_rate, effective_from')),
     loadHaoHutDeductions(),   // hao hụt khách đã đồng ý: trừ số lượng từ ngày hiệu lực
   ]);
-  const dep = [...(dep0 ?? []), ...hhDed];
+  const arr = allNotes.filter(n => n.status === 'chinh_thuc' && n.to_location_type === 'du_an');
+  const dep0 = allNotes.filter(n => n.status === 'chinh_thuc' && n.from_location_type === 'du_an');
+  const dep = [...dep0, ...hhDed];
 
   const todayN = dayN(today);
   const dow = (new Date(todayN * 86400000).getUTCDay() + 6) % 7; // thứ Hai = 0
@@ -216,16 +215,15 @@ const OTHER_COLOR = '#b8bcc4';
 const TOP_N = 6;
 
 export async function loadTonnage(today, categories, khoQtyOf) {
-  const [{ data: arr }, { data: dep0 }, { data: projects }, { data: groups }, hhDed] = await Promise.all([
-    fetchAll(() => supabase.from('transfer_notes').select('to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today)),
-    fetchAll(() => supabase.from('transfer_notes').select('from_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today)),
+  const [allNotes, { data: projects }, { data: groups }, hhDed] = await Promise.all([
+    loadAllNotes(),
     fetchAll(() => supabase.from('projects').select('id, name')),
     supabase.from('groups').select('id, name'),
     loadHaoHutDeductions(null, today),
   ]);
-  const dep = [...(dep0 ?? []), ...hhDed];
+  const okN = allNotes.filter(n => n.status === 'chinh_thuc' && n.ngay_ky && n.ngay_ky <= today);
+  const arr = okN.filter(n => n.to_location_type === 'du_an');
+  const dep = [...okN.filter(n => n.from_location_type === 'du_an'), ...hhDed];
   const projName = {}; (projects ?? []).forEach(p => { projName[p.id] = p.name; });
   const catById = {}; categories.forEach(c => { catById[c.id] = c; });
   const tons = {}; // group -> project -> tấn

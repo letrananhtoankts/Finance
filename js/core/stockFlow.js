@@ -8,11 +8,15 @@
 // Tiền thuê / billing vẫn chỉ tính phiếu chính thức (không dùng file này).
 import { supabase } from './config.js';
 import { fetchAll } from './fetchAll.js';
+import { memo } from './cache.js';
 
 const SEL = 'code, status, ngay_ky, from_location_type, from_location_id, to_location_type, to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai, qty_thanh_ly)';
 
 // Hàng hư hỏng ở kho tạm được "Trả lại dự án" → cộng lại cho dự án như một phiếu kho tạm → dự án (không đụng tồn kho, không tính bill).
-export async function loadHangGuiReturns(projectId = null, today = null) {
+export function loadHangGuiReturns(projectId = null, today = null) {
+  return memo(`hgr:${projectId}:${today}`, () => loadHangGuiReturnsRaw(projectId, today));
+}
+async function loadHangGuiReturnsRaw(projectId, today) {
   const { data, error } = await fetchAll(() => {
     let q = supabase.from('hang_gui_xu_ly').select('project_id, category_id, so_luong, ngay').eq('hanh_dong', 'tra_du_an');
     if (projectId) q = q.eq('project_id', projectId);
@@ -29,7 +33,10 @@ export async function loadHangGuiReturns(projectId = null, today = null) {
 
 // Hao hụt đã duyệt (khách đồng ý) → phiếu ảo dự án → "hao_hut": trừ tồn dự án từ ngày hiệu lực, không cộng kho, không tính bill vận chuyển.
 // Đợt gắn với phiếu giao nhận (transfer_note_id) đã được trừ trong chính phiếu đó nên bỏ qua.
-export async function loadHaoHutDeductions(projectId = null, today = null) {
+export function loadHaoHutDeductions(projectId = null, today = null) {
+  return memo(`hhd:${projectId}:${today}`, () => loadHaoHutDeductionsRaw(projectId, today));
+}
+async function loadHaoHutDeductionsRaw(projectId, today) {
   const { data, error } = await fetchAll(() => {
     let q = supabase.from('hao_hut_statements')
       .select('project_id, dot_number, ngay_hieu_luc, created_at, category_id, qty, hao_hut_lines(category_id, qty)')
@@ -49,14 +56,22 @@ export async function loadHaoHutDeductions(projectId = null, today = null) {
   }).filter(n => n.transfer_note_items.length && (!today || n.ngay_ky <= today));
 }
 
+// Toàn bộ phiếu (tạm + chính thức) kèm dòng hàng — tải 1 lần, dùng chung cho Tổng quan / Tài sản / Kế hoạch / Doanh thu / Tấn.
+export function loadAllNotes() {
+  return memo('notes:all', async () => {
+    const { data, error } = await fetchAll(() => supabase.from('transfer_notes').select(SEL).in('status', ['tam', 'chinh_thuc']));
+    if (error) throw error;
+    return data ?? [];
+  });
+}
+
 export async function loadStockNotes(today) {
-  const [{ data, error }, extra, hh] = await Promise.all([
-    fetchAll(() => supabase.from('transfer_notes').select(SEL).in('status', ['tam', 'chinh_thuc']).lte('ngay_ky', today)),
+  const [all, extra, hh] = await Promise.all([
+    loadAllNotes(),
     loadHangGuiReturns(null, today),
     loadHaoHutDeductions(null, today),
   ]);
-  if (error) throw error;
-  return [...(data ?? []), ...extra, ...hh];
+  return [...all.filter(n => n.ngay_ky && n.ngay_ky <= today), ...extra, ...hh];
 }
 
 // Duyệt các phiếu, gọi onKho(cat, khoId, delta) / onProj(cat, projectId, delta)
