@@ -209,7 +209,7 @@ export async function render(container, profile, isStale = () => false) {
           ${rows || '<tr><td colspan="4" class="empty-state">Chưa có chủng loại nào của nhóm này ở dự án</td></tr>'}
         </tbody>
       </table>`;
-    openModal({ title: `Nhóm ${g.id} — ${g.name}: đang nằm ở đâu`, bodyHtml, footerHtml: '', wide: true });
+    openModal({ title: `Nhóm ${esc(g.id)} — ${esc(g.name)}: đang nằm ở đâu`, bodyHtml, footerHtml: '', wide: true });
   }
 
   function openCategoryDetailModal(category) {

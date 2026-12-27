@@ -13,6 +13,7 @@ import { supabase } from './config.js';
 import { daysBetween } from './utils.js';
 import { clampedRentalDays } from './rentalMath.js';
 import { loadHaoHutDeductions } from './stockFlow.js';
+import { fetchAll } from './fetchAll.js';
 
 export async function computeStatement(projectId, periodStart, periodEnd) {
   const periodDays = daysBetween(periodStart, periodEnd) + 1;
@@ -23,18 +24,18 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
   const tinhCap = pj?.partners?.tinh_ngay_cap ?? true, tinhTra = pj?.partners?.tinh_ngay_tra ?? false;
   const addDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
-  const { data: arrivals, error: arrErr } = await supabase
+  const { data: arrivals, error: arrErr } = await fetchAll(() => supabase
     .from('transfer_notes')
     .select('id, ngay_ky, code, transport_fee, company_vehicle_id, bien_so, loai_xe_id, loai_xe_khac, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai)')
     .eq('to_location_type', 'du_an').eq('to_location_id', projectId)
-    .eq('status', 'chinh_thuc').lte('ngay_ky', periodEnd);
+    .eq('status', 'chinh_thuc').lte('ngay_ky', periodEnd));
   if (arrErr) throw arrErr;
 
-  const { data: departures, error: depErr } = await supabase
+  const { data: departures, error: depErr } = await fetchAll(() => supabase
     .from('transfer_notes')
     .select('id, ngay_ky, code, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai)')
     .eq('from_location_type', 'du_an').eq('from_location_id', projectId)
-    .eq('status', 'chinh_thuc').lte('ngay_ky', periodEnd);
+    .eq('status', 'chinh_thuc').lte('ngay_ky', periodEnd));
   if (depErr) throw depErr;
 
   // Hao hụt khách đã đồng ý: trừ số lượng từ ngày hiệu lực (ngừng tính thuê phần hàng này), không có phí vận chuyển.

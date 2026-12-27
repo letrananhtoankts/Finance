@@ -5,6 +5,7 @@
 //  2) Cảnh báo thiếu hàng: tồn kho hiện tại cộng/trừ theo Kế hoạch (nhập = lấy ra khỏi kho, trả = về kho).
 import { loadHaoHutDeductions } from './stockFlow.js';
 import { supabase } from './config.js';
+import { fetchAll } from './fetchAll.js';
 import { fmtNum, esc } from './utils.js';
 import { enhanceSelect } from './searchSelect.js';
 
@@ -19,13 +20,13 @@ const WEEKS = 12;
 // ---------------------------------------------------------------- Doanh thu theo tuần
 export async function loadRevenue(today) {
   const [{ data: arr }, { data: dep0 }, { data: projects }, { data: pRates }, { data: oRates }, hhDed] = await Promise.all([
-    supabase.from('transfer_notes').select('to_location_id, ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc'),
-    supabase.from('transfer_notes').select('from_location_id, ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc'),
-    supabase.from('projects').select('id, name, partner_id, partners(*)'),
-    supabase.from('partner_rates').select('partner_id, category_id, daily_rate, effective_from'),
-    supabase.from('project_rate_overrides').select('project_id, category_id, daily_rate, effective_from'),
+    fetchAll(() => supabase.from('transfer_notes').select('to_location_id, ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
+      .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc')),
+    fetchAll(() => supabase.from('transfer_notes').select('from_location_id, ngay_ky, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
+      .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc')),
+    fetchAll(() => supabase.from('projects').select('id, name, partner_id, partners(*)')),
+    fetchAll(() => supabase.from('partner_rates').select('partner_id, category_id, daily_rate, effective_from')),
+    fetchAll(() => supabase.from('project_rate_overrides').select('project_id, category_id, daily_rate, effective_from')),
     loadHaoHutDeductions(),   // hao hụt khách đã đồng ý: trừ số lượng từ ngày hiệu lực
   ]);
   const dep = [...(dep0 ?? []), ...hhDed];
@@ -161,7 +162,7 @@ export async function loadShortage(today, categories, khoQtyOf, horizonDays = 90
   const [{ data: fc }, { data: projects }] = await Promise.all([
     supabase.from('equipment_forecasts').select('project_id, category_id, plan_type, expected_date, qty')
       .gte('expected_date', today).lte('expected_date', endStr),
-    supabase.from('projects').select('id, name'),
+    fetchAll(() => supabase.from('projects').select('id, name')),
   ]);
   const projName = {}; (projects ?? []).forEach(p => { projName[p.id] = p.name; });
   const byCat = {};
@@ -216,11 +217,11 @@ const TOP_N = 6;
 
 export async function loadTonnage(today, categories, khoQtyOf) {
   const [{ data: arr }, { data: dep0 }, { data: projects }, { data: groups }, hhDed] = await Promise.all([
-    supabase.from('transfer_notes').select('to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
-    supabase.from('transfer_notes').select('from_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
-      .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today),
-    supabase.from('projects').select('id, name'),
+    fetchAll(() => supabase.from('transfer_notes').select('to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
+      .eq('to_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today)),
+    fetchAll(() => supabase.from('transfer_notes').select('from_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan)')
+      .eq('from_location_type', 'du_an').eq('status', 'chinh_thuc').lte('ngay_ky', today)),
+    fetchAll(() => supabase.from('projects').select('id, name')),
     supabase.from('groups').select('id, name'),
     loadHaoHutDeductions(null, today),
   ]);

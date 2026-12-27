@@ -109,7 +109,7 @@ export async function render(container, profile, isStale = () => false, opts = {
   const vehicleLabel = (t) => {
     if (t?.label) return t.label;   // nhãn "số xe — loại xe" đã lưu cùng bill
     const v = companyVehicles.find(x => x.id === t?.company_vehicle_id);
-    return v ? `${v.vehicle_types?.name ?? 'chưa rõ loại'} — ${v.bien_so}` : '(xe đã xóa)';
+    return v ? `${esc(v.vehicle_types?.name ?? 'chưa rõ loại')} — ${esc(v.bien_so)}` : '(xe đã xóa)';
   };
 
   function renderHierarchicalRentalRows(lines) {
@@ -366,7 +366,7 @@ export async function render(container, profile, isStale = () => false, opts = {
   function openNewAdjustmentModal() {
     const bodyHtml = `
       <div class="info-box">Dòng này sẽ tự động được gom vào lần tính bill KẾ TIẾP của đúng dự án được chọn — không đụng vào bill cũ đã chốt.</div>
-      <div class="field"><label>Dự án</label><select id="jaProject">${projects.map(p => `<option value="${p.id}">${p.name} (${p.partners?.name ?? ''})</option>`).join('')}</select></div>
+      <div class="field"><label>Dự án</label><select id="jaProject">${projects.map(p => `<option value="${p.id}">${esc(p.name)} (${esc(p.partners?.name ?? '')})</option>`).join('')}</select></div>
       <div class="field"><label>Lý do</label><input type="text" id="jaReason" placeholder="VD: Chứng từ điều chuyển nội bộ về trễ từ dự án X"></div>
       <div class="field"><label>Số tiền (nhập số âm nếu là khoản giảm trừ)</label><input type="number" id="jaAmount" placeholder="VD: 2500000 hoặc -2500000"></div>
     `;

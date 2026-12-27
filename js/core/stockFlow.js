@@ -7,15 +7,18 @@
 // - Hao hụt đã được khách ĐỒNG Ý: dự án trừ số lượng từ ngày hiệu lực (như phiếu dự án trả về, không cộng kho, không phí vận chuyển).
 // Tiền thuê / billing vẫn chỉ tính phiếu chính thức (không dùng file này).
 import { supabase } from './config.js';
+import { fetchAll } from './fetchAll.js';
 
 const SEL = 'code, status, ngay_ky, from_location_type, from_location_id, to_location_type, to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai, qty_thanh_ly)';
 
 // Hàng hư hỏng ở kho tạm được "Trả lại dự án" → cộng lại cho dự án như một phiếu kho tạm → dự án (không đụng tồn kho, không tính bill).
 export async function loadHangGuiReturns(projectId = null, today = null) {
-  let q = supabase.from('hang_gui_xu_ly').select('project_id, category_id, so_luong, ngay').eq('hanh_dong', 'tra_du_an');
-  if (projectId) q = q.eq('project_id', projectId);
-  if (today) q = q.lte('ngay', today);
-  const { data, error } = await q;
+  const { data, error } = await fetchAll(() => {
+    let q = supabase.from('hang_gui_xu_ly').select('project_id, category_id, so_luong, ngay').eq('hanh_dong', 'tra_du_an');
+    if (projectId) q = q.eq('project_id', projectId);
+    if (today) q = q.lte('ngay', today);
+    return q;
+  });
   if (error) return [];   // chưa chạy SQL 2026-12-26 → bỏ qua
   return (data ?? []).map(e => ({
     code: 'HANGGUI', status: 'chinh_thuc', ngay_ky: e.ngay,
@@ -27,11 +30,13 @@ export async function loadHangGuiReturns(projectId = null, today = null) {
 // Hao hụt đã duyệt (khách đồng ý) → phiếu ảo dự án → "hao_hut": trừ tồn dự án từ ngày hiệu lực, không cộng kho, không tính bill vận chuyển.
 // Đợt gắn với phiếu giao nhận (transfer_note_id) đã được trừ trong chính phiếu đó nên bỏ qua.
 export async function loadHaoHutDeductions(projectId = null, today = null) {
-  let q = supabase.from('hao_hut_statements')
-    .select('project_id, dot_number, ngay_hieu_luc, created_at, category_id, qty, hao_hut_lines(category_id, qty)')
-    .eq('customer_response_status', 'dong_y').is('transfer_note_id', null);
-  if (projectId) q = q.eq('project_id', projectId);
-  const { data, error } = await q;
+  const { data, error } = await fetchAll(() => {
+    let q = supabase.from('hao_hut_statements')
+      .select('project_id, dot_number, ngay_hieu_luc, created_at, category_id, qty, hao_hut_lines(category_id, qty)')
+      .eq('customer_response_status', 'dong_y').is('transfer_note_id', null);
+    if (projectId) q = q.eq('project_id', projectId);
+    return q;
+  });
   if (error) return [];   // chưa chạy SQL 2026-12-26_hao-hut-sua-duyet → bỏ qua
   return (data ?? []).map(st => {
     const ngay = st.ngay_hieu_luc ?? String(st.created_at).slice(0, 10);
@@ -46,7 +51,7 @@ export async function loadHaoHutDeductions(projectId = null, today = null) {
 
 export async function loadStockNotes(today) {
   const [{ data, error }, extra, hh] = await Promise.all([
-    supabase.from('transfer_notes').select(SEL).in('status', ['tam', 'chinh_thuc']).lte('ngay_ky', today),
+    fetchAll(() => supabase.from('transfer_notes').select(SEL).in('status', ['tam', 'chinh_thuc']).lte('ngay_ky', today)),
     loadHangGuiReturns(null, today),
     loadHaoHutDeductions(null, today),
   ]);

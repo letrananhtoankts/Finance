@@ -456,7 +456,7 @@ export async function render(container, profile, isStale = () => false) {
       <div class="field"><label>Công nợ (số ngày thanh toán)</label><input type="number" id="jCongNo" min="0" placeholder="VD: 30" value="${pr?.cong_no_ngay ?? ''}"></div>
     `;
     const footerHtml = `<button class="btn secondary" id="jCancel">Hủy</button><button class="btn" id="jSubmit">${pr ? 'Lưu' : 'Tạo dự án'}</button>`;
-    const dialog = openModal({ title: pr ? `Sửa dự án — ${pr.name}` : `Tạo dự án mới — ${partner.name}`, bodyHtml, footerHtml });
+    const dialog = openModal({ title: pr ? `Sửa dự án — ${esc(pr.name)}` : `Tạo dự án mới — ${esc(partner.name)}`, bodyHtml, footerHtml });
 
     dialog.querySelector('#jCancel').addEventListener('click', closeModal);
     autoNormalize(dialog.querySelector('#jName'), normProjectName);
@@ -512,7 +512,7 @@ export async function render(container, profile, isStale = () => false) {
     const bodyHtml = error
       ? `<div class="error-box">Chưa xem được lịch sử: ${esc(error.message)}<br>(Cần chạy file SQL lich-su-gia.)</div>`
       : (rows || '<div class="empty-state">Chưa có thay đổi giá nào được ghi lại.</div>');
-    openModal({ title: `Lịch sử giá — ${partner.name}`, bodyHtml, footerHtml: '<button class="btn secondary" id="hClose">Đóng</button>', wide: true,
+    openModal({ title: `Lịch sử giá — ${esc(partner.name)}`, bodyHtml, footerHtml: '<button class="btn secondary" id="hClose">Đóng</button>', wide: true,
       onMount: (dlg) => dlg.querySelector('#hClose').addEventListener('click', closeModal) });
   }
 
@@ -547,7 +547,7 @@ export async function render(container, profile, isStale = () => false) {
       <div id="rChanged" style="font-size:.78rem; color:var(--ink-soft); margin-top:8px;">Chưa thay đổi ô nào.</div>
     `;
     const footerHtml = `<button class="btn secondary" id="rCancel">Hủy</button><button class="btn" id="rSubmit">Lưu báo giá</button>`;
-    const dialog = openModal({ title: isProjectRate ? `Đặt giá riêng — ${project.name}` : `Tạo báo giá mặc định — ${partner.name}`, bodyHtml, footerHtml, wide: true });
+    const dialog = openModal({ title: isProjectRate ? `Đặt giá riêng — ${esc(project.name)}` : `Tạo báo giá mặc định — ${esc(partner.name)}`, bodyHtml, footerHtml, wide: true });
 
     const isChanged = (inp) => {
       const v = parseFloat(inp.value);

@@ -1,6 +1,7 @@
 // js/modules/tonkho.js — Tab "Tồn kho" của MỘT dự án: số lượng thiết bị đang ở dự án,
 // tính từ các phiếu giao nhận (phiếu tạm theo số kho ghi, phiếu chính thức theo số xác nhận), lọc được theo ngày bất kỳ.
 import { supabase } from '../core/config.js';
+import { fetchAll } from '../core/fetchAll.js';
 import { esc, todayStr } from '../core/utils.js';
 import { applyFlows, loadHangGuiReturns, loadHaoHutDeductions } from '../core/stockFlow.js';
 
@@ -12,8 +13,8 @@ export async function render(container, profile, isStale = () => false, opts = {
   const sel = 'code, status, ngay_ky, from_location_type, from_location_id, to_location_type, to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai, qty_thanh_ly)';
   const [{ data: cats }, { data: a1, error: e1 }, { data: a2, error: e2 }, hgRet, hhDed] = await Promise.all([
     supabase.from('categories').select('id, name, unit, group_id, sort_order').order('sort_order', { ascending: true, nullsFirst: false }).order('name'),
-    supabase.from('transfer_notes').select(sel).eq('to_location_type', 'du_an').eq('to_location_id', pid).in('status', ['tam', 'chinh_thuc']),
-    supabase.from('transfer_notes').select(sel).eq('from_location_type', 'du_an').eq('from_location_id', pid).in('status', ['tam', 'chinh_thuc']),
+    fetchAll(() => supabase.from('transfer_notes').select(sel).eq('to_location_type', 'du_an').eq('to_location_id', pid).in('status', ['tam', 'chinh_thuc'])),
+    fetchAll(() => supabase.from('transfer_notes').select(sel).eq('from_location_type', 'du_an').eq('from_location_id', pid).in('status', ['tam', 'chinh_thuc'])),
     loadHangGuiReturns(pid),
     loadHaoHutDeductions(pid),
   ]);

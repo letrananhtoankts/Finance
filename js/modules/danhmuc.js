@@ -89,7 +89,7 @@ export async function render(container, profile, isStale = () => false) {
       </div>
       <table id="catInGroupTable"></table>
     `;
-    const dialog = openModal({ title: `${group.id} — ${group.name}`, bodyHtml, footerHtml: '', wide: true });
+    const dialog = openModal({ title: `${esc(group.id)} — ${esc(group.name)}`, bodyHtml, footerHtml: '', wide: true });
 
     function renderItems() {
       const items = categories.filter(c => c.group_id === group.id).sort((a, b) => a.sort_order - b.sort_order);
@@ -121,7 +121,7 @@ export async function render(container, profile, isStale = () => false) {
     const isNew = !existing;
     const bodyHtml = `
       <div class="field"><label>Nhóm hàng</label>
-        <select id="cGroup">${groupList.map(g => `<option value="${g.id}" ${(existing?.group_id ?? defaultGroup?.id) === g.id ? 'selected' : ''}>${g.id} — ${g.name}</option>`).join('')}</select>
+        <select id="cGroup">${groupList.map(g => `<option value="${g.id}" ${(existing?.group_id ?? defaultGroup?.id) === g.id ? 'selected' : ''}>${esc(g.id)} — ${esc(g.name)}</option>`).join('')}</select>
       </div>
       <div class="field"><label>Mã TB</label><input type="text" id="cMa" value="${esc(existing?.code ?? '')}" placeholder="VD: RL1.5, H3, I2.5"></div>
       <div class="field"><label>Tên thiết bị &amp; quy cách</label><input type="text" id="cName" value="${existing?.name ?? ''}" placeholder="VD: Chống Nêm D48.3x2.0, L=1500 CĐ"></div>
@@ -136,7 +136,7 @@ export async function render(container, profile, isStale = () => false) {
       <div class="field"><label><input type="checkbox" id="cConvertible" ${existing?.is_convertible ? 'checked' : ''} style="width:auto; margin-right:6px;">Cho phép quy đổi quy cách khi trả (xà gồ/thép hộp)</label></div>
     `;
     const footerHtml = `<button class="btn secondary" id="cCancel">Hủy</button><button class="btn" id="cSubmit">${isNew ? 'Thêm thiết bị' : 'Lưu thay đổi'}</button>`;
-    const dialog = openModal({ title: isNew ? 'Thêm thiết bị mới' : `Sửa — ${existing.name}`, bodyHtml, footerHtml });
+    const dialog = openModal({ title: isNew ? 'Thêm thiết bị mới' : `Sửa — ${esc(existing.name)}`, bodyHtml, footerHtml });
 
     dialog.querySelector('#cCancel').addEventListener('click', closeModal);
     dialog.querySelector('#cSubmit').addEventListener('click', async () => {

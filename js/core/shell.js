@@ -5,6 +5,7 @@
 // nhất cố định ở đáy màn hình để bấm nhanh — giống app VELA Hồ Sơ TC.
 
 import { initFitScroll } from './fitscroll.js';
+import { esc } from './utils.js';
 import { initDateInputs } from './dateInput.js';
 import { roleLabel, signOut, changeOwnPassword, MIN_PASSWORD_LENGTH } from './auth.js';
 import { openModal, closeModal } from './modal.js';
@@ -93,7 +94,7 @@ function renderTopbar(profile) {
     <button id="btnMobileMenu" class="mobile-menu-btn" aria-label="Menu">☰</button>
     <div class="brand"><span class="dot"></span><span class="name">TRƯỜNG THỊNH</span></div>
     <div class="user">
-      <span>${profile.full_name}</span>
+      <span>${esc(profile.full_name)}</span>
       <span class="role-chip">${roleLabel(profile.role)}</span>
       <button id="btnChangePw">Đổi mật khẩu</button>
       <button id="btnSignOut">Đăng xuất</button>
