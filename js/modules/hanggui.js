@@ -4,6 +4,7 @@
 // Số tồn gửi tính CỘNG DỒN theo dự án + chủng loại (qua mọi phiếu trả về); mỗi lần xuất ghi 1 dòng xử lý kèm ảnh/PDF (lưu R2 như phiếu giao nhận):
 // hàng hư hỏng → Thanh lý hoặc Trả lại dự án; hàng không phải của TT → Trả chủ. Server chặn xuất vượt số còn.
 import { supabase } from '../core/config.js';
+import { fetchAll } from '../core/fetchAll.js';
 import { esc, fmtDate, todayStr } from '../core/utils.js';
 import { openModal, closeModal } from '../core/modal.js';
 import { putToWorker, viewAttachment } from '../core/attachments.js';
@@ -24,11 +25,16 @@ const fmtQty = (n) => Number(n).toLocaleString('vi-VN');
 // Trả về { rows: [{project_id, category_id, loai, gui, xl, con}], events, cats, projects }
 // projectId = null → tất cả dự án (cho màn Kho tạm của kho).
 export async function loadHangGui(projectId) {
-  let qn = supabase.from('transfer_notes')
-    .select('from_location_id, transfer_note_items(category_id, qty_thanh_ly, qty_tra_lai)')
-    .eq('from_location_type', 'du_an').eq('to_location_type', 'kho').eq('status', 'chinh_thuc');
-  let qe = supabase.from('hang_gui_xu_ly').select('*, hang_gui_files(id, ten, r2_key)').order('ngay', { ascending: false }).order('created_at', { ascending: false });
-  if (projectId) { qn = qn.eq('from_location_id', projectId); qe = qe.eq('project_id', projectId); }
+  const qn = fetchAll(() => {
+    const q = supabase.from('transfer_notes')
+      .select('from_location_id, transfer_note_items(category_id, qty_thanh_ly, qty_tra_lai)')
+      .eq('from_location_type', 'du_an').eq('to_location_type', 'kho').eq('status', 'chinh_thuc');
+    return projectId ? q.eq('from_location_id', projectId) : q;
+  });
+  const qe = fetchAll(() => {
+    const q = supabase.from('hang_gui_xu_ly').select('*, hang_gui_files(id, ten, r2_key)').order('ngay', { ascending: false }).order('created_at', { ascending: false });
+    return projectId ? q.eq('project_id', projectId) : q;
+  });
   const [{ data: notes, error: e1 }, { data: events, error: e2 }, { data: cats }, { data: projects }] = await Promise.all([
     qn, qe,
     supabase.from('categories').select('id, name, unit, group_id, sort_order'),

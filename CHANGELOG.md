@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Rà soát kỹ thuật: không cụt số liệu khi dữ liệu lớn, siết bảo mật
+
+- **Tải dữ liệu theo từng trang** (`js/core/fetchAll.js`): Supabase chỉ trả tối đa 1.000 dòng mỗi lần mà không báo lỗi, nên khi phiếu vượt 1.000 thì tồn kho, bill, doanh thu, tồn dự án sẽ bị thiếu âm thầm. Mọi truy vấn phiếu / giá / hao hụt / hàng gửi nay tải đủ.
+- **Escape tên** dự án, khách hàng, nhóm, thiết bị, người dùng ở tiêu đề hộp thoại, ô chọn dự án, tên người đăng nhập (tránh chèn mã HTML).
+- **Ghim phiên bản** thư viện Supabase (2.121.0) — bản mới của thư viện không tự làm đổi app.
+- **Cần chạy SQL** `sql/2026-12-27_hardening.sql` (thu hồi quyền của người chưa đăng nhập, view chạy theo quyền người xem, cố định search_path, thêm 69 chỉ mục, bỏ 1 chỉ mục trùng). Không đổi dữ liệu; chạy trước hoặc sau merge đều được.
+
 ## [Chưa phát hành] — Cách tính bill riêng cho từng khách hàng (ngày cấp / ngày trả)
 
 - Khách hàng → **Thông tin chung** có thêm 2 lựa chọn **Cách tính bill**: tính tiền thuê **ngày cấp** (ngày giao hàng) Có/Không, tính tiền thuê **ngày trả** (ngày trả hàng) Có/Không. Sale (khách mình phụ trách), Kế toán, Admin chọn được.

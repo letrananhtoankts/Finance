@@ -1,5 +1,6 @@
 // js/modules/giaonhan.js
 import { supabase } from '../core/config.js';
+import { fetchAll } from '../core/fetchAll.js';
 import { todayStr, daysBetween, fmtDate, esc } from '../core/utils.js';
 import { renderApprovalCard, bindApprovalConfirm, bindExtraItemEvents } from '../core/approvalUI.js';
 import { enhanceSelect } from '../core/searchSelect.js';
@@ -817,9 +818,9 @@ export async function render(container, profile, isStale = () => false, opts = {
       if (pid && projects.some(pj => pj.id === pid)) { currentProject = pid; return loadProjectView(); }
     }
 
-    const { data: notes, error } = await supabase.from('transfer_notes')
+    const { data: notes, error } = await fetchAll(() => supabase.from('transfer_notes')
       .select('id, status, ngay_ky, direction, project_id, from_location_type, from_location_id, to_location_type, to_location_id')
-      .order('ngay_ky', { ascending: false }).limit(3000);
+      .order('ngay_ky', { ascending: false }));
     if (isStale()) return;
     if (error) { list.innerHTML = `<div class="error-box">${esc(error.message)}</div>`; return; }
 
@@ -884,10 +885,10 @@ export async function render(container, profile, isStale = () => false, opts = {
     nav.querySelector('#gnSort').addEventListener('click', () => { sortDesc = !sortDesc; loadPhieu(); });
     list.innerHTML = '<div class="loading">Đang tải...</div>';
 
-    const { data: notes, error } = await supabase.from('transfer_notes')
+    const { data: notes, error } = await fetchAll(() => supabase.from('transfer_notes')
       .select('*, transfer_note_items(*)')
       .or(`and(from_location_type.eq.du_an,from_location_id.eq.${pid}),and(to_location_type.eq.du_an,to_location_id.eq.${pid}),project_id.eq.${pid}`)
-      .order('ngay_ky', { ascending: false }).order('created_at', { ascending: false }).limit(500);
+      .order('ngay_ky', { ascending: false }).order('created_at', { ascending: false }));
     if (isStale()) return;
     if (error) { list.innerHTML = `<div class="error-box">${esc(error.message)}</div>`; return; }
 

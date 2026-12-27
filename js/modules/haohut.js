@@ -38,7 +38,7 @@ export async function render(container, profile, isStale = () => false, opts = {
   if (isStale()) return;
   const categories = c ?? [], projects = p ?? [];
 
-  container.querySelector('#fProject').innerHTML = projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  container.querySelector('#fProject').innerHTML = projects.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
   if (opts.projectId) container.querySelector('#fProject').value = opts.projectId;
   if (opts.projectId) container.querySelector('#fProject').closest('div').style.display = 'none';
   else enhanceSelect(container.querySelector('#fProject'), { placeholder: 'Gõ số hoặc tên dự án…' });

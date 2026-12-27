@@ -176,7 +176,7 @@ export async function render(container, profile, isStale = () => false) {
           const password = dialog.querySelector('#uPassword').value;
           if (!idRaw || !password || password.length < 6) throw new Error('Nhập đủ ID và mật khẩu (ít nhất 6 ký tự).');
 
-          const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+          const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.121.0');
           const tempClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
           const { data: signUpData, error: signUpError } = await tempClient.auth.signUp({ email, password });
           if (signUpError) throw signUpError;
