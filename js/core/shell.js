@@ -42,7 +42,7 @@ const ROUTE_GROUPS = [
       { key: 'donhang', module: 'donhang', label: 'Đơn hàng', icon: ICONS.donhang, hideForRoles: ['sale'], noNav: true }, // chỉ vào qua tab Đơn hàng trong từng dự án
       { key: 'giaonhan', module: 'giaonhan', label: 'Giao nhận', icon: ICONS.giaonhan, quick: true },
       { key: 'bangke', module: 'bangke', label: 'Bill', icon: ICONS.bangke, noNav: true }, // chỉ vào qua tab Bill trong từng dự án
-      { key: 'haohut', module: 'haohut', label: 'Hao hụt', icon: ICONS.haohut, hideForRoles: ['sale'] },
+      { key: 'haohut', module: 'haohut', label: 'Hao hụt', icon: ICONS.haohut },
       { key: 'kehoach', module: 'kehoach', label: 'Kế hoạch', icon: ICONS.kehoach },
     ],
   },
