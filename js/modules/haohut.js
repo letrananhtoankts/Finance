@@ -116,7 +116,11 @@ export async function render(container, profile, isStale = () => false, opts = {
       </div>
     `;
     const locked = h.cong_no_status !== 'chua_thu' || !!h.paid_at;
-    const footerHtml = CAN_EDIT ? `
+    // Sale: chỉ sửa phiếu + đánh dấu Tranh chấp khi khách chưa đồng ý; duyệt trừ số lượng / hoàn lại là việc của Kho, Kế toán, Admin
+    const saleFix = profile.role === 'sale' && h.customer_response_status !== 'dong_y';
+    const footerHtml = saleFix ? `
+      ${h.customer_response_status === 'cho_phan_hoi' ? '<button class="btn secondary" id="hhDispute">Tranh chấp</button>' : ''}
+      ${locked ? '' : '<button class="btn secondary" id="hhEdit">Sửa phiếu</button>'}` : CAN_EDIT ? `
       ${h.customer_response_status !== 'dong_y' ? '<button class="btn" id="hhApprove">✔ Khách đồng ý — trừ số lượng</button>' : ''}
       ${h.customer_response_status === 'cho_phan_hoi' ? '<button class="btn secondary" id="hhDispute">Tranh chấp</button>' : ''}
       ${h.customer_response_status !== 'cho_phan_hoi' ? '<button class="btn secondary" id="hhReset">Hoàn về chờ phản hồi</button>' : ''}

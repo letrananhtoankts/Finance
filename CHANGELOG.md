@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Hao hụt: mở cho Sale sửa phiếu và đánh dấu Tranh chấp
+
+- Mục **Hao hụt** hiện lại cho **Sale** (chỉ thấy dự án của mình, như các mục khác). Sale **lập đợt mới, sửa phiếu** và bấm **Tranh chấp** khi khách chưa đồng ý.
+- Sale **không** duyệt "Khách đồng ý — trừ số lượng", không "Hoàn về chờ phản hồi", và không sửa được phiếu khách đã đồng ý (vì đã trừ số lượng của dự án) — những việc đó vẫn của Admin / Kho / Kế toán.
+- **Cần chạy SQL** `sql/2026-12-28_hao-hut-sale-sua.sql` (nới quyền 2 hàm sửa / phản hồi cho Sale).
+
 ## [Chưa phát hành] — Chuyển tab nhanh hơn: tải phiếu một lần, nhớ tạm 30 giây
 
 - Tổng quan trước đây tải toàn bộ phiếu khoảng 5 lần (tồn kho, doanh thu, tấn...). Nay **tải 1 lần dùng chung**, kể cả giữa Tổng quan / Tài sản / Kế hoạch. Hao hụt & hàng gửi trả cũng vậy.
