@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Hao hụt: bỏ "Tranh chấp", chỉ còn Chờ phản hồi / Đồng ý
+
+- Bỏ nút và trạng thái **Tranh chấp** (khách không đồng ý thì Sale làm việc trực tiếp với khách, không cần ghi vào app). Phản hồi chỉ còn **Chờ phản hồi** và **Đồng ý**.
+- Sale vẫn xem mục Hao hụt, lập đợt và **sửa phiếu** khi khách chưa đồng ý; duyệt "Khách đồng ý" / hoàn lại vẫn của Admin / Kho / Kế toán.
+- **Cần chạy SQL** `sql/2026-12-28_hao-hut-bo-tranh-chap.sql` (thay cho file `2026-12-28_hao-hut-sale-sua.sql` trước đó — chạy file mới là đủ).
+
 ## [Chưa phát hành] — Hao hụt: mở cho Sale sửa phiếu và đánh dấu Tranh chấp
 
 - Mục **Hao hụt** hiện lại cho **Sale** (chỉ thấy dự án của mình, như các mục khác). Sale **lập đợt mới, sửa phiếu** và bấm **Tranh chấp** khi khách chưa đồng ý.

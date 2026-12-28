@@ -1,6 +1,5 @@
--- Hao hụt: cho Sale sửa phiếu + đánh dấu Tranh chấp (trong phạm vi dự án Sale được xem).
--- Sale KHÔNG được: duyệt "Khách đồng ý — trừ số lượng", "Hoàn về chờ phản hồi", sửa phiếu đã được khách đồng ý.
--- Chạy 1 lần trong Supabase SQL Editor. Chạy lại nhiều lần không sao. Không đổi dữ liệu.
+-- Hao hụt: Sale được xem mục + sửa phiếu (khi khách chưa đồng ý). Bỏ trạng thái "Tranh chấp": chỉ còn Chờ phản hồi / Đồng ý.
+-- Phản hồi (Đồng ý / Hoàn về chờ phản hồi) chỉ Admin / Kho / Kế toán. File này thay thế 2026-12-28_hao-hut-sale-sua.sql (chạy file này là đủ, chạy lại không sao).
 
 create or replace function public.sua_hao_hut(p_id uuid, p_lines jsonb, p_note text, p_ngay date)
 returns void language plpgsql security definer set search_path = public as $$
@@ -42,14 +41,10 @@ create or replace function public.phan_hoi_hao_hut(p_id uuid, p_status text, p_n
 returns void language plpgsql security definer set search_path = public as $$
 declare st public.hao_hut_statements%rowtype;
 begin
-  if (select my_role()) not in ('admin', 'kho', 'ke_toan', 'sale') then raise exception 'Không có quyền cập nhật phản hồi hao hụt'; end if;
-  if p_status not in ('cho_phan_hoi', 'dong_y', 'tranh_chap') then raise exception 'Trạng thái không hợp lệ'; end if;
+  if (select my_role()) not in ('admin', 'kho', 'ke_toan') then raise exception 'Không có quyền cập nhật phản hồi hao hụt'; end if;
+  if p_status not in ('cho_phan_hoi', 'dong_y') then raise exception 'Trạng thái không hợp lệ'; end if;
   select * into st from public.hao_hut_statements where id = p_id for update;
   if not found then raise exception 'Không tìm thấy phiếu hao hụt'; end if;
-  -- Sale chỉ được đánh dấu "Tranh chấp" cho phiếu đang chờ phản hồi; duyệt trừ số lượng / hoàn lại là việc của Kho / Kế toán / Admin
-  if (select my_role()) = 'sale' and not (p_status = 'tranh_chap' and st.customer_response_status = 'cho_phan_hoi') then
-    raise exception 'Sale chỉ được đánh dấu Tranh chấp cho phiếu đang chờ phản hồi';
-  end if;
   if not public.project_visible(st.project_id) then raise exception 'Không có quyền với dự án này'; end if;
   if p_status = 'dong_y' and p_ngay is null and st.ngay_hieu_luc is null then raise exception 'Chọn ngày bắt đầu trừ số lượng'; end if;
   update public.hao_hut_statements
@@ -61,4 +56,4 @@ end $$;
 revoke all on function public.phan_hoi_hao_hut(uuid, text, date) from public;
 grant execute on function public.phan_hoi_hao_hut(uuid, text, date) to authenticated;
 
-select 'ok' as ket_qua;
+select customer_response_status, count(*) from public.hao_hut_statements group by 1;
