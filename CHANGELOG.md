@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Phiếu phải có ảnh / file đính kèm mới chuyển được sang chính thức
+
+- Bấm "Xác nhận toàn bộ phiếu" khi phiếu **chưa có ảnh / file đính kèm** sẽ hiện thông báo và **không chuyển** sang chính thức. Đính kèm xong xác nhận lại là được.
+- **Không bắt nhập xe / nhà xe** (không phải xe nào cũng do Trường Thịnh chạy cho khách).
+- Phiếu đã chính thức từ trước không bị ảnh hưởng. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Cách tính bill 2 cấp: khách hàng → dự án
 
 - **Cấp 1 — khách hàng:** chuẩn tính ngày cấp / ngày trả. Khách **mới tạo** tự động **tính cả ngày cấp và ngày trả**. Khách cũ giữ nguyên cài đặt hiện tại.
