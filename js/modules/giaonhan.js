@@ -565,6 +565,13 @@ export async function render(container, profile, isStale = () => false, opts = {
 
   // ================= XỬ LÝ XÁC NHẬN (dùng chung cho modal chi tiết) =================
   async function handleConfirm(note, updates, extraItems) {
+    // Phiếu chính thức phải có ảnh / file phiếu đính kèm (bằng chứng giao nhận)
+    const { count: nFiles, error: fErr } = await supabase.from('transfer_note_attachments')
+      .select('id', { count: 'exact', head: true }).eq('transfer_note_id', note.id);
+    if (!fErr && !nFiles) {
+      alert('Chưa đính kèm ảnh / file phiếu. Hãy bấm "Thêm ảnh" (chụp hoặc chọn file phiếu giao nhận) rồi xác nhận lại.');
+      return false;
+    }
     const deficits = updates.filter(u => {
       const cat = categories.find(cc => cc.id === u.category_id);
       return cat?.is_convertible && u.sl_thuc_nhan < u.sl_xuat;
