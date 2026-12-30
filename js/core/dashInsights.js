@@ -21,7 +21,7 @@ const WEEKS = 12;
 export async function loadRevenue(today) {
   const [allNotes, { data: projects }, { data: pRates }, { data: oRates }, hhDed] = await Promise.all([
     loadAllNotes(),
-    fetchAll(() => supabase.from('projects').select('id, name, partner_id, partners(*)')),
+    fetchAll(() => supabase.from('projects').select('*, partners(*)')),
     fetchAll(() => supabase.from('partner_rates').select('partner_id, category_id, daily_rate, effective_from')),
     fetchAll(() => supabase.from('project_rate_overrides').select('project_id, category_id, daily_rate, effective_from')),
     loadHaoHutDeductions(),   // hao hụt khách đã đồng ý: trừ số lượng từ ngày hiệu lực
@@ -47,9 +47,9 @@ export async function loadRevenue(today) {
   const latest = (list, n) => { let v = null; for (const r of list ?? []) { if (r.n <= n) v = r.v; else break; } return v; };
   const rateAt = (proj, cat, n) => latest(rateLists['o|' + proj + '|' + cat], n) ?? latest(rateLists['p|' + partnerOf[proj] + '|' + cat], n) ?? 0;
 
-  // Cách tính bill của từng khách: tính / không tính tiền ngày cấp & ngày trả (mặc định: có cấp, không trả)
+  // Cách tính bill của từng khách: tính / không tính tiền ngày cấp & ngày trả 2 cấp: dự án nếu có, không thì theo khách hàng; mặc định có cấp, có trả
   const partnerOpt = {};
-  (projects ?? []).forEach(p => { partnerOpt[p.id] = { cap: p.partners?.tinh_ngay_cap ?? true, tra: p.partners?.tinh_ngay_tra ?? false }; });
+  (projects ?? []).forEach(p => { partnerOpt[p.id] = { cap: p.tinh_ngay_cap ?? p.partners?.tinh_ngay_cap ?? true, tra: p.tinh_ngay_tra ?? p.partners?.tinh_ngay_tra ?? true }; });
   const events = {};
   const push = (proj, it, n, sign, noShift = false) => {
     const q = Number(it.sl_thuc_nhan ?? it.sl_xuat);
