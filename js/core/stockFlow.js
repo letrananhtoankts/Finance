@@ -51,7 +51,7 @@ async function loadHaoHutDeductionsRaw(projectId, today) {
     return {
       code: `HAOHUT-${st.dot_number}`, noShift: true, status: 'chinh_thuc', ngay_ky: ngay,
       from_location_type: 'du_an', from_location_id: st.project_id, to_location_type: 'hao_hut', to_location_id: null,
-      transfer_note_items: ls.filter(l => Number(l.qty) > 0).map(l => ({ category_id: l.category_id, sl_xuat: Number(l.qty), sl_thuc_nhan: Number(l.qty), qty_tra_lai: 0, qty_thanh_ly: 0 })),
+      transfer_note_items: ls.filter(l => Number(l.qty) !== 0).map(l => ({ category_id: l.category_id, sl_xuat: Number(l.qty), sl_thuc_nhan: Number(l.qty), qty_tra_lai: 0, qty_thanh_ly: 0 })),
     };
   }).filter(n => n.transfer_note_items.length && (!today || n.ngay_ky <= today));
 }

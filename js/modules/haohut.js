@@ -206,7 +206,7 @@ export async function render(container, profile, isStale = () => false, opts = {
           tr.innerHTML = `<td class="f-stt"></td>
             <td class="f-cat-td"><select class="f-cat">${categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></td>
             <td class="f-unit"></td>
-            <td data-l="Số lượng"><input type="number" class="f-qty" min="1"></td>
+            <td data-l="Số lượng"><input type="number" class="f-qty"></td>
             <td data-l="Giá trị hao hụt (đ)"><input type="number" class="f-price" min="0" step="1000" style="text-align:right;"></td>
             <td data-l="% còn lại"><input type="number" class="f-pct" min="0" max="100" style="text-align:right;"></td>
             <td class="num f-money" data-l="Thành tiền"></td>
@@ -232,7 +232,7 @@ export async function render(container, profile, isStale = () => false, opts = {
             qty: parseFloat(tr.querySelector('.f-qty').value) || 0,
             ref_price: parseFloat(tr.querySelector('.f-price').value) || 0,
             negotiated_pct: parseFloat(tr.querySelector('.f-pct').value),
-          })).filter(l => l.qty > 0);
+          })).filter(l => l.qty !== 0);
           if (!lines.length) { alert('Cần ít nhất 1 chủng loại có số lượng.'); return; }
           const bad = lines.find(l => !(l.ref_price > 0) || !(l.negotiated_pct >= 0 && l.negotiated_pct <= 100));
           if (bad) { alert(`${catName(bad.category_id)}: nhập giá trị hao hụt lớn hơn 0 và % còn lại từ 0 đến 100.`); return; }
@@ -275,7 +275,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     tr.innerHTML = `<td class="f-stt"></td>
       <td class="f-cat-td"><select class="f-cat">${categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></td>
       <td class="f-unit"></td>
-      <td data-l="Số lượng"><input type="number" class="f-qty" value="1" min="1"></td>
+      <td data-l="Số lượng"><input type="number" class="f-qty" value="1"></td>
       <td data-l="Giá trị hao hụt (đ)"><input type="number" class="f-price" min="0" step="1000" style="text-align:right;"></td>
       <td data-l="% còn lại"><input type="number" class="f-pct" min="0" max="100" style="text-align:right;"></td>
       <td class="num f-money" data-l="Thành tiền"></td>
@@ -316,7 +316,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       const ref_price = parseFloat(tr.querySelector('.f-price').value) || 0;
       const negotiated_pct = parseFloat(tr.querySelector('.f-pct').value);
       return { category_id, qty, ref_price, negotiated_pct, amount: qty * ref_price * ((negotiated_pct || 0) / 100) };
-    }).filter(l => l.qty > 0);
+    }).filter(l => l.qty !== 0);
     const bad = lines.find(l => !(l.ref_price > 0) || !(l.negotiated_pct >= 0 && l.negotiated_pct <= 100));
     if (bad) { alert(`${catName(bad.category_id)}: nhập giá trị hao hụt lớn hơn 0 và % còn lại từ 0 đến 100.`); return; }
     if (!project_id) { alert('Chọn dự án.'); return; }
