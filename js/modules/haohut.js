@@ -90,7 +90,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     });
   }
 
-  const CAN_EDIT = ['admin', 'kho', 'ke_toan'].includes(profile.role);
+  const CAN_EDIT = ['admin', 'kho', 'ke_toan', 'sale'].includes(profile.role);
   const effDate = (h) => h.ngay_hieu_luc || String(h.created_at).slice(0, 10);
   const todayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -116,13 +116,12 @@ export async function render(container, profile, isStale = () => false, opts = {
       </div>
     `;
     const locked = h.cong_no_status !== 'chua_thu' || !!h.paid_at;
-    // Sale: chỉ sửa phiếu khi khách chưa đồng ý; duyệt trừ số lượng / hoàn lại là việc của Kho, Kế toán, Admin
-    const saleFix = profile.role === 'sale' && h.customer_response_status !== 'dong_y';
-    const footerHtml = saleFix ? `
-      ${locked ? '' : '<button class="btn secondary" id="hhEdit">Sửa phiếu</button>'}` : CAN_EDIT ? `
+    // Sale cũng bấm được "Khách đồng ý" / "Hoàn về chờ phản hồi" (vì sale làm việc với khách); sale chỉ sửa phiếu khi khách chưa đồng ý
+    const canEditNow = !locked && !(profile.role === 'sale' && daDuyet);
+    const footerHtml = CAN_EDIT ? `
       ${h.customer_response_status !== 'dong_y' ? '<button class="btn" id="hhApprove">✔ Khách đồng ý — trừ số lượng</button>' : ''}
       ${h.customer_response_status !== 'cho_phan_hoi' ? '<button class="btn secondary" id="hhReset">Hoàn về chờ phản hồi</button>' : ''}
-      ${locked ? '' : '<button class="btn secondary" id="hhEdit">Sửa phiếu</button>'}` : '';
+      ${canEditNow ? '<button class="btn secondary" id="hhEdit">Sửa phiếu</button>' : ''}` : '';
     openModal({
       title: `${esc(projName(h.project_id))} — Đợt ${h.dot_number}`, bodyHtml, footerHtml,
       onMount: (root) => {

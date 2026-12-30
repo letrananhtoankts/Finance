@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Sale xác nhận hao hụt
+
+- Sale có nút **"Khách đồng ý — trừ số lượng"** và **"Hoàn về chờ phản hồi"** trong chi tiết đợt hao hụt (chỉ dự án sale được xem).
+- Sale vẫn chỉ sửa phiếu khi khách chưa đồng ý.
+- **Cần chạy SQL** `sql/2026-12-30_hao-hut-sale-xac-nhan.sql`.
+
 ## [Chưa phát hành] — Phiếu phải có ảnh / file đính kèm mới chuyển được sang chính thức
 
 - Bấm "Xác nhận toàn bộ phiếu" khi phiếu **chưa có ảnh / file đính kèm** sẽ hiện thông báo và **không chuyển** sang chính thức. Đính kèm xong xác nhận lại là được.
