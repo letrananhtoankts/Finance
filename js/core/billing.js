@@ -18,10 +18,10 @@ import { fetchAll } from './fetchAll.js';
 export async function computeStatement(projectId, periodStart, periodEnd) {
   const periodDays = daysBetween(periodStart, periodEnd) + 1;
 
-  // Cách tính bill riêng của từng khách hàng: có tính tiền thuê NGÀY CẤP (giao) / NGÀY TRẢ hay không.
-  // Mặc định (chưa cài): tính ngày cấp, không tính ngày trả. "eff" = ngày bắt đầu / kết thúc tính tiền thực tế.
-  const { data: pj } = await supabase.from('projects').select('partners(*)').eq('id', projectId).maybeSingle();
-  const tinhCap = pj?.partners?.tinh_ngay_cap ?? true, tinhTra = pj?.partners?.tinh_ngay_tra ?? false;
+  // Cách tính bill 2 cấp: cấp 1 = khách hàng (chuẩn), cấp 2 = dự án (để trống = theo khách hàng).
+  // Có tính tiền thuê NGÀY CẤP (giao) / NGÀY TRẢ hay không. "eff" = ngày bắt đầu / kết thúc tính tiền thực tế.
+  const { data: pj } = await supabase.from('projects').select('*, partners(*)').eq('id', projectId).maybeSingle();
+  const tinhCap = pj?.tinh_ngay_cap ?? pj?.partners?.tinh_ngay_cap ?? true, tinhTra = pj?.tinh_ngay_tra ?? pj?.partners?.tinh_ngay_tra ?? true;
   const addDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
   const { data: arrivals, error: arrErr } = await fetchAll(() => supabase

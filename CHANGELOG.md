@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Cách tính bill 2 cấp: khách hàng → dự án
+
+- **Cấp 1 — khách hàng:** chuẩn tính ngày cấp / ngày trả. Khách **mới tạo** tự động **tính cả ngày cấp và ngày trả**. Khách cũ giữ nguyên cài đặt hiện tại.
+- **Cấp 2 — dự án:** trong "Sửa dự án" có thêm 2 ô ngày cấp / ngày trả, mặc định giống chuẩn của khách. Chọn khác chuẩn thì dự án đó tính riêng; để giống chuẩn thì tự theo khách (khách đổi sau này dự án cũng đổi theo). Có dòng cho biết dự án đang "theo khách hàng" hay "riêng của dự án".
+- Bill và doanh thu tính theo thứ tự: dự án (nếu có) → khách hàng.
+- **Cần chạy SQL** `sql/2026-12-30_cach-tinh-bill-2-cap.sql`. Không đổi bill hiện có (mọi dự án đang theo khách hàng).
+
 ## [Chưa phát hành] — Hao hụt: bỏ "Tranh chấp", chỉ còn Chờ phản hồi / Đồng ý
 
 - Bỏ nút và trạng thái **Tranh chấp** (khách không đồng ý thì Sale làm việc trực tiếp với khách, không cần ghi vào app). Phản hồi chỉ còn **Chờ phản hồi** và **Đồng ý**.

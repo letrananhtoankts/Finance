@@ -393,10 +393,10 @@ export async function render(container, profile, isStale = () => false) {
           <div class="field"><label>Ngày ký hợp đồng</label><input type="date" id="iNgay" value="${partner.hop_dong_ngay ?? ''}" ${ro}></div>
         </div>
         <div class="field-row">
-          <div class="field"><label>Cách tính bill — tính tiền thuê <b>ngày cấp</b> (ngày giao hàng)?</label>
+          <div class="field"><label>Cách tính bill (chuẩn cho mọi dự án của khách) — tính tiền thuê <b>ngày cấp</b> (ngày giao hàng)?</label>
             <select id="iNgayCap" ${ro}><option value="1"${partner.tinh_ngay_cap ?? true ? ' selected' : ''}>Có tính</option><option value="0"${partner.tinh_ngay_cap ?? true ? '' : ' selected'}>Không tính</option></select></div>
-          <div class="field"><label>Cách tính bill — tính tiền thuê <b>ngày trả</b> (ngày trả hàng)?</label>
-            <select id="iNgayTra" ${ro}><option value="1"${partner.tinh_ngay_tra ?? false ? ' selected' : ''}>Có tính</option><option value="0"${partner.tinh_ngay_tra ?? false ? '' : ' selected'}>Không tính</option></select></div>
+          <div class="field"><label>Cách tính bill (chuẩn cho mọi dự án của khách) — tính tiền thuê <b>ngày trả</b> (ngày trả hàng)?</label>
+            <select id="iNgayTra" ${ro}><option value="1"${partner.tinh_ngay_tra ?? true ? ' selected' : ''}>Có tính</option><option value="0"${partner.tinh_ngay_tra ?? true ? '' : ' selected'}>Không tính</option></select></div>
         </div>
         ${canEditInfo ? '<button class="btn" id="iSave">Lưu thay đổi</button> <span id="iMsg" style="font-size:.84rem;margin-left:8px;"></span>' : '<div class="muted" style="font-size:.84rem;">Chỉ Admin/Kế toán/Sale sửa được thông tin khách hàng.</div>'}
       </div></div>`;
@@ -413,7 +413,7 @@ export async function render(container, profile, isStale = () => false) {
       // Cách tính bill: chỉ gửi khi đổi (để file SQL chưa chạy thì các trường khác vẫn lưu được)
       const cap = body.querySelector('#iNgayCap').value === '1', tra = body.querySelector('#iNgayTra').value === '1';
       if (cap !== (partner.tinh_ngay_cap ?? true)) patch.tinh_ngay_cap = cap;
-      if (tra !== (partner.tinh_ngay_tra ?? false)) patch.tinh_ngay_tra = tra;
+      if (tra !== (partner.tinh_ngay_tra ?? true)) patch.tinh_ngay_tra = tra;
       const { error } = await supabase.from('partners').update(patch).eq('id', partner.id);
       const msg = body.querySelector('#iMsg');
       if (error) { msg.style.color = 'var(--red-dark)'; msg.textContent = 'Lỗi: ' + (/tinh_ngay|schema cache/i.test(error.message) ? 'cần chạy file SQL "2026-12-26_cach-tinh-bill.sql" trước.' : error.message); return; }
@@ -446,6 +446,9 @@ export async function render(container, profile, isStale = () => false) {
   // Tạo mới (pr = null) hoặc sửa thông tin dự án.
   function openProjectModal(partner, pr = null) {
     const v = (x) => esc(x ?? '');
+    // Cách tính bill 2 cấp: chuẩn ở khách hàng; dự án để trống (null) = theo khách
+    const partCap = partner.tinh_ngay_cap ?? true, partTra = partner.tinh_ngay_tra ?? true;
+    const effCap = pr?.tinh_ngay_cap ?? partCap, effTra = pr?.tinh_ngay_tra ?? partTra;
     const bodyHtml = `
       <div class="field"><label>Tên dự án</label><input type="text" id="jName" placeholder="VD: Dự Án Diamond Sky" value="${v(pr?.name)}"></div>
       <div class="field-row">
@@ -454,6 +457,13 @@ export async function render(container, profile, isStale = () => false) {
       </div>
       <div class="field"><label>Vị trí dự án</label><input type="text" id="jViTri" placeholder="VD: Phường 6, Quận 3, TP.HCM" value="${v(pr?.vi_tri)}"></div>
       <div class="field"><label>Công nợ (số ngày thanh toán)</label><input type="number" id="jCongNo" min="0" placeholder="VD: 30" value="${pr?.cong_no_ngay ?? ''}"></div>
+      <div class="field-row">
+        <div class="field"><label>Tính tiền thuê <b>ngày cấp</b>?</label>
+          <select id="jNgayCap"><option value="1"${effCap ? ' selected' : ''}>Có tính</option><option value="0"${effCap ? '' : ' selected'}>Không tính</option></select></div>
+        <div class="field"><label>Tính tiền thuê <b>ngày trả</b>?</label>
+          <select id="jNgayTra"><option value="1"${effTra ? ' selected' : ''}>Có tính</option><option value="0"${effTra ? '' : ' selected'}>Không tính</option></select></div>
+      </div>
+      <div class="muted" style="font-size:.84rem;">Cách tính bill đang <b>${pr?.tinh_ngay_cap == null && pr?.tinh_ngay_tra == null ? 'theo khách hàng' : 'riêng của dự án'}</b>. Để giống chuẩn của khách thì cứ giữ nguyên; chọn khác chuẩn thì dự án này tính riêng.</div>
     `;
     const footerHtml = `<button class="btn secondary" id="jCancel">Hủy</button><button class="btn" id="jSubmit">${pr ? 'Lưu' : 'Tạo dự án'}</button>`;
     const dialog = openModal({ title: pr ? `Sửa dự án — ${esc(pr.name)}` : `Tạo dự án mới — ${esc(partner.name)}`, bodyHtml, footerHtml });
@@ -467,12 +477,19 @@ export async function render(container, profile, isStale = () => false) {
       const hd = dialog.querySelector('#jHd').value.trim(), viTri = dialog.querySelector('#jViTri').value.trim();
       const cn = dialog.querySelector('#jCongNo').value;
       const extra = { vi_tri: viTri || null, hop_dong_so: hd || null, cong_no_ngay: cn === '' ? null : parseInt(cn) };
+      // Cách tính bill: giống chuẩn của khách thì lưu trống (tự theo khách, kể cả khi khách đổi sau này); khác chuẩn thì lưu riêng cho dự án
+      const cap = dialog.querySelector('#jNgayCap').value === '1', tra = dialog.querySelector('#jNgayTra').value === '1';
+      const billOpt = { tinh_ngay_cap: cap === partCap ? null : cap, tinh_ngay_tra: tra === partTra ? null : tra };
+      // Chỉ gửi khi có thay đổi / có giá trị riêng (để chưa chạy SQL thì các trường khác vẫn lưu được)
+      const billChanged = pr ? (billOpt.tinh_ngay_cap !== (pr.tinh_ngay_cap ?? null) || billOpt.tinh_ngay_tra !== (pr.tinh_ngay_tra ?? null))
+                             : (billOpt.tinh_ngay_cap !== null || billOpt.tinh_ngay_tra !== null);
+      if (billChanged) Object.assign(extra, billOpt);
       // Chưa chạy SQL thêm cột thì chỉ gửi các trường mới khi có nhập (tránh lỗi khi để trống)
       const send = pr
         ? { name, code, ...extra }
-        : { partner_id: partner.id, name, code, status: 'active', ...Object.fromEntries(Object.entries(extra).filter(([, x]) => x !== null)) };
+        : { partner_id: partner.id, name, code, status: 'active', ...Object.fromEntries(Object.entries(extra).filter(([k, x]) => x !== null)) };
       const { error } = pr ? await supabase.from('projects').update(send).eq('id', pr.id) : await supabase.from('projects').insert(send);
-      if (error) { alert((pr ? 'Lỗi lưu dự án: ' : 'Lỗi tạo dự án: ') + error.message + (/column/i.test(error.message) ? '\n(Cần chạy file SQL thong-tin-du-an trước.)' : '')); return; }
+      if (error) { alert((pr ? 'Lỗi lưu dự án: ' : 'Lỗi tạo dự án: ') + error.message + (/column|schema cache/i.test(error.message) ? '\n(Cần chạy file SQL cách tính bill 2 cấp / thông tin dự án trước.)' : '')); return; }
 
       const { data: proj } = await supabase.from('projects').select('*').order('name');
       projects = proj ?? [];
