@@ -232,9 +232,9 @@ export async function render(container, profile, isStale = () => false, opts = {
             qty: parseFloat(tr.querySelector('.f-qty').value) || 0,
             ref_price: parseFloat(tr.querySelector('.f-price').value) || 0,
             negotiated_pct: parseFloat(tr.querySelector('.f-pct').value),
-          })).filter(l => l.qty !== 0);
+          })).filter(l => l.qty !== 0).map(l => l.qty < 0 ? { ...l, negotiated_pct: l.negotiated_pct || 0 } : l);   // dòng âm (trả dư): bù vào tiền thuê, không cần giá / %
           if (!lines.length) { alert('Cần ít nhất 1 chủng loại có số lượng.'); return; }
-          const bad = lines.find(l => !(l.ref_price > 0) || !(l.negotiated_pct >= 0 && l.negotiated_pct <= 100));
+          const bad = lines.find(l => (l.qty > 0 && !(l.ref_price > 0)) || !(l.negotiated_pct >= 0 && l.negotiated_pct <= 100));
           if (bad) { alert(`${catName(bad.category_id)}: nhập giá trị hao hụt lớn hơn 0 và % còn lại từ 0 đến 100.`); return; }
           if (new Set(lines.map(l => l.category_id)).size !== lines.length) { alert('Có chủng loại bị chọn trùng — gộp số lượng vào 1 dòng.'); return; }
           const ngay = root.querySelector('#eNgay').value || null;
@@ -314,10 +314,11 @@ export async function render(container, profile, isStale = () => false, opts = {
       const category_id = tr.querySelector('.f-cat').value;
       const qty = parseFloat(tr.querySelector('.f-qty').value) || 0;
       const ref_price = parseFloat(tr.querySelector('.f-price').value) || 0;
-      const negotiated_pct = parseFloat(tr.querySelector('.f-pct').value);
+      let negotiated_pct = parseFloat(tr.querySelector('.f-pct').value);
+      if (qty < 0 && !(negotiated_pct >= 0)) negotiated_pct = 0;   // dòng âm (trả dư): không cần % / giá
       return { category_id, qty, ref_price, negotiated_pct, amount: qty * ref_price * ((negotiated_pct || 0) / 100) };
     }).filter(l => l.qty !== 0);
-    const bad = lines.find(l => !(l.ref_price > 0) || !(l.negotiated_pct >= 0 && l.negotiated_pct <= 100));
+    const bad = lines.find(l => (l.qty > 0 && !(l.ref_price > 0)) || !(l.negotiated_pct >= 0 && l.negotiated_pct <= 100));
     if (bad) { alert(`${catName(bad.category_id)}: nhập giá trị hao hụt lớn hơn 0 và % còn lại từ 0 đến 100.`); return; }
     if (!project_id) { alert('Chọn dự án.'); return; }
     if (lines.length === 0) { alert('Thêm ít nhất 1 chủng loại có số lượng.'); return; }

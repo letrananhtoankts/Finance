@@ -1,5 +1,10 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Dòng hao hụt âm (trả dư) không cần nhập giá / %
+
+- Dòng số lượng âm lưu được dù giá = 0 hoặc để trống %; trước đó bị chặn nên dòng âm không lưu được.
+- **Cần chạy SQL** `sql/2026-12-30_hao-hut-dong-am-khong-gia.sql`.
+
 ## [Chưa phát hành] — Hao hụt cho phép số lượng âm
 
 - Dòng hao hụt nhập được **số lượng âm** (công trường trả dư) để bù trừ cùng phần thiếu trong 1 đợt: tiền hao hụt tự trừ đi, khi khách đồng ý thì tồn/tiền thuê của dự án **cộng lại** đúng số âm đó.
