@@ -1,0 +1,39 @@
+-- Hao hụt: cho phép số lượng ÂM (công trường trả dư so với sổ) để bù trừ chung với phần thiếu trong cùng 1 đợt.
+-- Dòng âm: giảm tiền hao hụt và CỘNG LẠI số lượng đang thuê của dự án khi khách đồng ý. Chạy lại không sao.
+alter table public.hao_hut_lines drop constraint if exists hao_hut_lines_qty_check;
+alter table public.hao_hut_lines add constraint hao_hut_lines_qty_check check (qty <> 0);
+
+create or replace function public.sua_hao_hut(p_id uuid, p_lines jsonb, p_note text, p_ngay date)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  st public.hao_hut_statements%rowtype;
+  l jsonb; v_amount numeric := 0; v_vat numeric; v_line numeric;
+begin
+  if (select my_role()) not in ('admin', 'kho', 'ke_toan', 'sale') then raise exception 'Không có quyền sửa phiếu hao hụt'; end if;
+  select * into st from public.hao_hut_statements where id = p_id for update;
+  if not found then raise exception 'Không tìm thấy phiếu hao hụt'; end if;
+  if (select my_role()) = 'sale' and st.customer_response_status = 'dong_y' then raise exception 'Phiếu khách đã đồng ý (đã trừ số lượng), Sale không sửa được — nhờ Kho / Kế toán'; end if;
+  if not public.project_visible(st.project_id) then raise exception 'Không có quyền với dự án này'; end if;
+  if st.paid_at is not null or st.cong_no_status <> 'chua_thu' then raise exception 'Phiếu đã thu tiền, không sửa được'; end if;
+  if p_lines is null or jsonb_typeof(p_lines) <> 'array' or jsonb_array_length(p_lines) = 0 then raise exception 'Phiếu cần ít nhất 1 dòng'; end if;
+
+  delete from public.hao_hut_lines where statement_id = p_id;
+  for l in select * from jsonb_array_elements(p_lines) loop
+    if (l->>'qty')::numeric = 0 or (l->>'ref_price')::numeric <= 0 or (l->>'negotiated_pct')::numeric < 0 or (l->>'negotiated_pct')::numeric > 100 then
+      raise exception 'Dòng không hợp lệ (SL khác 0 (âm = công trường trả dư), giá > 0, %% còn lại 0–100)';
+    end if;
+    v_line := (l->>'qty')::numeric * (l->>'ref_price')::numeric * (l->>'negotiated_pct')::numeric / 100;
+    insert into public.hao_hut_lines (statement_id, category_id, qty, ref_price, negotiated_pct, amount)
+    values (p_id, (l->>'category_id')::uuid, (l->>'qty')::numeric, (l->>'ref_price')::numeric, (l->>'negotiated_pct')::numeric, v_line);
+    v_amount := v_amount + v_line;
+  end loop;
+  v_vat := v_amount * st.vat_rate / 100;
+  update public.hao_hut_statements
+     set amount = v_amount, vat_amount = v_vat, total = v_amount + v_vat,
+         note = nullif(trim(coalesce(p_note, '')), ''),
+         ngay_hieu_luc = coalesce(p_ngay, ngay_hieu_luc),
+         category_id = null, qty = null, ref_price = null, negotiated_pct = null   -- dữ liệu cũ 1 dòng đã chuyển hết sang hao_hut_lines
+   where id = p_id;
+end $$;
+revoke all on function public.sua_hao_hut(uuid, jsonb, text, date) from public;
+grant execute on function public.sua_hao_hut(uuid, jsonb, text, date) to authenticated;
