@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Hàng hư hỏng trả về vẫn tính thuê đến khi có hao hụt
+
+- Phiếu dự án trả về kho có **hàng hư hỏng**: bill và tồn dự án chỉ trừ phần **hàng tốt thực nhận** (SL thực nhận − hư hỏng − không phải của TT). Phần hư coi như chưa trả, **vẫn tính thuê** cho đến khi lập đợt **hao hụt** và khách đồng ý (lúc đó mới trừ, từ ngày hiệu lực). Áp dụng cho mọi khách.
+- "Trả lại dự án" từ Hàng gửi không cộng thêm vào tồn dự án nữa (vì dự án chưa bị trừ phần hư).
+- Bill đã chốt không đổi; bill nháp / chờ ký sẽ đổi khi bấm Tính bill lại. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Tab "Hướng dẫn" cho mọi vị trí
 
 - Menu mới **Hỗ trợ → Hướng dẫn** (mọi vai trò). Mở ra đúng tab theo vai trò của người đăng nhập.

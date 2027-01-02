@@ -33,7 +33,7 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
 
   const { data: departures, error: depErr } = await fetchAll(() => supabase
     .from('transfer_notes')
-    .select('id, ngay_ky, code, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai)')
+    .select('id, ngay_ky, code, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai, qty_thanh_ly)')
     .eq('from_location_type', 'du_an').eq('from_location_id', projectId)
     .eq('status', 'chinh_thuc').lte('ngay_ky', periodEnd));
   if (depErr) throw depErr;
@@ -57,7 +57,8 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
   for (const note of departures ?? []) {
     for (const item of note.transfer_note_items) {
       // Hàng "không phải của Trường Thịnh" trả về kho chưa từng được tính là hàng TT tại dự án → không trừ tồn.
-      const qty = (item.sl_thuc_nhan ?? item.sl_xuat) - (Number(item.qty_tra_lai) || 0);
+      // Hàng HƯ HỎNG trả về coi như chưa trả: vẫn tính thuê cho đến khi lập đợt hao hụt và khách đồng ý (loadHaoHutDeductions).
+      const qty = (item.sl_thuc_nhan ?? item.sl_xuat) - (Number(item.qty_tra_lai) || 0) - (Number(item.qty_thanh_ly) || 0);
       if (!qty) continue;
       (events[item.category_id] ??= []).push({ ngay: note.ngay_ky, eff: tinhTra ? addDay(note.ngay_ky, 1) : note.ngay_ky, delta: -qty, code: note.code });
     }
