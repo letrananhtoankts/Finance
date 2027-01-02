@@ -413,7 +413,7 @@ export async function render(container, profile, isStale = () => false, opts = {
     const pendingSum = pendingAdjustments.reduce((s, a) => s + Number(a.amount), 0);
 
     const project = projects.find(p => p.id === projectId);
-    const vatRate = 8;
+    const vatRate = 10;
 
     const rentalRows = renderHierarchicalRentalRows(computed.lines);
     const transportHtml = renderTransportRows(computed.transportItems);

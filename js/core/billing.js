@@ -137,7 +137,7 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
   return { periodStart, periodEnd, periodDays, lines, rentalSubtotal, transportItems, transportSubtotal };
 }
 
-export async function saveStatement(billingPeriodId, projectId, computed, vatRate = 8, adjustment = null, close = false) {
+export async function saveStatement(billingPeriodId, projectId, computed, vatRate = 10, adjustment = null, close = false) {
   const adjustmentAmount = adjustment?.amount ?? 0;
   const tongPhatSinh = computed.rentalSubtotal + computed.transportSubtotal + adjustmentAmount;
   const vatAmount = tongPhatSinh * (vatRate / 100);
