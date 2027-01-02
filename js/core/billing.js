@@ -137,13 +137,14 @@ export async function computeStatement(projectId, periodStart, periodEnd) {
   return { periodStart, periodEnd, periodDays, lines, rentalSubtotal, transportItems, transportSubtotal };
 }
 
-export async function saveStatement(billingPeriodId, projectId, computed, vatRate = 10, adjustment = null, close = false) {
+// Lưu bill (chưa chốt): status 'draft' (nháp) hoặc 'cho_ky' (đã xuất cho khách, chờ ký).
+// Đã có bản chưa chốt cho đúng kỳ này → ghi đè (tính lại) thay vì tạo bản mới.
+// Lũy kế: database tự nối từ bill đã chốt liền trước; bill đầu tiên của dự án dùng luyKeTruoc nhập tay.
+export async function saveStatement(billingPeriodId, projectId, computed, { vatRate = 10, adjustment = null, status = 'draft', luyKeTruoc = 0, existingId = null } = {}) {
   const adjustmentAmount = adjustment?.amount ?? 0;
   const tongPhatSinh = computed.rentalSubtotal + computed.transportSubtotal + adjustmentAmount;
   const vatAmount = tongPhatSinh * (vatRate / 100);
-  const total = tongPhatSinh + vatAmount;
-
-  const { data: statement, error } = await supabase.from('billing_statements').insert({
+  const row = {
     billing_period_id: billingPeriodId,
     project_id: projectId,
     rental_subtotal: computed.rentalSubtotal,
@@ -154,17 +155,68 @@ export async function saveStatement(billingPeriodId, projectId, computed, vatRat
     tong_phat_sinh: tongPhatSinh,
     vat_rate: vatRate,
     vat_amount: vatAmount,
-    total,
-    status: close ? 'closed' : 'draft',
-    closed_at: close ? new Date().toISOString() : null,
-  }).select().single();
-  if (error) throw error;
-
+    total: tongPhatSinh + vatAmount,
+    luy_ke_truoc: Number(luyKeTruoc) || 0,
+    status,
+  };
+  let statement;
+  if (existingId) {
+    const { data, error } = await supabase.from('billing_statements').update(row).eq('id', existingId).select().single();
+    if (error) throw error;
+    statement = data;
+    const { error: delErr } = await supabase.from('billing_statement_lines').delete().eq('statement_id', existingId);
+    if (delErr) throw delErr;
+  } else {
+    const { data, error } = await supabase.from('billing_statements').insert(row).select().single();
+    if (error) throw error;
+    statement = data;
+  }
   const linesWithStatementId = computed.lines.map(l => ({ ...l, statement_id: statement.id }));
-  const { error: linesError } = await supabase.from('billing_statement_lines').insert(linesWithStatementId);
-  if (linesError) throw linesError;
-
+  if (linesWithStatementId.length) {
+    const { error: linesError } = await supabase.from('billing_statement_lines').insert(linesWithStatementId);
+    if (linesError) throw linesError;
+  }
   return statement;
+}
+
+// Chốt = đóng băng đúng bản đã lưu / đã ký. Database yêu cầu có file bill ký đính kèm.
+export async function closeStatement(statementId) {
+  const { data, error } = await supabase.from('billing_statements')
+    .update({ status: 'closed', closed_at: new Date().toISOString() }).eq('id', statementId).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function findOpenStatement(projectId, periodStart, periodEnd) {
+  const { data } = await supabase.from('billing_statements')
+    .select('*, billing_periods!inner(period_start, period_end)')
+    .eq('project_id', projectId).neq('status', 'closed')
+    .eq('billing_periods.period_start', periodStart).eq('billing_periods.period_end', periodEnd)
+    .maybeSingle();
+  return data ?? null;
+}
+
+// Bill chưa chốt (nháp / chờ ký) mới nhất của dự án + bill đã chốt gần nhất → gợi ý kỳ kế tiếp.
+export async function loadBillingState(projectId) {
+  const sel = '*, billing_periods!inner(period_start, period_end)';
+  const [{ data: open }, { data: closed }] = await Promise.all([
+    supabase.from('billing_statements').select(sel).eq('project_id', projectId).neq('status', 'closed').order('created_at', { ascending: false }).limit(1),
+    supabase.from('billing_statements').select(sel).eq('project_id', projectId).eq('status', 'closed').order('closed_at', { ascending: false }).limit(20),
+  ]);
+  const last = (closed ?? []).sort((a, b) => b.billing_periods.period_end.localeCompare(a.billing_periods.period_end))[0] ?? null;
+  return { open: open?.[0] ?? null, lastClosed: last };
+}
+
+// Kỳ kế tiếp: từ ngày sau kỳ trước; đến ngày = cùng ngày của tháng sau (vd 16/1→15/2); kỳ trước kết thúc cuối tháng thì kỳ sau kết thúc cuối tháng.
+export function nextPeriod(prevEnd) {
+  const d = new Date(prevEnd + 'T00:00:00Z');
+  const from = new Date(d.getTime() + 86400000);
+  const isLast = new Date(d.getTime() + 86400000).getUTCDate() === 1;
+  const y = d.getUTCFullYear(), m = d.getUTCMonth();
+  const lastOfNext = new Date(Date.UTC(y, m + 2, 0)).getUTCDate();
+  const day = isLast ? lastOfNext : Math.min(d.getUTCDate(), lastOfNext);
+  const to = new Date(Date.UTC(y, m + 1, day));
+  return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
 }
 
 export async function findClosedStatement(projectId, periodStart, periodEnd) {
@@ -179,6 +231,15 @@ export async function findClosedStatement(projectId, periodStart, periodEnd) {
 export async function getPendingAdjustments(projectId) {
   const { data, error } = await supabase.from('billing_adjustments')
     .select('*').eq('project_id', projectId).eq('applied', false).order('created_at');
+  if (error) throw error;
+  return data ?? [];
+}
+
+// Điều chỉnh đang chờ + điều chỉnh đã gắn vào bản chưa chốt này (để "Tính lại" không làm mất).
+export async function getAdjustmentsFor(projectId, statementId = null) {
+  let q = supabase.from('billing_adjustments').select('*').eq('project_id', projectId).order('created_at');
+  q = statementId ? q.or(`applied.eq.false,statement_id.eq.${statementId}`) : q.eq('applied', false);
+  const { data, error } = await q;
   if (error) throw error;
   return data ?? [];
 }

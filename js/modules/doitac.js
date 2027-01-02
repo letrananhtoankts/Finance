@@ -205,7 +205,7 @@ export async function render(container, profile, isStale = () => false) {
     const nameOf = (id) => projs.find(p => p.id === id)?.name ?? '—';
     const rows = (data ?? []).map(b => {
       const per = b.billing_periods;
-      const st = b.status !== 'closed' ? 'Nháp' : b.cong_no_status === 'da_thu' ? 'Đã thu' : b.cong_no_status === 'qua_han' ? '<span style="color:var(--red-dark);font-weight:600;">Quá hạn</span>' : 'Chờ thu';
+      const st = b.status === 'cho_ky' ? 'Chờ ký' : b.status !== 'closed' ? 'Nháp' : b.cong_no_status === 'da_thu' ? 'Đã thu' : b.cong_no_status === 'qua_han' ? '<span style="color:var(--red-dark);font-weight:600;">Quá hạn</span>' : 'Chờ thu';
       return `<tr style="cursor:pointer;" data-go="${b.project_id}">
         <td><a href="#/duan?p=${b.project_id}&tab=bangke" class="cell-link"><b>${esc(nameOf(b.project_id))}</b></a><div style="font-size:.74rem;color:var(--ink-soft);">${per ? fmtDate(per.period_start) + ' → ' + fmtDate(per.period_end) : fmtDate(b.created_at)}</div></td>
         <td class="num"><b>${fmtVND(b.total)}</b></td><td>${st}</td>
