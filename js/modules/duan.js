@@ -56,14 +56,15 @@ async function computeOverview() {
   const categories = c ?? [], projects = p ?? [];
   if (projects.length === 0) return (cache = { t: Date.now(), val: { projects, byId: new Map(), info: new Map(), todo: [] } }).val;
   const today = new Date().toISOString().slice(0, 10);
-  const [lv, notesR, hhR] = await Promise.all([
+  const [lv, notesR, hhR, billR] = await Promise.all([
     projectLevels(projects, categories),
     supabase.from('transfer_notes').select('id, ngay_ky, project_id, to_location_type, to_location_id, from_location_type, from_location_id').eq('status', 'tam').limit(2000),
     supabase.from('hao_hut_statements').select('project_id, response_deadline').eq('customer_response_status', 'cho_phan_hoi'),
+    supabase.from('billing_statements').select('project_id, status, created_at, issued_at, billing_periods(period_start, period_end)').neq('status', 'closed'),
   ]);
 
   const byId = new Map(projects.map(x => [x.id, x]));
-  const info = new Map(projects.map(x => [x.id, { lv: 'none', cho: 0, oldest: null, hh: 0, hhLate: 0 }]));
+  const info = new Map(projects.map(x => [x.id, { lv: 'none', cho: 0, oldest: null, hh: 0, hhLate: 0, bill: 0, billMax: 0, billRed: 0 }]));
   (lv.rows ?? []).forEach(r => { const i = info.get(r.pj.id); if (i) i.lv = r.lv; });
   (notesR.data ?? []).forEach(n => {
     const pids = [n.to_location_type === 'du_an' ? n.to_location_id : null, n.from_location_type === 'du_an' ? n.from_location_id : null, n.project_id].filter(Boolean);
@@ -77,6 +78,13 @@ async function computeOverview() {
     i.hh++; if (h.response_deadline && h.response_deadline < today) i.hhLate++;
   });
 
+  // Bill chưa chốt (nháp / chờ khách ký): nhắc sau 3 ngày, đỏ sau 5 ngày
+  (billR.data ?? []).forEach(b => {
+    const i = info.get(b.project_id); if (!i) return;
+    const days = Math.floor((Date.now() - new Date(b.issued_at ?? b.created_at).getTime()) / 86400000);
+    if (days >= 3) { i.bill++; i.billMax = Math.max(i.billMax, days); if (days >= 5) i.billRed++; i.billPer = b.billing_periods; i.billStatus = b.status; }
+  });
+
   // ---- Cần xử lý ----
   const todo = [];
   const noOrder = [];
@@ -86,6 +94,8 @@ async function computeOverview() {
     else if (i.lv === 'orange' || i.lv === 'amber') todo.push({ s: sev[i.lv] + 1, c: LV[i.lv], text: `<b>${esc(name)}</b>: ${LV[i.lv][0].toLowerCase()} — chuẩn bị đơn tiếp theo`, id, tab: 'donhang' });
     else if (i.lv === 'noorder') noOrder.push({ id, name });
     if (i.cho > 0) todo.push({ s: 2.5, c: LV.amber, text: `<b>${esc(name)}</b>: ${i.cho} phiếu chờ xác nhận (cũ nhất ${fmtDate(i.oldest)})`, id, tab: 'giaonhan' });
+    if (i.bill > 0) todo.push({ s: i.billRed ? 1.2 : 2.2, c: i.billRed ? LV.red : LV.amber, id, tab: 'bangke',
+      text: `<b>${esc(name)}</b>: bill ${i.billPer ? fmtDate(i.billPer.period_start) + ' → ' + fmtDate(i.billPer.period_end) : ''} ${i.billStatus === 'cho_ky' ? 'đã xuất, chưa có khách ký' : 'còn nháp, chưa chốt'} sau ${i.billMax} ngày — cần ký bill để chốt` });
     if (i.hhLate > 0) todo.push({ s: 1.5, c: LV.red, text: `<b>${esc(name)}</b>: ${i.hhLate} đợt hao hụt quá hạn khách phản hồi`, id, tab: 'haohut' });
   });
   if (noOrder.length) {
@@ -147,7 +157,7 @@ async function renderProject(container, profile, isStale, pj, tab) {
   getOverview().then(ov => {
     if (isStale()) return;
     const i = ov.info.get(pj.id); if (!i) return;
-    const counts = { donhang: ['red', 'orange', 'amber', 'noorder'].includes(i.lv) ? 1 : '', giaonhan: i.cho || '', haohut: i.hhLate || i.hh || '' };
+    const counts = { donhang: ['red', 'orange', 'amber', 'noorder'].includes(i.lv) ? 1 : '', giaonhan: i.cho || '', haohut: i.hhLate || i.hh || '', bangke: i.bill || '' };
     container.querySelectorAll('.ws-tabs a').forEach(a => {
       const v = counts[a.dataset.tab]; const b = a.querySelector('.tab-badge');
       if (b && v) { b.textContent = v; b.classList.add('on'); }

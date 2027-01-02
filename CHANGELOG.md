@@ -1,5 +1,14 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Bill: nháp → chờ khách ký → chốt (kèm file ký), lũy kế, tự điền kỳ, nhắc sale
+
+- **Quy trình:** Lưu nháp → "Đã xuất cho khách — chờ ký" → khách ký bản cứng → tải ảnh/PDF bill đã ký lên → "Chốt bản đã ký". **Không có file ký thì không chốt được** (database cũng chặn).
+- **Tính lại:** mỗi dự án chỉ 1 bản chưa chốt cho mỗi kỳ; bấm Tính bill rồi cập nhật sẽ ghi đè bản đó (không sinh nhiều bản nháp). Báo chênh lệch nếu phiếu thay đổi so với bản đã lưu / đã xuất.
+- **Tự điền kỳ:** theo kỳ đã chốt gần nhất (16/1→15/2, cuối tháng → cuối tháng). Không cho chồng lên kỳ đã chốt (app và database cùng chặn).
+- **Lũy kế** (chưa VAT): bill đầu tiên của dự án nhập tay "lũy kế đến hết kỳ trước"; các bill sau tự thừa hưởng từ bill đã chốt trước. Hiện trên màn hình, lịch sử, Excel.
+- **Nhắc sale:** bill chưa chốt sau 3 ngày hiện ở "Cần xử lý" và chấm trên tab Bill; sau 5 ngày báo đỏ (tính từ ngày xuất cho khách, chưa xuất thì từ ngày lưu).
+- **Cần chạy SQL** `sql/2027-01-02_bill-cho-ky-luy-ke.sql` trước khi dùng.
+
 ## [Chưa phát hành] — Bill: VAT 10%
 
 - Bill thuê định kỳ tính VAT **10%** (trước đây 8%, hết hiệu lực giảm thuế từ 1/1/2027). Bill đã lưu trước đó giữ nguyên mức VAT đã lưu. Không cần chạy SQL.
