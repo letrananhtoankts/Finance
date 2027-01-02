@@ -1,5 +1,9 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Bill: VAT 10%
+
+- Bill thuê định kỳ tính VAT **10%** (trước đây 8%, hết hiệu lực giảm thuế từ 1/1/2027). Bill đã lưu trước đó giữ nguyên mức VAT đã lưu. Không cần chạy SQL.
+
 ## [Chưa phát hành] — Dòng hao hụt âm (trả dư) không cần nhập giá / %
 
 - Dòng số lượng âm lưu được dù giá = 0 hoặc để trống %; trước đó bị chặn nên dòng âm không lưu được.
