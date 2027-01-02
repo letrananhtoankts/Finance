@@ -5,6 +5,7 @@
 - Menu mới **Hỗ trợ → Hướng dẫn** (mọi vai trò). Mở ra đúng tab theo vai trò của người đăng nhập.
 - Các tab: **Bắt đầu** (đăng nhập, khái niệm, phiếu tạm / chính thức, Cần xử lý) · **Sale** (15 bài: tạo khách / dự án, giá, kế hoạch, đơn hàng, phiếu giao nhận, xác nhận, sửa / xóa, tồn kho, hàng gửi, hao hụt, làm bill 4 bước, hồ sơ) · **Điều phối** · **Kho** · **Kế toán** · **Ban giám đốc** · **Admin** · **Câu hỏi thường** (29 câu) · **Ai làm được gì** (bảng quyền).
 - Ô tìm kiếm xuyên mọi tab, tô vàng từ khóa, không cần gõ dấu. Mỗi bài có nút mở thẳng trang liên quan; link dạng `#/huongdan?t=sale&g=sale-bill` mở đúng bài.
+- **Có hình minh họa từng bước** (47 hình chụp từ app với dữ liệu mẫu, khung đỏ đánh số chỗ cần bấm); bấm vào hình để phóng to. Hình nằm ở `img/guide/`.
 - Nội dung nằm ở `js/core/huongdanContent.js` (sửa chữ không cần đụng giao diện). Không đọc database, không cần chạy SQL.
 
 ## [Chưa phát hành] — Bill: nháp → chờ khách ký → chốt (kèm file ký), lũy kế, tự điền kỳ, nhắc sale

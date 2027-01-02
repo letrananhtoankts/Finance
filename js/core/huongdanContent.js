@@ -467,6 +467,37 @@ export const GUIDES = {
   batdau: BAT_DAU, sale: SALE, dieu_phoi: DIEU_PHOI, kho: KHO, ke_toan: KE_TOAN, bgd: BGD, admin: ADMIN,
 };
 
+// Hình minh họa: id bài → { số bước (tính từ 1): [tên file trong img/guide, ...] }.
+// Hình chụp từ app thật với dữ liệu mẫu; khung đỏ đánh số là chỗ cần bấm / cần nhìn.
+const IMG_MAP = {
+  'bd-cantxuly': { 1: ['cantxuly'] },
+  'sale-khach-duan': { 1: ['khach-list', 'khach-moi'], 2: ['khach-chung'], 3: ['khach-duan', 'duan-moi'] },
+  'sale-gia': { 1: ['banggia'] },
+  'sale-kehoach': { 1: ['kehoach-tong'], 2: ['kehoach-cn'] },
+  'sale-donhang': { 2: ['donhang'] },
+  'sale-phieu-tao': { 1: ['gn-list'], 2: ['gn-tao'] },
+  'sale-phieu-xacnhan': { 1: ['gn-chitiet'] },
+  'sale-phieu-sua': { 1: ['gn-chinhthuc'], 2: ['gn-sua'] },
+  'sale-tonkho': { 1: ['tonkho'] },
+  'sale-hanggui': { 1: ['hanggui'] },
+  'sale-haohut': { 1: ['haohut', 'haohut-moi'], 4: ['haohut-chitiet'] },
+  'sale-bill': { 1: ['bill-1', 'bill-2'], 2: ['bill-3', 'bill-4'], 3: ['bill-5'], 4: ['bill-6'], 5: ['bill-7', 'bill-9'], 6: ['bill-8'] },
+  'sale-hoso': { 1: ['hoso'] },
+  'dp-phieu': { 1: ['gn-projects'], 2: ['gn-tao'] },
+  'dp-xacnhan': { 1: ['gn-chitiet'] },
+  'dp-phieukho': { 1: ['taisan', 'phieukho-nhap'] },
+  'dp-khotam': { 1: ['khotam'] },
+  'dp-danhmuc': { 1: ['danhmuc'] },
+  'kho-phieu': { 1: ['gn-tao'], 2: ['gn-chitiet'] },
+  'kho-taisan': { 1: ['taisan'] },
+  'kt-bill': { 1: ['bill-8'] },
+  'kt-gia': { 1: ['banggia'] },
+  'bgd-tong': { 2: ['bgd-taisan'], 3: ['bgd-kehoach'] },
+  'ad-user': { 1: ['users', 'user-moi'] },
+  'ad-danhmuc': { 1: ['danhmuc'] },
+};
+Object.values(GUIDES).flat().forEach(g => { if (IMG_MAP[g.id]) g.img = IMG_MAP[g.id]; });
+
 // ------------------------------------------------------------------ CÂU HỎI THƯỜNG
 export const FAQ = [
   { g: 'Phiếu giao nhận', q: 'Đã lập phiếu rồi mà bill không thấy hàng?', a: 'Bill chỉ tính <b>phiếu chính thức</b>. Mở phiếu, kiểm tra còn nhãn “Chờ xác nhận” thì đính ảnh và bấm <b>Xác nhận toàn bộ phiếu</b>. Sau đó tính lại bill (bản nháp sẽ cập nhật).' },

@@ -28,6 +28,10 @@ const STYLE = `
 .hd-steps{margin:0;padding:0;list-style:none;counter-reset:s;}
 .hd-steps li{counter-increment:s;position:relative;padding:7px 0 7px 34px;}
 .hd-steps li::before{content:counter(s);position:absolute;left:0;top:7px;width:23px;height:23px;border-radius:50%;background:var(--navy);color:#fff;font-size:.78rem;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.hd-fig{margin:8px 0 6px;display:flex;flex-direction:column;gap:8px;}
+.hd-fig img{width:100%;max-width:760px;border:1px solid var(--line);border-radius:8px;cursor:zoom-in;display:block;background:#fff;}
+.hd-zoom{position:fixed;inset:0;background:rgba(15,20,28,.88);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;cursor:zoom-out;}
+.hd-zoom img{max-width:100%;max-height:100%;border-radius:8px;background:#fff;}
 .hd-tip,.hd-warn{margin:10px 0 0;padding:9px 13px;border-radius:0 6px 6px 0;font-size:.9rem;}
 .hd-tip{background:#EEF3FB;border-left:3px solid #3B6FC4;color:#1F4A8C;}
 .hd-warn{background:var(--amber-tint);border-left:3px solid var(--amber);color:#5A4200;}
@@ -90,7 +94,7 @@ export async function render(container, profile) {
     <details class="hd-card" id="g-${g.id}"${open ? ' open' : ''}>
       <summary><span class="no">${idx}</span><span class="tt"><b>${hi(g.title)}</b><span>${hi(g.sum ?? '')}</span></span></summary>
       <div class="hd-body">
-        <ol class="hd-steps">${g.steps.map(s => `<li>${hi(s)}</li>`).join('')}</ol>
+        <ol class="hd-steps">${g.steps.map((s, i) => `<li>${hi(s)}${(g.img?.[i + 1] ?? []).length ? `<div class="hd-fig">${g.img[i + 1].map(f => `<img src="img/guide/${f}.jpg" loading="lazy" alt="Hình minh họa bước ${i + 1}" data-zoom="img/guide/${f}.jpg">`).join('')}</div>` : ''}</li>`).join('')}</ol>
         ${(g.tips ?? []).map(t => `<div class="hd-tip">💡 ${hi(t)}</div>`).join('')}
         ${(g.warn ?? []).map(t => `<div class="hd-warn">⚠ ${hi(t)}</div>`).join('')}
         ${g.go ? `<div class="hd-go"><a class="btn small secondary" href="${g.go.href}" style="text-decoration:none;display:inline-block;">${esc(g.go.label)} →</a></div>` : ''}
@@ -156,6 +160,15 @@ export async function render(container, profile) {
     if (p.g) { const el = bodyEl.querySelector('#g-' + CSS.escape(p.g)); el?.scrollIntoView({ block: 'start' }); }
   }
 
+  container.addEventListener('click', (e) => {
+    const im = e.target.closest?.('img[data-zoom]');
+    if (!im) return;
+    const z = document.createElement('div');
+    z.className = 'hd-zoom';
+    z.innerHTML = `<img src="${im.dataset.zoom}" alt="">`;
+    z.addEventListener('click', () => z.remove());
+    document.body.appendChild(z);
+  });
   container.querySelector('#hdQ').addEventListener('input', (e) => { q = e.target.value.trim(); draw(); });
   draw();
 }
