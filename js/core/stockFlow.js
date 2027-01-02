@@ -2,8 +2,9 @@
 // - Phiếu TẠM: tính ngay theo số kho ghi (SL xuất). Phiếu CHÍNH THỨC: tính theo số thực nhận đã xác nhận (thay cho số tạm).
 // - Kho→Dự án: kho trừ, dự án cộng. Dự án→Kho: dự án trừ, kho cộng CHỈ phần hàng tốt của Trường Thịnh
 //   (hàng hư hỏng và hàng không phải của TT nằm ở Kho tạm, không cộng vào tồn kho).
+//   Dự án chỉ bị trừ phần hàng tốt đã trả: hàng HƯ HỎNG coi như chưa trả, vẫn nằm ở tồn dự án (và vẫn tính thuê) cho đến khi có hao hụt được khách đồng ý.
 // - Phiếu tồn đầu TONDAU-… chỉ ghi tồn dự án, KHÔNG trừ kho (tồn kho đầu đã nhập bằng phiếu điều chỉnh).
-// - Hàng hư hỏng được "Trả lại dự án" từ kho tạm: dự án cộng lại (nguồn 'kho_tam', không đụng tồn kho).
+// - Hàng hư hỏng "Trả lại dự án" từ kho tạm: không cộng lại nữa (dự án chưa bị trừ phần hư).
 // - Hao hụt đã được khách ĐỒNG Ý: dự án trừ số lượng từ ngày hiệu lực (như phiếu dự án trả về, không cộng kho, không phí vận chuyển).
 // Tiền thuê / billing vẫn chỉ tính phiếu chính thức (không dùng file này).
 import { supabase } from './config.js';
@@ -13,22 +14,9 @@ import { memo } from './cache.js';
 const SEL = 'code, status, ngay_ky, from_location_type, from_location_id, to_location_type, to_location_id, transfer_note_items(category_id, sl_xuat, sl_thuc_nhan, qty_tra_lai, qty_thanh_ly)';
 
 // Hàng hư hỏng ở kho tạm được "Trả lại dự án" → cộng lại cho dự án như một phiếu kho tạm → dự án (không đụng tồn kho, không tính bill).
-export function loadHangGuiReturns(projectId = null, today = null) {
-  return memo(`hgr:${projectId}:${today}`, () => loadHangGuiReturnsRaw(projectId, today));
-}
-async function loadHangGuiReturnsRaw(projectId, today) {
-  const { data, error } = await fetchAll(() => {
-    let q = supabase.from('hang_gui_xu_ly').select('project_id, category_id, so_luong, ngay').eq('hanh_dong', 'tra_du_an');
-    if (projectId) q = q.eq('project_id', projectId);
-    if (today) q = q.lte('ngay', today);
-    return q;
-  });
-  if (error) return [];   // chưa chạy SQL 2026-12-26 → bỏ qua
-  return (data ?? []).map(e => ({
-    code: 'HANGGUI', status: 'chinh_thuc', ngay_ky: e.ngay,
-    from_location_type: 'kho_tam', from_location_id: null, to_location_type: 'du_an', to_location_id: e.project_id,
-    transfer_note_items: [{ category_id: e.category_id, sl_xuat: e.so_luong, sl_thuc_nhan: e.so_luong, qty_tra_lai: 0, qty_thanh_ly: 0 }],
-  }));
+export function loadHangGuiReturns() {
+  // Hàng hư trả về vẫn nằm ở tồn dự án (chỉ trừ khi có hao hụt được khách đồng ý) → "Trả lại dự án" không cộng thêm nữa, tránh cộng đôi.
+  return Promise.resolve([]);
 }
 
 // Hao hụt đã duyệt (khách đồng ý) → phiếu ảo dự án → "hao_hut": trừ tồn dự án từ ngày hiệu lực, không cộng kho, không tính bill vận chuyển.
@@ -85,7 +73,7 @@ export function applyFlows(notes, { onKho = () => {}, onProj = () => {}, project
       const tra = isTam ? 0 : Number(it.qty_tra_lai) || 0, hu = isTam ? 0 : Number(it.qty_thanh_ly) || 0;
       if (!total) return;
       if (n.from_location_type === 'kho' && !opening) onKho(it.category_id, n.from_location_id, -total);
-      if (n.from_location_type === 'du_an') onProj(it.category_id, n.from_location_id, -(total - tra), n);
+      if (n.from_location_type === 'du_an') onProj(it.category_id, n.from_location_id, -(total - tra - hu), n);
       if (n.to_location_type === 'du_an') onProj(it.category_id, n.to_location_id, total, n);
       if (n.to_location_type === 'kho') onKho(it.category_id, n.to_location_id, total - tra - hu);
     });

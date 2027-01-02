@@ -187,7 +187,7 @@ const SALE = [
     sum: 'Hàng về kho nhưng không nhập kho sử dụng.',
     go: { label: 'Mở Khách hàng & dự án', href: '#/doitac' },
     steps: [
-      '<b>Hàng hư hỏng</b> (chờ thanh lý) và <b>hàng không phải của TT</b> (chờ trả chủ) ghi ở cột <b>Hàng gửi</b> khi xác nhận phiếu trả về. Số <b>còn</b> cộng dồn theo dự án + chủng loại ở tab <b>Hàng gửi</b>.',
+      '<b>Hàng hư hỏng</b> (chờ thanh lý) và <b>hàng không phải của TT</b> (chờ trả chủ) ghi ở cột <b>Hàng gửi</b> khi xác nhận phiếu trả về. Số <b>còn</b> cộng dồn theo dự án + chủng loại ở tab <b>Hàng gửi</b>. Hàng hư trả về coi như <b>chưa trả</b>: bill và tồn dự án chỉ trừ phần hàng tốt; phần hư vẫn tính thuê cho đến khi lập <b>hao hụt</b> và khách đồng ý.',
       'Xử lý bằng <b>phiếu</b> (1 phiếu = 1 xe): <b>+ Phiếu thanh lý</b>, <b>+ Phiếu trả lại dự án</b> (hàng hư nhưng công trình giữ, cộng lại số liệu dự án, không tính tiền thuê), <b>+ Phiếu trả chủ</b>.',
       'Mỗi phiếu có số phiếu theo giấy, ngày ký, nơi xuất / nhận, dòng hàng (thấy số còn), thông tin vận chuyển và ảnh đính kèm. Hệ thống <b>chặn xuất vượt số còn</b>.',
     ],
