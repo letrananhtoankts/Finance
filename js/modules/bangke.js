@@ -631,7 +631,7 @@ export async function render(container, profile, isStale = () => false, opts = {
         try {
           await closeStatement(existing.id);
           alert('Đã chốt kỳ — mọi sai lệch sau này xử lý bằng dòng điều chỉnh.');
-          await calc(); await applyBillingState(); loadHistory();
+          await applyBillingState(); container.querySelector('#bkOutput').innerHTML = '<div class="empty-state" style="padding:24px;text-align:center;color:#6b7280">Đã chốt. Kỳ kế tiếp đã được điền sẵn — bấm “Tính bill” để làm bill kỳ mới.</div>'; loadHistory();
         } catch (e) { alert('Không chốt được: ' + e.message); }
       });
     }
@@ -648,7 +648,7 @@ export async function render(container, profile, isStale = () => false, opts = {
       <td><b class="cell-link">${esc(s.projects?.name ?? '(?)')}</b></td>
       <td style="white-space:nowrap;">${fmtDate(s.billing_periods?.period_start)} → ${fmtDate(s.billing_periods?.period_end)}</td>
       <td class="num">${fmtVND(s.tong_phat_sinh)}</td><td class="num">${fmtVND(s.vat_amount)}</td><td class="num">${fmtVND(s.total)}</td><td class="num">${fmtVND(s.luy_ke_sau)}</td>
-      <td>${STATUS_BADGE[s.status] ?? s.status}${s.status !== 'closed' ? ` <span style="font-size:.76rem;color:var(--ink-soft);">${daysSince(s.issued_at ?? s.created_at)} ngày</span>` : ''}</td>
+      <td style="white-space:nowrap;">${STATUS_BADGE[s.status] ?? s.status}${s.status !== 'closed' ? ` <span style="font-size:.76rem;color:var(--ink-soft);">${daysSince(s.issued_at ?? s.created_at)} ngày</span>` : ''}</td>
       <td><span class="badge ${s.cong_no_status === 'da_thu' ? 'chinh' : s.cong_no_status === 'qua_han' ? 'tre' : 'tam'}">${s.cong_no_status.replace('_', ' ')}</span></td>
       <td>${fmtDate(s.created_at)}</td>
     </tr>`).join('');
