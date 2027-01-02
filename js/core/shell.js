@@ -24,6 +24,7 @@ const ICONS = {
   haohut: ICON('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'),
   kehoach: ICON('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
   danhmuc: ICON('<path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/>'),
+  huongdan: ICON('<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5M9 8h6M9 12h6"/>'),
   users: ICON('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.5c2.2.6 3.5 2.6 3.5 5.5"/>'),
 };
 
@@ -50,6 +51,10 @@ const ROUTE_GROUPS = [
     label: 'Kho',
     routes: [{ key: 'taisan', module: 'taisan', label: 'Tài sản', icon: ICONS.taisan, quick: true },
       { key: 'khotam', module: 'khotam', label: 'Kho tạm', icon: ICONS.taisan, noNav: true }],
+  },
+  {
+    label: 'Hỗ trợ',
+    routes: [{ key: 'huongdan', module: 'huongdan', label: 'Hướng dẫn', icon: ICONS.huongdan }],
   },
   {
     label: 'Quản trị',

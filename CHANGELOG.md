@@ -1,5 +1,12 @@
 # Nhật ký cập nhật
 
+## [Chưa phát hành] — Tab "Hướng dẫn" cho mọi vị trí
+
+- Menu mới **Hỗ trợ → Hướng dẫn** (mọi vai trò). Mở ra đúng tab theo vai trò của người đăng nhập.
+- Các tab: **Bắt đầu** (đăng nhập, khái niệm, phiếu tạm / chính thức, Cần xử lý) · **Sale** (15 bài: tạo khách / dự án, giá, kế hoạch, đơn hàng, phiếu giao nhận, xác nhận, sửa / xóa, tồn kho, hàng gửi, hao hụt, làm bill 4 bước, hồ sơ) · **Điều phối** · **Kho** · **Kế toán** · **Ban giám đốc** · **Admin** · **Câu hỏi thường** (29 câu) · **Ai làm được gì** (bảng quyền).
+- Ô tìm kiếm xuyên mọi tab, tô vàng từ khóa, không cần gõ dấu. Mỗi bài có nút mở thẳng trang liên quan; link dạng `#/huongdan?t=sale&g=sale-bill` mở đúng bài.
+- Nội dung nằm ở `js/core/huongdanContent.js` (sửa chữ không cần đụng giao diện). Không đọc database, không cần chạy SQL.
+
 ## [Chưa phát hành] — Bill: nháp → chờ khách ký → chốt (kèm file ký), lũy kế, tự điền kỳ, nhắc sale
 
 - **Quy trình:** Lưu nháp → "Đã xuất cho khách — chờ ký" → khách ký bản cứng → tải ảnh/PDF bill đã ký lên → "Chốt bản đã ký". **Không có file ký thì không chốt được** (database cũng chặn).
